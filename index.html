@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Topo Sheet Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#dfe3e8; --panel:#f7f8f9; --panel2:#eceef1; --ink:#17222e; --ink2:#4a5a6a;
+    --line:#c3ccd4; --line2:#a9b5c1; --accent:#0f4c81; --accent2:#14508c; --accent-ink:#fff;
+    --warn:#b3541e; --danger:#b3261e; --ok:#1e7a3c;
+    --field:#fff; --field-line:#b6c1cb;
+    --shadow:0 10px 34px rgba(16,32,48,.22);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161b; --panel:#1b2129; --panel2:#232b35; --ink:#e7edf3; --ink2:#9fb0c0;
+      --line:#333f4c; --line2:#455463; --accent:#3d84c6; --accent2:#2f6da8;
+      --field:#141a21; --field-line:#3d4a59;
+      --shadow:0 10px 34px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Barlow",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:.92rem;color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:6px;padding:.42rem .55rem;width:100%}
+  textarea{font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.45;resize:vertical}
+  input[type="file"]{padding:.35rem .5rem}
+  input[type="range"]{padding:0;border:none;background:transparent}
+  input[type="checkbox"]{width:1.15rem;height:1.15rem;accent-color:var(--accent);flex:none}
+  label{font-size:.8rem;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:block;margin:0 0 .3rem}
+  .mono{font-family:"IBM Plex Mono",monospace}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
+    padding:.55rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
+  .toolbar .spacer{flex:1}
+  .btn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:7px;
+    padding:.45rem .85rem;font-weight:600;font-size:.9rem;display:inline-flex;align-items:center;gap:.45rem;min-height:2.5rem}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{background:var(--accent2);color:#fff}
+  .btn.small{min-height:2.25rem;padding:.3rem .65rem;font-size:.85rem}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .statusline{font-size:.83rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:348px minmax(0,1fr);gap:0;align-items:start}
+  .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:0 0 2rem;position:sticky;top:53px;max-height:calc(100vh - 53px);overflow-y:auto}
+  .workbench{padding:1.1rem clamp(.6rem,2vw,1.6rem) 2.5rem;min-width:0}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .sidebar{position:static;max-height:none;border-right:none;border-bottom:1px solid var(--line)}
+    .workbench{padding:.8rem .5rem 2rem}
+  }
+  section.block{border-bottom:1px solid var(--line);padding:1rem 1rem .9rem}
+  section.block h2{font-family:"Barlow Condensed",sans-serif;font-size:1.06rem;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--ink);margin:0 0 .75rem;display:flex;align-items:center;gap:.5rem}
+  section.block h2 .n{display:inline-flex;align-items:center;justify-content:center;width:1.35rem;height:1.35rem;border-radius:50%;
+    background:var(--accent);color:#fff;font-family:"Barlow",sans-serif;font-size:.8rem;font-weight:700;letter-spacing:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
+  .field{margin-bottom:.6rem}
+  .hint{font-size:.78rem;color:var(--ink2);margin:.35rem 0 0}
+  .hint.warn{color:var(--warn);font-weight:600}
+  .presetrow{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.65rem}
+  .chip{border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:.35rem .75rem;font-size:.83rem;font-weight:600;min-height:2.25rem}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .checkrow{display:flex;align-items:center;gap:.55rem;padding:.34rem 0;font-size:.92rem;font-weight:500;color:var(--ink);cursor:pointer;min-height:2.25rem}
+  .checkrow span{flex:1}
+  .logoPrev{display:flex;gap:.6rem;align-items:flex-start}
+  .logoPrev img{max-width:110px;max-height:56px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
+  .logoPrev .none{font-size:.82rem;color:var(--ink2);border:1px dashed var(--line2);border-radius:6px;padding:.55rem .7rem;flex:1}
+
+  /* points table */
+  .pttable{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .pthead,.ptrow{display:grid;grid-template-columns:1.7rem 2.4rem 1fr 1fr 1fr 2rem;gap:.3rem;padding:.32rem .5rem;align-items:center}
+  .pthead{background:var(--panel2);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+  .pthead input[type="checkbox"],.ptrow input[type="checkbox"]{width:1.05rem;height:1.05rem;min-height:0}
+  .ptbody{max-height:260px;overflow-y:auto}
+  .ptrow{font-family:"IBM Plex Mono",monospace;font-size:.74rem;border-top:1px solid var(--line)}
+  .ptrow.selected{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+  .ptrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;line-height:1;min-height:2rem;border-radius:5px}
+  .ptrow .del:hover{background:var(--panel2)}
+  .selbar{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-top:.55rem}
+  .selbar .count{font-size:.82rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;margin-right:auto}
+
+  /* contour builder + structures panels */
+  .subpanel{border:1px solid var(--line);border-radius:8px;padding:.65rem .7rem .35rem;margin-top:.6rem;background:var(--panel2)}
+  .subpanel h3{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 .55rem;color:var(--ink)}
+  .structlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .structrow{display:grid;grid-template-columns:2rem 1fr auto 2rem;gap:.4rem;padding:.38rem .5rem;align-items:center;border-top:1px solid var(--line);font-size:.8rem;background:var(--panel)}
+  .structrow:first-child{border-top:none}
+  .structrow .sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.68rem;text-align:center;border:1.5px solid var(--accent);color:var(--accent);border-radius:5px;padding:.22rem 0}
+  .structrow .meta{color:var(--ink2);font-family:"IBM Plex Mono",monospace;font-size:.7rem}
+  .structrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;min-height:2rem;border-radius:5px}
+  .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .placeHint{display:none;border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--panel));border-radius:8px;padding:.55rem .7rem;font-size:.85rem;margin-top:.55rem}
+  .placeHint.on{display:block}
+
+  /* sheet zoom / pan */
+  .sheetTools{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
+  .sheetTools .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+  .sheetTools input[type="range"]{width:130px;flex:none}
+  .sheetTools .pct{font-family:"IBM Plex Mono",monospace;font-size:.85rem;min-width:3.4rem;text-align:center}
+  .sheetTools .hint2{font-size:.78rem;color:var(--ink2);margin-left:auto}
+  .sheetViewport{overflow:auto;border-radius:4px;scrollbar-gutter:stable}
+  .sheetViewport.zoomed{max-height:calc(100vh - 140px)}
+  .sheetViewport.panning{cursor:grabbing}
+  .sheetViewport.placeMode{cursor:crosshair}
+  .sheetViewport:not(.placeMode).zoomed{cursor:grab}
+  @media (max-width:900px){ .sheetViewport{max-height:none} .sheetTools .hint2{display:none} }
+  .mapgrid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+  .mapgrid .field{margin-bottom:.35rem}
+
+  /* ---------- sheet ---------- */
+  .sheetShadow{box-shadow:var(--shadow);background:#fff;margin:0 auto}
+  .sheetShadow svg{display:block;width:100%;height:auto}
+  .sheetMeta{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center;margin:.7rem auto 0;max-width:900px;
+    font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink2)}
+  .dropActive{outline:3px dashed var(--accent);outline-offset:-6px}
+  .toast{position:fixed;left:50%;bottom:1.1rem;transform:translateX(-50%) translateY(20px);background:#17222e;color:#fff;
+    padding:.6rem 1rem;border-radius:8px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .printHelp{max-width:900px;margin:0 auto 1rem;background:var(--panel);border:1px solid var(--accent);border-radius:10px;
+    padding:.8rem 1rem;font-size:.92rem;line-height:1.55;color:var(--ink)}
+  @media print{
+    .toolbar,.sidebar,.sheetMeta,.toast,.printHelp,.sheetTools{display:none !important}
+    body{background:#fff}
+    .layout{display:block}
+    .workbench{padding:0}
+    .sheetViewport{overflow:visible !important;max-height:none !important}
+    .sheetShadow{box-shadow:none;margin:0;width:100% !important;max-width:none !important}
+  }
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="btn" id="btnSample" type="button">Load sample points</button>
+  <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import CSV<input id="csvFileTop" type="file" accept=".csv,.txt,text/csv" hidden /></label>
+  <div class="spacer"></div>
+  <span class="statusline" id="statusLine">No points loaded</span>
+  <button class="btn" id="btnPng" type="button">Download PNG</button>
+  <button class="btn primary" id="btnPrint" type="button">PDF / Plot output</button>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+
+    <section class="block">
+      <h2><span class="n">1</span> Job &amp; Company</h2>
+      <div class="field"><label for="jobName">Job site name</label>
+        <input id="jobName" type="text" placeholder="e.g. Riverbend Subdivision — Phase 2" /></div>
+      <div class="field"><label for="jobAddr">Site address / location</label>
+        <input id="jobAddr" type="text" placeholder="Street, City, MI" /></div>
+      <div class="grid2">
+        <div class="field"><label for="projNo">Project no.</label><input id="projNo" type="text" placeholder="2026-014" /></div>
+        <div class="field"><label for="jobDate">Date of survey</label><input id="jobDate" type="date" /></div>
+      </div>
+      <div class="field"><label>Company quick-fill (fills the editable fields below)</label>
+        <div class="presetrow">
+          <button class="chip" type="button" data-preset="ae">American Excavating</button>
+          <button class="chip" type="button" data-preset="gls">Great Lakes SiteLogic</button>
+          <button class="chip" type="button" data-preset="clear">Clear</button>
+        </div>
+      </div>
+      <div class="field"><label for="compName">Company name — who performed the topo</label>
+        <input id="compName" type="text" placeholder="Company name printed on the sheet" /></div>
+      <div class="field"><label for="compLine2">Company address / phone (second line)</label>
+        <input id="compLine2" type="text" placeholder="City, MI · (___) ___-____" /></div>
+      <div class="field"><label for="logoFile">Company logo (per job — swaps into the title block)</label>
+        <input id="logoFile" type="file" accept="image/png,image/jpeg,image/web,image/svg+xml" /></div>
+      <div class="logoPrev" id="logoPrev"><div class="none">No logo — the company name prints as text in the title block.</div></div>
+      <div class="grid2" style="margin-top:.6rem">
+        <div class="field"><label for="surveyBy">Surveyed by</label><input id="surveyBy" type="text" placeholder="Crew / operator" /></div>
+        <div class="field"><label for="drawnBy">Drawn by</label><input id="drawnBy" type="text" placeholder="Initials" /></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="sheetTitle">Sheet title</label><input id="sheetTitle" type="text" value="TOPOGRAPHIC SURVEY" /></div>
+        <div class="field"><label for="sheetNo">Sheet no.</label><input id="sheetNo" type="text" value="T-1" /></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="n">2</span> Topo Points — CSV</h2>
+      <div class="field"><label for="coordMode">Coordinate type in your file</label>
+        <select id="coordMode">
+          <option value="latlon">Latitude / Longitude (decimal degrees)</option>
+          <option value="stateplane" selected>State Plane — Easting / Northing (ft)</option>
+          <option value="local">Local X / Y (ft) — no satellite alignment</option>
+        </select>
+        <p class="hint" id="coordHint">Michigan South Zone (EPSG:2253, NAD83 ft) is used to line the points up on the satellite image.</p>
+      </div>
+      <div class="field"><label for="colFormat">Column order in your file</label>
+        <select id="colFormat">
+          <option value="auto" selected>Auto-detect (PNEZD / PENZD / headers)</option>
+          <option value="pnezd">PNEZD — Pt, Northing, Easting, Elev, Desc</option>
+          <option value="penzd">PENZD — Pt, Easting, Northing, Elev, Desc</option>
+          <option value="nez">NEZ — Northing, Easting, Elev (no point #)</option>
+          <option value="nezd">NEZD — Northing, Easting, Elev, Desc</option>
+        </select>
+        <p class="hint">Pick NEZ if your file is just northing, easting, elevation — the points get numbered automatically on the sheet.</p>
+      </div>
+      <div class="field"><label for="csvFile">Upload CSV file</label>
+        <input id="csvFile" type="file" accept=".csv,.txt,text/csv" />
+        <p class="hint">…or drag &amp; drop the CSV anywhere on the sheet. Headers are detected automatically (PNEZD, PENZD, Lat/Lon all work).</p>
+      </div>
+      <div class="field"><label for="csvPaste">…or paste CSV rows</label>
+        <textarea id="csvPaste" rows="4" spellcheck="false" placeholder="101,592771.42,1312455.08,591.24,GS&#10;102,592803.19,1312501.55,592.01,EP"></textarea>
+        <button class="btn small" id="btnPaste" type="button" style="margin-top:.45rem">Load pasted rows</button>
+      </div>
+      <div id="mapWrap" style="display:none">
+        <label>Column mapping — check these match your file</label>
+        <div class="mapgrid">
+          <div class="field"><label for="mapPt">Point label</label><select id="mapPt"></select></div>
+          <div class="field"><label for="mapDesc">Description</label><select id="mapDesc"></select></div>
+          <div class="field"><label for="mapX" id="mapXLab">X / Easting</label><select id="mapX"></select></div>
+          <div class="field"><label for="mapY" id="mapYLab">Y / Northing</label><select id="mapY"></select></div>
+          <div class="field"><label for="mapZ">Elevation</label><select id="mapZ"></select></div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:.5rem"><label>Add a single point by hand</label>
+        <div class="grid3">
+          <input id="addX" type="number" step="any" placeholder="X / East" aria-label="X coordinate" />
+          <input id="addY" type="number" step="any" placeholder="Y / North" aria-label="Y coordinate" />
+          <input id="addZ" type="number" step="any" placeholder="Elev" aria-label="Elevation" />
+        </div>
+        <div class="grid2" style="margin-top:.5rem">
+          <input id="addDesc" type="text" placeholder="Description (GS, EP…)" aria-label="Description" />
+          <button class="btn small" id="btnAddPt" type="button">Add point</button>
+        </div>
+      </div>
+      <div class="pttable" id="ptTableWrap" style="display:none">
+        <div class="pthead"><input type="checkbox" id="ptSelectAll" aria-label="Select all points" title="Select all points" /><span>Label</span><span id="pthX">Easting</span><span id="pthY">Northing</span><span>Elev</span><span></span></div>
+        <div class="ptbody" id="ptBody"></div>
+      </div>
+      <div class="selbar" id="ptSelBar" style="display:none">
+        <span class="count" id="ptSelCount">0 selected</span>
+        <button class="btn small" id="btnSelAll" type="button">Select all</button>
+        <button class="btn small" id="btnSelNone" type="button">Select none</button>
+        <button class="btn small danger" id="btnDelSel" type="button">Delete selected</button>
+      </div>
+      <p class="hint">Tick points in the list (or Select all) to delete several at once. Deleting no longer jumps the list back to the top — your scroll position is kept.</p>
+      <div style="display:flex;gap:.45rem;margin-top:.6rem;flex-wrap:wrap">
+        <button class="btn small danger" id="btnClearPts" type="button">Clear all points</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="n">3</span> Sheet &amp; Scale</h2>
+      <div class="grid2">
+        <div class="field"><label for="paperSize">Paper size</label>
+          <select id="paperSize">
+            <option value="36x24" selected>ARCH D — 36″ × 24″</option>
+            <option value="24x18">ARCH C — 24″ × 18″</option>
+            <option value="48x36">ARCH E — 48″ × 36″</option>
+            <option value="17x11">Tabloid — 17″ × 11″</option>
+            <option value="11x8.5">Letter — 11″ × 8.5″</option>
+          </select></div>
+        <div class="field"><label for="orient">Orientation</label>
+          <select id="orient"><option value="land" selected>Landscape</option><option value="port">Portrait</option></select></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="scaleMode">Scale</label>
+          <select id="scaleMode"><option value="auto" selected>Auto-fit to page</option><option value="manual">Manual</option></select></div>
+        <div class="field"><label for="scaleManual">Manual scale (1″ = )</label>
+          <select id="scaleManual">
+            <option>10</option><option>20</option><option selected>30</option><option>40</option><option>50</option>
+            <option>60</option><option>80</option><option>100</option><option>150</option><option>200</option><option>300</option><option>500</option><option>1000</option>
+          </select></div>
+      </div>
+      <p class="hint">Auto-fit centers the shots on the page and snaps to the next standard engineer's scale so the sheet always plots true.</p>
+      <div class="field"><label for="bgType">Background</label>
+        <select id="bgType">
+          <option value="sat" selected>Satellite imagery (Esri World Imagery)</option>
+          <option value="custom">My own aerial / site image</option>
+          <option value="blue">Blueprint blue (no imagery)</option>
+          <option value="white">White — linework only</option>
+        </select></div>
+      <p class="hint warn" id="satHint" style="display:none"></p>
+      <div class="field" id="customImgWrap" style="display:none"><label for="bgFile">Background image (stretched to fit the point extents)</label>
+        <input id="bgFile" type="file" accept="image/*" /></div>
+      <div class="field"><label for="bgFade">Imagery fade — <span id="bgFadeVal" class="mono">35%</span> white wash for label readability</label>
+        <input id="bgFade" type="range" min="0" max="85" value="35" /></div>
+    </section>
+
+    <section class="block">
+      <h2><span class="n">4</span> Labels, Contours &amp; Structures</h2>
+      <label class="checkrow"><input type="checkbox" id="optPtNum" checked /><span>Point labels (above elevation)</span></label>
+      <label class="checkrow"><input type="checkbox" id="optElev" checked /><span>Elevations</span></label>
+      <label class="checkrow"><input type="checkbox" id="optDesc" checked /><span>Descriptions / codes</span></label>
+      <label class="checkrow"><input type="checkbox" id="optGrid" checked /><span>Coordinate grid &amp; border ticks</span></label>
+      <label class="checkrow"><input type="checkbox" id="optLegend" checked /><span>Legend &amp; notes block</span></label>
+      <div class="grid2" style="margin-top:.4rem">
+        <div class="field"><label for="elevDec">Elevation decimals</label>
+          <select id="elevDec"><option value="1">1 (591.2)</option><option value="2" selected>2 (591.24)</option></select></div>
+        <div class="field"><label for="labelSize">Label size</label>
+          <select id="labelSize"><option value="0.85">Small</option><option value="1" selected>Standard</option><option value="1.25">Large</option></select></div>
+      </div>
+
+      <div class="subpanel" id="contourBuilder">
+        <h3>Contour Builder</h3>
+        <label class="checkrow"><input type="checkbox" id="optContours" checked /><span>Show contour lines (interpolated)</span></label>
+        <label class="checkrow"><input type="checkbox" id="optContourLabels" checked /><span>Label index contours on the sheet</span></label>
+        <div class="grid2">
+          <div class="field"><label for="contourInt">Contour interval</label>
+            <select id="contourInt"><option value="auto" selected>Auto (from relief)</option><option value="0.25">0.25 ft</option><option value="0.5">0.5 ft</option><option value="1">1 ft</option><option value="2">2 ft</option><option value="5">5 ft</option><option value="10">10 ft</option><option value="custom">Custom…</option></select></div>
+          <div class="field"><label for="contourCustom">Custom interval (ft)</label>
+            <input id="contourCustom" type="number" step="0.25" min="0.1" value="1" /></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="contourMajor">Index (heavy) contour every</label>
+            <select id="contourMajor"><option value="4">4 intervals</option><option value="5" selected>5 intervals</option><option value="10">10 intervals</option></select></div>
+          <div class="field"><label for="contourRes">Surface detail</label>
+            <select id="contourRes"><option value="low">Coarse — faster</option><option value="med" selected>Standard</option><option value="high">Fine — smoother curves</option></select></div>
+        </div>
+        <div class="field"><label for="contourSmooth">Smoothing — <span id="contourSmoothVal" class="mono">1 pass</span></label>
+          <input id="contourSmooth" type="range" min="0" max="3" step="1" value="1" />
+          <p class="hint">More smoothing rounds off sharp kinks between sparse shots. 0 keeps the raw interpolated surface.</p></div>
+        <div class="grid2">
+          <div class="field"><label for="contourMin">Only draw from (ft, optional)</label><input id="contourMin" type="number" step="any" placeholder="No minimum" /></div>
+          <div class="field"><label for="contourMax">Only draw to (ft, optional)</label><input id="contourMax" type="number" step="any" placeholder="No maximum" /></div>
+        </div>
+        <button class="btn small" id="btnRebuildContours" type="button" style="margin:.2rem 0 .5rem">Rebuild contours</button>
+        <p class="hint" id="contourInfo">Contours rebuild automatically when points or settings change.</p>
+      </div>
+      <div class="field" style="margin-top:.6rem"><label for="vertNote">Vertical datum note</label>
+        <input id="vertNote" type="text" value="NAVD88" /></div>
+
+      <div class="subpanel" id="structPanel">
+        <h3>Utility Structures</h3>
+        <label class="checkrow"><input type="checkbox" id="optStructures" checked /><span>Show utility structures on the sheet</span></label>
+        <label class="checkrow"><input type="checkbox" id="optStructLabels" checked /><span>Structure labels (ID + rim elevation)</span></label>
+        <div class="field"><label for="structSymSize">Symbol size on the printed sheet</label>
+          <select id="structSymSize">
+            <option value="0.06">Small — 0.12″ symbol</option>
+            <option value="0.08" selected>Standard — 0.16″ symbol</option>
+            <option value="0.11">Large — 0.22″ symbol</option>
+          </select>
+          <p class="hint">Symbols print at this fixed paper size at every sheet scale, the way standard plan symbols work — a symbol is never drawn at the structure's real-world size, so a 2 ft manhole stays a small symbol even at 1″ = 30′.</p></div>
+        <div class="field"><label for="structType">Structure type</label>
+          <select id="structType">
+            <option value="san_mh">Sanitary manhole (MH)</option>
+            <option value="storm_mh">Storm manhole (STM)</option>
+            <option value="cb" selected>Catch basin (CB)</option>
+            <option value="inlet">Curb inlet (INL)</option>
+            <option value="hydrant">Fire hydrant (HYD)</option>
+            <option value="wvalve">Water valve (WV)</option>
+            <option value="gvalve">Gas valve (GV)</option>
+            <option value="cleanout">Cleanout (CO)</option>
+            <option value="pole">Utility / power pole (PP)</option>
+            <option value="transformer">Transformer (XFMR)</option>
+            <option value="junction">Junction / pull box (JB)</option>
+            <option value="vault">Utility vault (VLT)</option>
+            <option value="generic">Other structure (STR)</option>
+          </select></div>
+        <div class="grid2">
+          <div class="field"><label for="structLabel">Structure ID / label</label><input id="structLabel" type="text" placeholder="CB-1" /></div>
+          <div class="field"><label for="structSize">Size note (optional — text only)</label><input id="structSize" type="text" placeholder="48 in, 2×3 ft…" /></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="structX" id="structXLab">Easting / X</label><input id="structX" type="number" step="any" placeholder="Same units as points" /></div>
+          <div class="field"><label for="structY" id="structYLab">Northing / Y</label><input id="structY" type="number" step="any" placeholder="Same units as points" /></div>
+        </div>
+        <div class="field"><label for="structPt">…or put it on an existing topo point</label>
+          <select id="structPt"><option value="">No points loaded yet</option></select>
+          <p class="hint">Pick a shot and the structure lands exactly on it — no typing coordinates. The shot's elevation fills the rim field below if that's still blank.</p>
+          <button class="btn small" id="btnAddStructPt" type="button" style="margin-top:.45rem">Add structure at selected point</button>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="structRim">Rim / top elevation (optional)</label><input id="structRim" type="number" step="any" placeholder="e.g. 660.42" /></div>
+          <div class="field"><label for="structInvert">Invert elevation (optional)</label><input id="structInvert" type="number" step="any" placeholder="e.g. 654.10" /></div>
+        </div>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small primary" id="btnAddStruct" type="button">Add structure at X / Y</button>
+          <button class="btn small" id="btnPlaceMode" type="button" aria-pressed="false">Place on sheet: OFF</button>
+        </div>
+        <div class="placeHint" id="placeHint">Place mode is ON — click anywhere inside the drawing area on the sheet to drop the selected structure type there. Click “Place on sheet” again to turn it off. Rim / size above are used for each click.</div>
+        <p class="hint">Three ways to place a structure: pick a topo point above, type its X / Y, or turn on Place on sheet and click the sheet.</p>
+        <div class="structlist" id="structList" style="display:none"></div>
+        <div style="display:flex;gap:.45rem;margin-top:.55rem;flex-wrap:wrap">
+          <button class="btn small danger" id="btnClearStructs" type="button">Clear all structures</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:.7rem"><label for="notes">General notes (one per line)</label>
+        <textarea id="notes" rows="3">Elevations shown are spot elevations at each shot point.
+Contour lines are interpolated between shots — verify critical grades in the field.
+This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
+    </section>
+
+  </aside>
+
+  <main class="workbench">
+    <div class="printHelp" id="printHelp" hidden>
+      <strong>Printing this sheet from your computer:</strong>
+      press <span class="mono">Ctrl+P</span> (Windows) or <span class="mono">⌘P</span> (Mac) in your browser.
+      The printout is already set to the exact sheet size selected on the left (<span id="printHelpSize">ARCH D — 36″ × 24″</span>, landscape/portrait as chosen) —
+      in the print dialog pick <em>Save as PDF</em> or your plotter/printer, set margins to <em>None</em> and scale to <em>100%</em>, and only the sheet prints (controls are hidden automatically).
+      To inspect detail before plotting, use the <em>Sheet zoom</em> controls above the sheet (or Ctrl + mouse wheel) — zooming the view never changes the true plotted scale. In the saved PDF itself, zoom with Ctrl + / Ctrl − in your PDF viewer.
+      <button class="btn small" id="btnPrintHelpClose" type="button" style="margin-left:.5rem">Got it</button>
+    </div>
+    <div class="sheetTools" id="sheetTools">
+      <span class="lbl">Sheet zoom</span>
+      <button class="btn small" id="btnZoomOut" type="button" aria-label="Zoom out">−</button>
+      <input type="range" id="zoomRange" min="50" max="300" step="10" value="100" aria-label="Zoom level" />
+      <button class="btn small" id="btnZoomIn" type="button" aria-label="Zoom in">+</button>
+      <span class="pct" id="zoomPct">Fit</span>
+      <button class="btn small" id="btnZoomFit" type="button">Fit to screen</button>
+      <button class="btn small" id="btnZoom100" type="button">100%</button>
+      <span class="hint2">Ctrl + mouse wheel zooms · drag to pan when zoomed in · view zoom never changes the plotted scale — the PDF still prints true at 1″ = scale shown</span>
+    </div>
+    <div class="sheetViewport" id="sheetViewport">
+      <div class="sheetShadow" id="sheetShadow"><div id="sheetHost"></div></div>
+    </div>
+    <div class="sheetMeta" id="sheetMeta"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================== state ============================== */
+var S = {
+  points: [],            // {id, ox, oy, z, desc, fx, fy, lat, lon}  ox/oy = original coords, fx/fy = plot feet rel. origin
+  structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
+  selected: {},          // uid -> true, for multi-delete
+  placeMode: false,
+  viewZoom: null,        // null = fit to screen, else 0.5–3
+  _geom: null,           // last sheet geometry, for click-to-place + zoom
+  _uidSeq: 1,
+  rawRows: [], hasHeader: false, headers: [],
+  mapping: {pt:0, x:1, y:2, z:3, desc:4},
+  coordMode: "stateplane", colFormat: "auto",
+  origin: null,          // {x,y} in original units (or mercator m for latlon)
+  bounds: null, scale: 50, gridInt: 25,
+  sat: { url: "", key: "" },
+  customBg: "", logo: "",
+  sampleLoaded: false
+};
+function nextUid(){ return "u" + (S._uidSeq++); }
+var STRUCT_TYPES = {
+  san_mh:{code:"MH", name:"Sanitary manhole"}, storm_mh:{code:"STM", name:"Storm manhole"},
+  cb:{code:"CB", name:"Catch basin"}, inlet:{code:"INL", name:"Curb inlet"},
+  hydrant:{code:"HYD", name:"Fire hydrant"}, wvalve:{code:"WV", name:"Water valve"},
+  gvalve:{code:"GV", name:"Gas valve"}, cleanout:{code:"CO", name:"Cleanout"},
+  pole:{code:"PP", name:"Utility pole"}, transformer:{code:"XFMR", name:"Transformer"},
+  junction:{code:"JB", name:"Junction box"}, vault:{code:"VLT", name:"Utility vault"},
+  generic:{code:"STR", name:"Structure"}
+};
+var $ = function(id){ return document.getElementById(id); };
+function val(id){ return $(id).value; }
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("show");},3200); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmt(n,d){ return Number(n).toFixed(d==null?2:d); }
+
+/* ================= EPSG:2253 — native LCC (no CDN dependency) =================
+   NAD83 / Michigan South (ft): Lambert Conformal Conic 2SP, GRS80.
+   lat1 43.666667, lat2 42.1, lat0 41.5, lon0 -84.366667, FN 0.
+   FALSE EASTING = 4,000,000 METRES = 13,123,359.58 ft — the EPSG value is in
+   metres; using 4,000,000 as FEET threw every site ~9.1M ft east into the
+   Atlantic (wrong overhead imagery / Esri "Map data not yet available").
+   Michigan South eastings therefore run ~13.1–13.3 million ft.
+   Verified: E 13158584.409, N 696907.031 -> lat 43.41221, lon -84.23410 (Saginaw, MI). */
+var LCC = (function(){
+  var a=6378137, f=1/298.257222101, e=Math.sqrt(f*(2-f));
+  var FT=0.3048; /* international foot, metres */
+  var phi1=43.66666666666667*Math.PI/180, phi2=42.1*Math.PI/180;
+  var phi0=41.5*Math.PI/180, lam0=-84.36666666666667*Math.PI/180;
+  var FE=13123359.58*FT, FN=0; /* 4,000,000 m expressed in feet */
+  function m(phi){ var s=Math.sin(phi); return Math.cos(phi)/Math.sqrt(1-e*e*s*s); }
+  function t(phi){ var s=Math.sin(phi); return Math.tan(Math.PI/4-phi/2)*Math.pow((1+e*s)/(1-e*s), e/2); }
+  var n=(Math.log(m(phi1))-Math.log(m(phi2)))/(Math.log(t(phi1))-Math.log(t(phi2)));
+  var F=m(phi1)/(n*Math.pow(t(phi1),n));
+  var rho0=a*F*Math.pow(t(phi0),n);
+  function fwd(latDeg,lonDeg){ /* -> {e,n} in feet */
+    var phi=latDeg*Math.PI/180, lam=lonDeg*Math.PI/180;
+    var rho=a*F*Math.pow(t(phi),n), th=n*(lam-lam0);
+    return { e:(FE+rho*Math.sin(th))/FT, n:(FN+rho0-rho*Math.cos(th))/FT };
+  }
+  function inv(eFt,nFt){ /* -> {lat,lon} degrees */
+    var x=eFt*FT, y=nFt*FT;
+    var dx=x-FE, dy=rho0-(y-FN);
+    var rho=Math.sqrt(dx*dx+dy*dy)*(n<0?-1:1);
+    var th=Math.atan2(dx,dy);
+    var tt=Math.pow(rho/(a*F),1/n);
+    var lam=lam0+th/n;
+    var phi=Math.PI/2-2*Math.atan(tt);
+    for(var i=0;i<6;i++){
+      var s=Math.sin(phi);
+      phi=Math.PI/2-2*Math.atan(tt*Math.pow((1-e*s)/(1+e*s), e/2));
+    }
+    return { lat:phi*180/Math.PI, lon:lam*180/Math.PI };
+  }
+  return { fwd:fwd, inv:inv };
+})();
+function spToLatLon(e,n){ try{ return LCC.inv(e,n); }catch(err){ return null; } }
+function latLonToSP(lat,lon){ try{ return LCC.fwd(lat,lon); }catch(err){ return null; } }
+
+/* ============================== CSV ============================== */
+function parseCSVText(text){
+  var rows=[], row=[], cur="", inQ=false, i, c;
+  text = text.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  for(i=0;i<text.length;i++){ c=text[i];
+    if(inQ){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false; } else cur+=c; }
+    else if(c==='"'){ inQ=true; }
+    else if(c===','){ row.push(cur); cur=""; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=""; }
+    else cur+=c;
+  }
+  if(cur!==""||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.length>1 || (r.length===1 && r[0].trim()!==""); });
+}
+function isNum(s){ return s!=="" && s!=null && !isNaN(parseFloat(s)) && isFinite(s); }
+
+function guessMapping(rows){
+  var first = rows[0]||[];
+  var headerish = first.some(function(c){ return !isNum(c) && /[a-z]/i.test(c); });
+  var ncolAll = Math.max.apply(null, rows.map(function(r){return r.length;}).concat([1]));
+  if(S.colFormat && S.colFormat!=="auto"){
+    /* forced column order — mapping is positional; x = Easting/Lon, y = Northing/Lat */
+    var fm = {pt:-1,x:-1,y:-1,z:-1,desc:-1};
+    if(S.colFormat==="pnezd"){ fm.pt=0; fm.y=1; fm.x=2; fm.z=3; fm.desc = ncolAll>=5?4:-1; }
+    else if(S.colFormat==="penzd"){ fm.pt=0; fm.x=1; fm.y=2; fm.z=3; fm.desc = ncolAll>=5?4:-1; }
+    else if(S.colFormat==="nez"){ fm.y=0; fm.x=1; fm.z=2; }
+    else if(S.colFormat==="nezd"){ fm.y=0; fm.x=1; fm.z=2; fm.desc = ncolAll>=4?3:-1; }
+    return {mapping:fm, hasHeader:headerish};
+  }
+  var names = first.map(function(c){ return String(c).trim().toLowerCase(); });
+  var m = {pt:-1,x:-1,y:-1,z:-1,desc:-1};
+  function find(re){ for(var i=0;i<names.length;i++){ if(re.test(names[i])) return i; } return -1; }
+  if(headerish){
+    m.pt   = find(/^(pt|point|id|no|name)/);
+    m.desc = find(/(desc|code|note|label)/);
+    m.z    = find(/^(z|elev|elevation|height|el\b)/);
+    var latI = find(/lat/), lonI = find(/lon|lng|long/);
+    var eI = find(/^(e|east|easting)/), nI = find(/^(n|north|northing)/);
+    var xI = find(/^x/), yI = find(/^y/);
+    if(S.coordMode==="latlon"){ m.y = latI>=0?latI:yI; m.x = lonI>=0?lonI:xI; }
+    else { m.x = eI>=0?eI:xI; m.y = nI>=0?nI:yI; }
+  }
+  var ncol = Math.max.apply(null, rows.map(function(r){return r.length;}));
+  if(m.pt<0) m.pt=0;
+  if(m.x<0) m.x = ncol>=5?2:1;
+  if(m.y<0) m.y = ncol>=5?1:0+ (ncol>=5?1:0), m.y = ncol>=5?1:m.y;
+  if(m.y<0||m.y===m.x) m.y = ncol>=5?1:0;
+  if(S.coordMode!=="latlon" && ncol>=5){ if(m.x===1&&m.y===2){} else if(headerish===false){ m.y=1; m.x=2; } }
+  if(!headerish && ncol>=5){ m.pt=0; m.y=1; m.x=2; m.z=3; m.desc=4; }        /* PNEZD */
+  if(!headerish && ncol===4){ m.pt=0; m.y=1; m.x=2; m.z=3; m.desc=-1; }
+  if(m.z<0) m.z = ncol>=5?3:2;
+  if(m.desc<0 && ncol>=5) m.desc=4;
+  return {mapping:m, hasHeader:headerish};
+}
+function fillMappingSelects(){
+  var ncol = Math.max.apply(null, S.rawRows.map(function(r){return r.length;}).concat([1]));
+  var labels = [];
+  for(var i=0;i<ncol;i++){
+    var h = (S.hasHeader && S.rawRows[0] && S.rawRows[0][i]) ? String(S.rawRows[0][i]).trim() : "";
+    labels.push("Col " + (i+1) + (h ? " — " + h : ""));
+  }
+  [["mapPt","pt"],["mapX","x"],["mapY","y"],["mapZ","z"],["mapDesc","desc"]].forEach(function(pair){
+    var sel=$(pair[0]); sel.innerHTML="";
+    labels.forEach(function(l,i){ var o=document.createElement("option"); o.value=i; o.textContent=l; sel.appendChild(o); });
+    var none=document.createElement("option"); none.value=-1; none.textContent="— none —"; sel.appendChild(none);
+    sel.value = S.mapping[pair[1]];
+  });
+  var xl = S.coordMode==="latlon" ? "Longitude" : (S.coordMode==="stateplane" ? "Easting" : "X");
+  var yl = S.coordMode==="latlon" ? "Latitude" : (S.coordMode==="stateplane" ? "Northing" : "Y");
+  $("mapXLab").textContent = "X / " + xl; $("mapYLab").textContent = "Y / " + yl;
+  $("pthX").textContent = xl; $("pthY").textContent = yl;
+}
+function applyRows(){
+  var rows = S.hasHeader ? S.rawRows.slice(1) : S.rawRows.slice();
+  var m = S.mapping, pts=[], skipped=0;
+  rows.forEach(function(r,idx){
+    var xv = parseFloat(r[m.x]), yv = parseFloat(r[m.y]), zv = parseFloat(r[m.z]);
+    if(!isFinite(xv)||!isFinite(yv)||!isFinite(zv)){ skipped++; return; }
+    pts.push({
+      _uid: nextUid(),
+      _row: S.hasHeader ? idx+1 : idx,
+      id: m.pt>=0 && r[m.pt]!=null && String(r[m.pt]).trim()!=="" ? String(r[m.pt]).trim() : String(idx+1),
+      ox: xv, oy: yv, z: zv,
+      desc: m.desc>=0 && r[m.desc]!=null ? String(r[m.desc]).trim() : ""
+    });
+  });
+  S.points = pts;
+  convertPoints();
+  renderAll();
+  if(skipped) toast(skipped + " row(s) skipped — missing or non-numeric coordinates.");
+}
+function loadCSVText(text, sourceName){
+  var rows = parseCSVText(text);
+  if(rows.length<1){ toast("That file looks empty."); return; }
+  S.rawRows = rows;
+  var g = guessMapping(rows);
+  S.mapping = g.mapping; S.hasHeader = g.hasHeader;
+  $("mapWrap").style.display="block";
+  fillMappingSelects();
+  applyRows();
+  toast("Loaded " + S.points.length + " points" + (sourceName ? " from " + sourceName : "") + ".");
+}
+
+/* ============================== conversion ============================== */
+function convertPoints(){
+  S.origin=null; S.bounds=null;
+  if(!S.points.length) return;
+  if(S.coordMode==="latlon"){
+    var lat0=0, lon0=0;
+    S.points.forEach(function(p){ lat0+=p.oy; lon0+=p.ox; });
+    lat0/=S.points.length; lon0/=S.points.length;
+    var cosL = Math.cos(lat0*Math.PI/180);
+    S.points.forEach(function(p){
+      p.lat=p.oy; p.lon=p.ox;
+      p.fx = (p.lon-lon0)*364567.2*cosL;      /* ft per degree lon at lat, scaled */
+      p.fy = (p.lat-lat0)*364567.2*1.0018;    /* approx ft per degree lat */
+      var sp = latLonToSP(p.lat,p.lon); p.e = sp?sp.e:null; p.n = sp?sp.n:null;
+    });
+    S.origin={lat:lat0,lon:lon0};
+  } else if(S.coordMode==="stateplane"){
+    var ex=Infinity,ny=Infinity;
+    S.points.forEach(function(p){ if(p.ox<ex)ex=p.ox; if(p.oy<ny)ny=p.oy; });
+    /* origin = rounded-down centroid-ish anchor so grid labels stay round */
+    var cx=0, cy=0; S.points.forEach(function(p){cx+=p.ox;cy+=p.oy;}); cx/=S.points.length; cy/=S.points.length;
+    S.points.forEach(function(p){
+      p.fx=p.ox-cx; p.fy=p.oy-cy; p.e=p.ox; p.n=p.oy;
+      var ll=spToLatLon(p.ox,p.oy); p.lat=ll?ll.lat:null; p.lon=ll?ll.lon:null;
+    });
+    S.origin={e:cx,n:cy};
+  } else {
+    var cx2=0, cy2=0; S.points.forEach(function(p){cx2+=p.ox;cy2+=p.oy;}); cx2/=S.points.length; cy2/=S.points.length;
+    S.points.forEach(function(p){ p.fx=p.ox-cx2; p.fy=p.oy-cy2; p.e=null; p.n=null; p.lat=null; p.lon=null; });
+    S.origin={x:cx2,y:cy2};
+  }
+  var minx=Infinity,maxx=-Infinity,miny=Infinity,maxy=-Infinity,minz=Infinity,maxz=-Infinity;
+  S.points.forEach(function(p){
+    if(p.fx<minx)minx=p.fx; if(p.fx>maxx)maxx=p.fx;
+    if(p.fy<miny)miny=p.fy; if(p.fy>maxy)maxy=p.fy;
+    if(p.z<minz)minz=p.z; if(p.z>maxz)maxz=p.z;
+  });
+  if(maxx-minx<20){ var mx=(minx+maxx)/2; minx=mx-10; maxx=mx+10; }
+  if(maxy-miny<20){ var my=(miny+maxy)/2; miny=my-10; maxy=my+10; }
+  S.bounds={minx:minx,maxx:maxx,miny:miny,maxy:maxy,minz:minz,maxz:maxz};
+}
+
+/* ============================== satellite ============================== */
+function lon2tileX(lon,z){ return (lon+180)/360*Math.pow(2,z); }
+function lat2tileY(lat,z){ var r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z); }
+function tileX2lon(x,z){ return x/Math.pow(2,z)*360-180; }
+function tileY2lat(y,z){ var n=Math.PI-2*Math.PI*y/Math.pow(2,z); return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n))); }
+
+/* Esri World Imagery only has real photography up to zoom 18 in most of
+   Michigan (18 is its max native zoom). At zoom 19 Esri does not return a
+   404 — it returns a tile image with the words "Map data not yet available"
+   burned into it, which then gets stretched across the sheet. Never ask
+   for zoom 19, and detect that placeholder tile if an area tops out even
+   lower, stepping down a zoom level until real imagery is found. */
+var SAT_MAX_ZOOM = 18, SAT_MIN_ZOOM = 14;
+function isPlaceholderTile(img){
+  try{
+    var c=document.createElement("canvas"); c.width=32; c.height=32;
+    var g=c.getContext("2d"); if(!g) return false;
+    g.drawImage(img,0,0,32,32);
+    var d=g.getImageData(0,0,32,32).data, n=32*32, light=0, i, r, gg, b, mx, mn;
+    for(i=0;i<d.length;i+=4){
+      r=d[i]; gg=d[i+1]; b=d[i+2];
+      mx=Math.max(r,gg,b); mn=Math.min(r,gg,b);
+      if(r>198 && gg>198 && b>198 && (mx-mn)<18) light++;
+    }
+    return (light/n) > 0.90;
+  }catch(e){ return false; }
+}
+function updateSatellite(drawWpx){
+  if(val("bgType")!=="sat" || !S.bounds || S.coordMode==="local"){ S.sat={url:"",key:""}; S.satStatus=""; return; }
+  var lats=S.points.map(function(p){return p.lat;}).filter(function(v){return v!=null;});
+  var lons=S.points.map(function(p){return p.lon;}).filter(function(v){return v!=null;});
+  if(!lats.length) return;
+  var minLat=Math.min.apply(null,lats), maxLat=Math.max.apply(null,lats);
+  var minLon=Math.min.apply(null,lons), maxLon=Math.max.apply(null,lons);
+  var padLat=(maxLat-minLat)*0.14+0.0004, padLon=(maxLon-minLon)*0.14+0.0004;
+  minLat-=padLat; maxLat+=padLat; minLon-=padLon; maxLon+=padLon;
+  /* choose zoom so bounds roughly fill a 1600px-wide canvas — capped at
+     Esri's max native zoom so we never request a placeholder tile */
+  var startZ=SAT_MAX_ZOOM;
+  while(startZ>10){
+    var wpx=(lon2tileX(maxLon,startZ)-lon2tileX(minLon,startZ))*256;
+    if(wpx<=1700) break; startZ--;
+  }
+  var key=[minLat.toFixed(5),maxLat.toFixed(5),minLon.toFixed(5),maxLon.toFixed(5)].join("|");
+  if(S.sat.key===key && S.sat.url) return;
+  if(S.sat.key===key && S.satStatus==="loading") return;
+  S.sat.key=key; S.satStatus="loading"; S.sat.url="";
+  var bounds={minLat:minLat,maxLat:maxLat,minLon:minLon,maxLon:maxLon};
+  function attempt(z){
+    if(S.sat.key!==key) return;
+    var x0=Math.floor(lon2tileX(minLon,z)), x1=Math.floor(lon2tileX(maxLon,z));
+    var y0=Math.floor(lat2tileY(maxLat,z)), y1=Math.floor(lat2tileY(minLat,z));
+    var cw=Math.max(1,Math.round((lon2tileX(maxLon,z)-lon2tileX(minLon,z))*256));
+    var ch=Math.max(1,Math.round((lat2tileY(minLat,z)-lat2tileY(maxLat,z))*256));
+    var cv=document.createElement("canvas"); cv.width=cw; cv.height=ch;
+    var ctx=cv.getContext("2d"); ctx.fillStyle="#cfd6dc"; ctx.fillRect(0,0,cw,ch);
+    var total=0, placeholders=0, errors=0, jobs=[];
+    for(var tx=x0;tx<=x1;tx++) for(var ty=y0;ty<=y1;ty++){
+      (function(tx,ty){
+        total++;
+        jobs.push(new Promise(function(res){
+          var img=new Image(); img.crossOrigin="anonymous";
+          img.onload=function(){
+            if(isPlaceholderTile(img)){ placeholders++; }
+            else { ctx.drawImage(img,(tx-lon2tileX(minLon,z))*256,(ty-lat2tileY(maxLat,z))*256); }
+            res();
+          };
+          img.onerror=function(){ errors++; res(); };
+          img.src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+z+"/"+ty+"/"+tx;
+        }));
+      })(tx,ty);
+    }
+    Promise.all(jobs).then(function(){
+      if(S.sat.key!==key) return;
+      var badRatio = total ? (placeholders+errors)/total : 1;
+      /* Mostly placeholder / missing tiles at this zoom: this area has no
+         imagery that detailed. Step down and try real imagery coarser. */
+      if(badRatio>0.25 && z>SAT_MIN_ZOOM){ attempt(z-1); return; }
+      if(badRatio>0.25){
+        S.sat.url=""; S.satStatus = errors>placeholders ? "failed" : "unavailable";
+        S.satBounds=bounds; renderSheet(); return;
+      }
+      try{ S.sat.url=cv.toDataURL("image/jpeg",0.88); S.satStatus="ok"; S.satZoom=z; }
+      catch(e){ S.sat.url=""; S.satStatus="failed"; }
+      S.satBounds=bounds;
+      renderSheet();
+    });
+  }
+  attempt(startZ);
+}
+
+/* lat/lon -> position inside satellite bounds, as fraction */
+function satFrac(lat,lon){
+  var b=S.satBounds; if(!b) return null;
+  return { fx:(lon-b.minLon)/(b.maxLon-b.minLon), fy:(b.maxLat-lat)/(b.maxLat-b.minLat) };
+}
+function latLonToFeet(lat,lon){
+  if(S.coordMode==="latlon"){
+    var o=S.origin; var cosL=Math.cos(o.lat*Math.PI/180);
+    return { fx:(lon-o.lon)*364567.2*cosL, fy:(lat-o.lat)*364567.2*1.0018 };
+  }
+  var sp=latLonToSP(lat,lon); if(!sp) return null;
+  return { fx:sp.e-S.origin.e, fy:sp.n-S.origin.n };
+}
+/* original coords <-> plot feet, for utility structures (shares the points origin) */
+function origToFeet(ox,oy){
+  if(!S.origin) return {fx:0, fy:0};
+  if(S.coordMode==="latlon") return latLonToFeet(oy,ox);
+  if(S.coordMode==="stateplane") return {fx:ox-S.origin.e, fy:oy-S.origin.n};
+  return {fx:ox-S.origin.x, fy:oy-S.origin.y};
+}
+function feetToOrig(fx,fy){
+  if(!S.origin) return {ox:fx, oy:fy};
+  if(S.coordMode==="stateplane") return {ox:fx+S.origin.e, oy:fy+S.origin.n};
+  if(S.coordMode==="local") return {ox:fx+S.origin.x, oy:fy+S.origin.y};
+  /* latlon: invert the local tangent approximation used for points */
+  var o=S.origin, cosL=Math.cos(o.lat*Math.PI/180);
+  return {ox:o.lon + fx/(364567.2*cosL), oy:o.lat + fy/(364567.2*1.0018)};
+}
+function syncStructures(){
+  if(!S.origin) return;
+  S.structures.forEach(function(st){
+    var f=origToFeet(st.ox,st.oy); st.fx=f.fx; st.fy=f.fy;
+  });
+}
+
+/* ============================== contours ============================== */
+function contourOptions(){
+  var mode=val("contourInt");
+  var range=S.bounds ? (S.bounds.maxz-S.bounds.minz) : 0;
+  var interval = mode==="auto" ? (range<=3?0.5 : range<=8?1 : range<=25?2 : 5)
+    : mode==="custom" ? (parseFloat(val("contourCustom"))||1) : parseFloat(mode);
+  if(!(interval>0)) interval=1;
+  var res=val("contourRes");
+  return {
+    interval: interval,
+    majorEvery: parseInt(val("contourMajor"),10)||5,
+    smooth: parseInt(val("contourSmooth"),10)||0,
+    showLabels: $("optContourLabels").checked,
+    nx: res==="low"?48 : res==="high"?110 : 72,
+    ny: res==="low"?36 : res==="high"?80 : 52,
+    minL: val("contourMin")!=="" ? parseFloat(val("contourMin")) : null,
+    maxL: val("contourMax")!=="" ? parseFloat(val("contourMax")) : null
+  };
+}
+function buildContours(interval, opts){
+  opts=opts||contourOptions();
+  if(!S.bounds || S.points.length<3) return {paths:[], labels:[], interval:interval};
+  var b=S.bounds, nx=opts.nx, ny=opts.ny, i, j;
+  var xs=[], ys=[], G=[];
+  for(i=0;i<nx;i++) xs.push(b.minx+(b.maxx-b.minx)*i/(nx-1));
+  for(j=0;j<ny;j++) ys.push(b.miny+(b.maxy-b.miny)*j/(ny-1));
+  for(j=0;j<ny;j++){ G.push([]); for(i=0;i<nx;i++){
+    var num=0, den=0;
+    for(var k=0;k<S.points.length;k++){
+      var dx=S.points[k].fx-xs[i], dy=S.points[k].fy-ys[j];
+      var d2=dx*dx+dy*dy; if(d2<1) d2=1;
+      var w=1/(d2*Math.sqrt(d2)+1e-9); /* 1/d^3-ish falloff via d2*sqrt(d2)=d^3 */
+      w=1/Math.pow(d2,1.5); if(!isFinite(w)) w=1e9;
+      num+=w*S.points[k].z; den+=w;
+    }
+    G[j].push(num/den);
+  }}
+  /* Contour Builder smoothing: box-blur passes over the interpolated surface */
+  for(var pass=0; pass<opts.smooth; pass++){
+    var G2=[];
+    for(j=0;j<ny;j++){ G2.push([]); for(i=0;i<nx;i++){
+      var sum=0, cnt=0;
+      for(var dj=-1;dj<=1;dj++) for(var di=-1;di<=1;di++){
+        var ii=i+di, jj=j+dj;
+        if(ii<0||jj<0||ii>=nx||jj>=ny) continue;
+        sum+=G[jj][ii]; cnt++;
+      }
+      G2[j].push(sum/cnt);
+    }}
+    G=G2;
+  }
+  var lo=Math.ceil(b.minz/interval)*interval, hi=Math.floor(b.maxz/interval)*interval;
+  if(opts.minL!=null && isFinite(opts.minL)) lo=Math.max(lo, Math.ceil(opts.minL/interval)*interval);
+  if(opts.maxL!=null && isFinite(opts.maxL)) hi=Math.min(hi, Math.floor(opts.maxL/interval)*interval);
+  var paths=[], labels=[];
+  function edgePt(edge, i, j, L){
+    var x0,y0,v0,x1,y1,v1;
+    if(edge==="B"){ x0=xs[i];y0=ys[j];v0=G[j][i]; x1=xs[i+1];y1=ys[j];v1=G[j][i+1]; }
+    if(edge==="R"){ x0=xs[i+1];y0=ys[j];v0=G[j][i+1]; x1=xs[i+1];y1=ys[j+1];v1=G[j+1][i+1]; }
+    if(edge==="T"){ x0=xs[i];y0=ys[j+1];v0=G[j+1][i]; x1=xs[i+1];y1=ys[j+1];v1=G[j+1][i+1]; }
+    if(edge==="L"){ x0=xs[i];y0=ys[j];v0=G[j][i]; x1=xs[i];y1=ys[j+1];v1=G[j+1][i]; }
+    var t=(L-v0)/((v1-v0)||1e-9); t=Math.max(0,Math.min(1,t));
+    return [x0+(x1-x0)*t, y0+(y1-y0)*t];
+  }
+  var SEG={1:[["L","B"]],2:[["B","R"]],3:[["L","R"]],4:[["R","T"]],5:[["L","T"],["B","R"]],6:[["B","T"]],7:[["L","T"]],8:[["L","T"]],9:[["B","T"]],10:[["T","R"],["L","B"]],11:[["R","T"]],12:[["L","R"]],13:[["B","R"]],14:[["L","B"]]};
+  for(var L=lo; L<=hi+1e-9; L+=interval){
+    var d="", isIndex = (Math.round(L/interval) % opts.majorEvery) === 0;
+    var labelBudget = 2;
+    for(j=0;j<ny-1;j++) for(i=0;i<nx-1;i++){
+      var idx=0;
+      if(G[j][i]>=L) idx|=1; if(G[j][i+1]>=L) idx|=2; if(G[j+1][i+1]>=L) idx|=4; if(G[j+1][i]>=L) idx|=8;
+      if(idx===0||idx===15||!SEG[idx]) continue;
+      SEG[idx].forEach(function(pr){
+        var p1=edgePt(pr[0],i,j,L), p2=edgePt(pr[1],i,j,L);
+        d+="M"+p1[0].toFixed(1)+" "+p1[1].toFixed(1)+"L"+p2[0].toFixed(1)+" "+p2[1].toFixed(1);
+        if(opts.showLabels && isIndex && labelBudget>0 && i%17===0 && j%13===0){ labels.push({x:(p1[0]+p2[0])/2, y:(p1[1]+p2[1])/2, v:L}); labelBudget--; }
+      });
+    }
+    if(d) paths.push({d:d, level:L, index:isIndex});
+  }
+  return {paths:paths, labels:labels, interval:interval};
+}
+
+/* ============================== utility structures ============================== */
+function structSymbolSVG(type, X, Y, s, ink, bg){
+  /* s = half-size in sheet inches; plain unfilled outline only — a circle for
+     round structures, a square for box structures. No fill, no inner detail,
+     so imagery, points and labels underneath stay visible. */
+  var w='stroke="'+ink+'" stroke-width="0.016" fill="none"';
+  var o="";
+  if(type==="san_mh"||type==="storm_mh"||type==="hydrant"||type==="cleanout"||type==="pole"){
+    o+='<circle cx="'+X+'" cy="'+Y+'" r="'+s+'" '+w+'/>';
+  } else {
+    o+='<rect x="'+(X-s)+'" y="'+(Y-s)+'" width="'+(2*s)+'" height="'+(2*s)+'" '+w+'/>';
+  }
+  return o;
+}
+function nextStructLabel(type){
+  var code=(STRUCT_TYPES[type]||STRUCT_TYPES.generic).code;
+  var n=0; S.structures.forEach(function(st){ if(st.type===type) n++; });
+  return code+"-"+(n+1);
+}
+
+/* ============================== sheet render ============================== */
+var STD_SCALES=[5,10,20,30,40,50,60,80,100,120,150,200,240,300,400,500,600,1000,2000];
+function paperDims(){
+  var p=val("paperSize").split("x").map(Number);
+  var W=p[0], H=p[1];
+  if(val("orient")==="port"){ var t=W; W=H; H=t; }
+  return {W:W,H:H};
+}
+function renderSheet(){
+  var host=$("sheetHost"); if(!host) return;
+  var dims=paperDims(), W=dims.W, H=dims.H;
+  var m = Math.min(W,H)<=9 ? 0.32 : 0.5;                 /* border margin */
+  var tbH = Math.max(1.35, Math.min(2.7, H*0.115));      /* title block height */
+  var dx0=m, dy0=m, dx1=W-m, dy1=H-m-tbH;
+  var drawW=dx1-dx0, drawH=dy1-dy0;
+  var bgType=val("bgType");
+  var blueprint = bgType==="blue";
+  var ink = blueprint ? "#ffffff" : "#16283c";
+  var faint = blueprint ? "rgba(255,255,255,.55)" : "#7d8fa3";
+  var out=[];
+
+  out.push('<svg id="sheetSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" font-family="Barlow, Arial, sans-serif">');
+  out.push('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+(blueprint?"#17457c":"#ffffff")+'"/>');
+  out.push('<defs><clipPath id="drawClip"><rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'"/></clipPath></defs>');
+
+  /* ---- drawing area background ---- */
+  out.push('<g clip-path="url(#drawClip)">');
+  out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="'+(blueprint?"#1b4e89":(bgType==="white"?"#ffffff":"#e9edf0"))+'"/>');
+
+  var hasPts = !!S.bounds;
+  var scale=S.scale, cxF=0, cyF=0;
+  var SX=function(fx){ return dx0+drawW/2 + (fx-cxF)/scale; };
+  var SY=function(fy){ return dy0+drawH/2 - (fy-cyF)/scale; };
+
+  if(hasPts){
+    cxF=(S.bounds.minx+S.bounds.maxx)/2; cyF=(S.bounds.miny+S.bounds.maxy)/2;
+    if(val("scaleMode")==="manual"){ scale=parseFloat(val("scaleManual")); }
+    else{
+      var need=Math.max((S.bounds.maxx-S.bounds.minx)/(drawW*0.86),(S.bounds.maxy-S.bounds.miny)/(drawH*0.86));
+      scale=STD_SCALES[STD_SCALES.length-1];
+      for(var si=0;si<STD_SCALES.length;si++){ if(STD_SCALES[si]>=need){ scale=STD_SCALES[si]; break; } }
+    }
+    S.scale=scale;
+    S._geom={dx0:dx0, dy0:dy0, dx1:dx1, dy1:dy1, drawW:drawW, drawH:drawH, scale:scale, cxF:cxF, cyF:cyF, W:W, H:H};
+    syncStructures();
+    /* grid interval in feet: ~ every 0.75–1.5 in on paper */
+    var steps=[5,10,20,25,50,100,200,250,500,1000,2000], gi=steps[steps.length-1];
+    for(var gi2=0;gi2<steps.length;gi2++){ if(steps[gi2]/scale>=0.7){ gi=steps[gi2]; break; } }
+    S.gridInt=gi;
+
+    /* imagery */
+    if(bgType==="sat" && S.sat.url && S.satBounds){
+      var c1=latLonToFeet(S.satBounds.maxLat,S.satBounds.minLon), c2=latLonToFeet(S.satBounds.minLat,S.satBounds.maxLon);
+      if(c1&&c2){
+        out.push('<image href="'+S.sat.url+'" x="'+SX(c1.fx).toFixed(2)+'" y="'+SY(c1.fy).toFixed(2)+'" width="'+((c2.fx-c1.fx)/scale).toFixed(2)+'" height="'+((c1.fy-c2.fy)/scale).toFixed(2)+'" preserveAspectRatio="none"/>');
+        var fade=parseFloat(val("bgFade"))/100;
+        if(fade>0) out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="#ffffff" opacity="'+fade+'"/>');
+      }
+    } else if(bgType==="custom" && S.customBg){
+      var pw=(S.bounds.maxx-S.bounds.minx)*0.12, ph=(S.bounds.maxy-S.bounds.miny)*0.12;
+      out.push('<image href="'+S.customBg+'" x="'+SX(S.bounds.minx-pw).toFixed(2)+'" y="'+SY(S.bounds.maxy+ph).toFixed(2)+'" width="'+((S.bounds.maxx-S.bounds.minx+2*pw)/scale).toFixed(2)+'" height="'+((S.bounds.maxy-S.bounds.miny+2*ph)/scale).toFixed(2)+'" preserveAspectRatio="none"/>');
+      var fade2=parseFloat(val("bgFade"))/100;
+      if(fade2>0) out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="#ffffff" opacity="'+fade2+'"/>');
+    }
+
+    /* grid */
+    if($("optGrid").checked){
+      var absOffX = S.coordMode==="stateplane" ? S.origin.e : 0;
+      var absOffY = S.coordMode==="stateplane" ? S.origin.n : 0;
+      var gStartX=Math.ceil((S.bounds.minx+absOffX)/gi)*gi-absOffX;
+      var gStartY=Math.ceil((S.bounds.miny+absOffY)/gi)*gi-absOffY;
+      var gl=[];
+      for(var gx=gStartX; gx<=S.bounds.maxx+ (drawW*scale)/2; gx+=gi){
+        var X=SX(gx); if(X<dx0||X>dx1) continue;
+        gl.push('<line x1="'+X.toFixed(2)+'" y1="'+dy0+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="'+(blueprint?"rgba(255,255,255,.28)":"rgba(30,70,110,.20)")+'" stroke-width="0.008"/>');
+        var lab = S.coordMode==="stateplane" ? ("E "+Math.round(gx+absOffX)) : (Math.round(gx)+" ft");
+        gl.push('<text x="'+(X+0.03)+'" y="'+(dy1-0.05)+'" font-size="0.085" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+lab+'</text>');
+      }
+      for(var gy=gStartY; gy<=S.bounds.maxy+(drawH*scale)/2; gy+=gi){
+        var Y=SY(gy); if(Y<dy0||Y>dy1) continue;
+        gl.push('<line x1="'+dx0+'" y1="'+Y.toFixed(2)+'" x2="'+dx1+'" y2="'+Y.toFixed(2)+'" stroke="'+(blueprint?"rgba(255,255,255,.28)":"rgba(30,70,110,.20)")+'" stroke-width="0.008"/>');
+        var lab2 = S.coordMode==="stateplane" ? ("N "+Math.round(gy+absOffY)) : (Math.round(gy)+" ft");
+        gl.push('<text x="'+(dx0+0.04)+'" y="'+(Y-0.035)+'" font-size="0.085" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+lab2+'</text>');
+      }
+      out.push(gl.join(""));
+    }
+
+    /* contours — paths draw now; their labels are collected as jobs and
+       placed later by the label collision pass, once point and structure
+       labels have claimed their space */
+    var contourJobs=[];
+    if($("optContours").checked && S.points.length>=4){
+      var copts=contourOptions();
+      var ci = copts.interval;
+      var cont=buildContours(ci, copts);
+      S.contourCount=cont.paths.length;
+      cont.paths.forEach(function(p){
+        var pts=p.d.replace(/M/g,"\u0001M").split("\u0001").filter(Boolean).map(function(seg){
+          var nums=seg.replace(/[ML]/g," ").trim().split(/\s+/).map(Number);
+          var s=""; for(var q=0;q+3<nums.length+1 && q+1<nums.length;q+=2){ }
+          var pairs=[]; for(var q2=0;q2<nums.length;q2+=2){ pairs.push(SX(nums[q2]).toFixed(2)+" "+SY(nums[q2+1]).toFixed(2)); }
+          return "M"+pairs.join("L");
+        }).join("");
+        out.push('<path d="'+pts+'" fill="none" stroke="'+(blueprint?"rgba(255,255,255,.75)":(p.index?"#a05a2c":"#c08b5a"))+'" stroke-width="'+(p.index?0.016:0.009)+'" opacity="'+(p.index?0.95:0.75)+'"/>');
+      });
+      cont.labels.forEach(function(lb){
+        contourJobs.push({x:SX(lb.x), y:SY(lb.y), text:fmt(lb.v, ci<1?1:0)});
+      });
+      S.contourIntUsed=ci;
+    }
+
+    /* points */
+    var dec=parseInt(val("elevDec"),10), ls=parseFloat(val("labelSize"));
+    var fs=(0.105*ls), fsSmall=fs*0.82;
+    var showNum=$("optPtNum").checked, showElev=$("optElev").checked, showDesc=$("optDesc").checked;
+
+    /* ---- label collision handling ----
+       Every label (point, structure, contour) gets an estimated paper-space
+       box. All feature markers (shot dots, structure symbols) are registered
+       as obstacles first; then labels are placed one at a time — each tries
+       a ring of positions around its feature and takes the spot that
+       overlaps the least — so labels never print on top of each other or on
+       a neighbouring shot. A label that had to move away from its default
+       spot gets a fine leader line back to its feature. */
+    var placedBoxes=[];
+    function overlapArea(b){
+      var a=0;
+      for(var bi=0;bi<placedBoxes.length;bi++){ var o=placedBoxes[bi];
+        var ox=Math.min(b.x1,o.x1)-Math.max(b.x0,o.x0), oy=Math.min(b.y1,o.y1)-Math.max(b.y0,o.y0);
+        if(ox>0&&oy>0) a+=ox*oy;
+      }
+      return a;
+    }
+    function claimBox(b){ placedBoxes.push({x0:b.x0-0.014, y0:b.y0-0.014, x1:b.x1+0.014, y1:b.y1+0.014}); }
+    function pickSpot(X, Y, w, h, off){
+      var raw=[
+        {x:X+off,         y:Y-h/2,          a:"start"},  /* right of feature (default) */
+        {x:X+off,         y:Y-h/2-h*0.95,   a:"start"},  /* right, stacked one block up */
+        {x:X+off,         y:Y-h/2+h*0.95,   a:"start"},  /* right, stacked one block down */
+        {x:X-off-w,       y:Y-h/2,          a:"end"},    /* left */
+        {x:X-off-w,       y:Y-h/2-h*0.95,   a:"end"},    /* left, stacked up */
+        {x:X-off-w,       y:Y-h/2+h*0.95,   a:"end"},    /* left, stacked down */
+        {x:X-w/2,         y:Y-off-h,        a:"middle"}, /* above */
+        {x:X-w/2,         y:Y+off,          a:"middle"}, /* below */
+        {x:X+off*0.75,    y:Y-off*0.75-h,   a:"start"},  /* upper right */
+        {x:X+off*0.75,    y:Y+off*0.75,     a:"start"},  /* lower right */
+        {x:X-off*0.75-w,  y:Y-off*0.75-h,   a:"end"},    /* upper left */
+        {x:X-off*0.75-w,  y:Y+off*0.75,     a:"end"}     /* lower left */
+      ];
+      var defB=null, best=null, bestScore=Infinity;
+      for(var ci3=0; ci3<raw.length; ci3++){
+        var c=raw[ci3];
+        var cx=Math.max(dx0+0.02, Math.min(c.x, dx1-0.02-w));
+        var cy=Math.max(dy0+0.02, Math.min(c.y, dy1-0.02-h));
+        var b={x0:cx, y0:cy, x1:cx+w, y1:cy+h};
+        if(ci3===0) defB=b;
+        var ov=overlapArea(b), score=ov*1000 + ci3*0.01;
+        if(score<bestScore){ bestScore=score; best={b:b, a:c.a}; }
+        if(ov===0) break; /* first completely clear spot in preference order wins */
+      }
+      /* polish: fine nudges of the winning spot to shave off sliver overlaps
+         the coarse candidate ring can't quite clear */
+      if(overlapArea(best.b)>0){
+        var nudges=[[0,-0.05],[0,0.05],[0,-0.1],[0,0.1],[0,-0.16],[0,0.16],[-0.06,0],[0.06,0],[-0.06,-0.08],[0.06,-0.08],[-0.06,0.08],[0.06,0.08]];
+        var curOv=overlapArea(best.b);
+        for(var ni=0; ni<nudges.length; ni++){
+          var nx2=Math.max(dx0+0.02, Math.min(best.b.x0+nudges[ni][0], dx1-0.02-w));
+          var ny2=Math.max(dy0+0.02, Math.min(best.b.y0+nudges[ni][1], dy1-0.02-h));
+          var nb={x0:nx2, y0:ny2, x1:nx2+w, y1:ny2+h};
+          var nov=overlapArea(nb);
+          if(nov<curOv-1e-9){ best.b=nb; curOv=nov; if(nov===0) break; }
+        }
+      }
+      best.moved = Math.abs(best.b.x0-defB.x0)>0.02 || Math.abs(best.b.y0-defB.y0)>0.02;
+      return best;
+    }
+    function emitLabel(job, spot){
+      var parts=[];
+      if(spot.moved){
+        var tx=Math.max(spot.b.x0, Math.min(job.x, spot.b.x1));
+        var ty=Math.max(spot.b.y0, Math.min(job.y, spot.b.y1));
+        parts.push('<line x1="'+job.x.toFixed(2)+'" y1="'+job.y.toFixed(2)+'" x2="'+tx.toFixed(2)+'" y2="'+ty.toFixed(2)+'" stroke="'+(blueprint?"rgba(255,255,255,.55)":"rgba(90,110,130,.55)")+'" stroke-width="0.008"/>');
+      }
+      var textX = spot.a==="start" ? spot.b.x0 : spot.a==="end" ? spot.b.x1 : (spot.b.x0+spot.b.x1)/2;
+      var anchorAttr = spot.a==="middle" ? ' text-anchor="middle"' : spot.a==="end" ? ' text-anchor="end"' : '';
+      job.linesHtml.forEach(function(ln,li){
+        parts.push('<text x="'+textX.toFixed(2)+'" y="'+(spot.b.y0 + fs*0.85 + li*job.lineGap).toFixed(3)+'"'+anchorAttr+' font-size="'+fs+'" fill="'+job.fill+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.035">'+ln+'</text>');
+      });
+      return parts.join("");
+    }
+
+    var ptOut=[], ptJobs=[];
+    S.points.forEach(function(p){
+      var X=SX(p.fx), Y=SY(p.fy);
+      if(X<dx0-0.2||X>dx1+0.2||Y<dy0-0.2||Y>dy1+0.2) return;
+      var pr=0.032*ls+0.012;
+      ptOut.push('<circle cx="'+X.toFixed(2)+'" cy="'+Y.toFixed(2)+'" r="'+pr+'" fill="'+(blueprint?"#ffd166":"#c62f1d")+'" stroke="'+(blueprint?"#123a66":"#ffffff")+'" stroke-width="0.012"/>');
+      claimBox({x0:X-pr, y0:Y-pr, x1:X+pr, y1:Y+pr});
+      /* Stacked label: the point label (with its code/description) reads on
+         the line ABOVE the elevation — not before it on the same line.
+         The two-line block stays vertically centred on the shot. */
+      var topTsp="", topW=0;
+      if(showNum){ topTsp+='<tspan font-weight="600">'+esc(p.id)+'</tspan>'; topW+=String(p.id).length*0.6*fs; }
+      if(showDesc && p.desc){ topTsp+='<tspan'+(showNum?' dx="0.045"':'')+' font-size="'+fsSmall+'" fill="'+(blueprint?"#cfe2f5":"#40536a")+'">'+esc(p.desc)+'</tspan>'; topW+=(showNum?0.045:0)+String(p.desc).length*0.6*fsSmall; }
+      var labLines=[], labW=0;
+      if(topTsp){ labLines.push(topTsp); labW=Math.max(labW, topW); }
+      if(showElev){ var ez=fmt(p.z,dec); labLines.push('<tspan font-weight="600">'+esc(ez)+'</tspan>'); labW=Math.max(labW, String(ez).length*0.6*fs); }
+      if(labLines.length){
+        var lineGap=fs*1.3;
+        ptJobs.push({x:X, y:Y, w:labW+0.03, h:(labLines.length-1)*lineGap + fs*1.12, off:0.085*ls+0.02, linesHtml:labLines, lineGap:lineGap, fill:ink});
+      }
+    });
+    out.push(ptOut.join(""));
+
+    /* utility structures */
+    var stJobs=[];
+    if($("optStructures").checked && S.structures.length){
+      var stInk = blueprint ? "#ffe08a" : "#0b5fa5";
+      var stBg = blueprint ? "#17457c" : "#ffffff";
+      var showSLab = $("optStructLabels").checked;
+      /* Fixed PAPER size for every symbol — the half-size in inches picked
+         in the Symbol size setting, the way standard plan symbols work. It
+         never scales with the sheet scale or with the structure's real-world
+         size, so a 2 ft manhole prints as the same small symbol at 1"=10'
+         and at 1"=30'. */
+      var symHalf=parseFloat(val("structSymSize"))||0.08;
+      var sOut=[];
+      S.structures.forEach(function(st){
+        var X=SX(st.fx), Y=SY(st.fy);
+        if(X<dx0-0.3||X>dx1+0.3||Y<dy0-0.3||Y>dy1+0.3) return;
+        var s=symHalf;
+        sOut.push(structSymbolSVG(st.type, X.toFixed(2), Y.toFixed(2), s.toFixed(3), stInk, stBg));
+        claimBox({x0:X-s, y0:Y-s, x1:X+s, y1:Y+s});
+        if(showSLab){
+          var lines=['<tspan font-weight="700">'+esc(st.label)+'</tspan>'], plain=[String(st.label)];
+          if(st.rim!=null && st.rim!==""){ var rt="RIM "+fmt(st.rim,dec); lines.push('<tspan font-weight="600">'+esc(rt)+'</tspan>'); plain.push(rt); }
+          if(st.invert!=null && st.invert!==""){ var it="INV "+fmt(st.invert,dec); lines.push('<tspan>'+esc(it)+'</tspan>'); plain.push(it); }
+          var sw=0; plain.forEach(function(t){ sw=Math.max(sw, t.length*0.6*fs); });
+          var lgap=fs*1.3;
+          stJobs.push({x:X, y:Y, w:sw+0.03, h:(lines.length-1)*lgap + fs*1.12, off:s+0.05, linesHtml:lines, lineGap:lgap, fill:stInk});
+        }
+      });
+      out.push(sOut.join(""));
+    }
+
+    /* ---- label placement pass: points first, then structures, then
+       contour labels nudged (or dropped, if a spot is truly full) ---- */
+    var labOut=[];
+    ptJobs.forEach(function(job){ var spot=pickSpot(job.x, job.y, job.w, job.h, job.off); claimBox(spot.b); labOut.push(emitLabel(job, spot)); });
+    stJobs.forEach(function(job){ var spot2=pickSpot(job.x, job.y, job.w, job.h, job.off); claimBox(spot2.b); labOut.push(emitLabel(job, spot2)); });
+    contourJobs.forEach(function(cj){
+      var tw=String(cj.text).length*0.6*0.085+0.02, th=0.105;
+      var offs=[[0,0],[0.2,0],[-0.2,0],[0,0.15],[0,-0.15],[0.4,0],[-0.4,0],[0.2,0.15],[-0.2,-0.15]];
+      var bestC=null, bestOv=Infinity;
+      for(var oi=0; oi<offs.length; oi++){
+        var bx=Math.max(dx0+0.02, Math.min(cj.x+offs[oi][0], dx1-0.02-tw));
+        var by=Math.max(dy0+0.02, Math.min(cj.y+offs[oi][1]-0.078, dy1-0.02-th));
+        var bb={x0:bx, y0:by, x1:bx+tw, y1:by+th};
+        var ov2=overlapArea(bb);
+        if(ov2<bestOv){ bestOv=ov2; bestC={b:bb, baseY:by+0.078}; }
+        if(ov2===0) break;
+      }
+      if(bestC && bestOv<=0.0035){
+        claimBox(bestC.b);
+        labOut.push('<text x="'+bestC.b.x0.toFixed(2)+'" y="'+bestC.baseY.toFixed(2)+'" font-size="0.085" fill="'+(blueprint?"#fff":"#a05a2c")+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#1b4e89":"#ffffff")+'" stroke-width="0.03">'+esc(cj.text)+'</text>');
+      }
+    });
+    out.push(labOut.join(""));
+  } else {
+    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2-0.15)+'" text-anchor="middle" font-size="0.24" fill="'+faint+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.06">NO POINTS LOADED</text>');
+    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of topo shots — or load the sample points — and the sheet builds itself.</text>');
+  }
+  out.push('</g>');
+
+  /* drawing frame */
+  out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="none" stroke="'+ink+'" stroke-width="0.022"/>');
+
+  /* north arrow */
+  var naX=dx1-0.52, naY=dy0+0.52, naR=Math.min(0.34, drawH*0.09);
+  out.push('<g><circle cx="'+naX+'" cy="'+naY+'" r="'+naR+'" fill="'+(blueprint?"rgba(23,69,124,.65)":"rgba(255,255,255,.85)")+'" stroke="'+ink+'" stroke-width="0.014"/>'
+    +'<polygon points="'+naX+','+(naY-naR*0.72)+' '+(naX-naR*0.26)+','+(naY+naR*0.4)+' '+naX+','+(naY+naR*0.12)+' '+(naX+naR*0.26)+','+(naY+naR*0.4)+'" fill="'+ink+'"/>'
+    +'<text x="'+naX+'" y="'+(naY-naR-0.07)+'" text-anchor="middle" font-size="'+(naR*0.62)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">N</text></g>');
+
+  /* scale bar */
+  if(hasPts){
+    var segOpts=[5,10,20,25,50,100,250,500], seg=segOpts[0];
+    segOpts.forEach(function(o){ if((4*o)/scale<=2.6) seg=o; });
+    var barFt=seg*4, segIn=seg/scale, bx=dx0+0.28, by=dy1-0.34;
+    var barBg = blueprint?"rgba(23,69,124,.7)":"rgba(255,255,255,.88)";
+    out.push('<g><rect x="'+(bx-0.1)+'" y="'+(by-0.3)+'" width="'+(segIn*4+0.2)+'" height="0.52" fill="'+barBg+'"/>');
+    for(var sgi=0;sgi<4;sgi++){
+      out.push('<rect x="'+(bx+sgi*segIn)+'" y="'+by+'" width="'+segIn+'" height="0.09" fill="'+(sgi%2? (blueprint?"#17457c":"#ffffff") : ink)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+      out.push('<text x="'+(bx+sgi*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+(seg*sgi)+'</text>');
+    }
+    out.push('<text x="'+(bx+4*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+barFt+'</text>');
+    out.push('<text x="'+(bx+2*segIn)+'" y="'+(by+0.24)+'" text-anchor="middle" font-size="0.08" fill="'+ink+'" letter-spacing="0.05">FEET</text></g>');
+  }
+
+  /* notes / legend */
+  if($("optLegend").checked){
+    var structTypesUsed=[]; if(hasPts && $("optStructures").checked){ S.structures.forEach(function(st){ if(structTypesUsed.indexOf(st.type)<0) structTypesUsed.push(st.type); }); }
+    var bw=Math.min(4.4, drawW*0.34), lh=0.155;
+    var nx=dx0+0.18, ny=dy0+0.18;
+    /* wrap the notes first, against the usable width inside the box padding,
+       so the box height below is sized from the lines actually rendered */
+    var maxCh=Math.max(12, Math.floor((bw-0.24)/0.052));
+    var noteChunks=[];
+    val("notes").split("\n").forEach(function(raw){
+      var nl=raw.trim(); if(!nl) return;
+      while(nl.length>maxCh){ var cut=nl.lastIndexOf(" ",maxCh); if(cut<10)cut=maxCh; noteChunks.push(nl.slice(0,cut)); nl=nl.slice(cut).trim(); }
+      if(nl) noteChunks.push(nl);
+    });
+    /* build the contents while tracking the cursor, then size the box to fit */
+    var lg=[], yy=ny+0.4;
+    lg.push('<text x="'+(nx+0.12)+'" y="'+(ny+0.21)+'" font-size="0.115" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">NOTES &amp; LEGEND</text>');
+    lg.push('<circle cx="'+(nx+0.17)+'" cy="'+(yy-0.03)+'" r="0.032" fill="'+(blueprint?"#ffd166":"#c62f1d")+'" stroke="'+(blueprint?"#123a66":"#fff")+'" stroke-width="0.01"/>');
+    lg.push('<text x="'+(nx+0.3)+'" y="'+yy+'" font-size="0.09" fill="'+ink+'">Topo shot — point label above elevation / code</text>'); yy+=0.17;
+    if(hasPts && $("optContours").checked){
+      lg.push('<line x1="'+(nx+0.06)+'" y1="'+yy+'" x2="'+(nx+0.28)+'" y2="'+yy+'" stroke="'+(blueprint?"#fff":"#a05a2c")+'" stroke-width="0.02"/>');
+      lg.push('<text x="'+(nx+0.34)+'" y="'+(yy+0.03)+'" font-size="0.09" fill="'+ink+'">Index contour ('+(S.contourIntUsed||1)+' ft interval)</text>'); yy+=0.17;
+      lg.push('<line x1="'+(nx+0.06)+'" y1="'+yy+'" x2="'+(nx+0.28)+'" y2="'+yy+'" stroke="'+(blueprint?"rgba(255,255,255,.7)":"#c08b5a")+'" stroke-width="0.01"/>');
+      lg.push('<text x="'+(nx+0.34)+'" y="'+(yy+0.03)+'" font-size="0.09" fill="'+ink+'">Intermediate contour</text>'); yy+=0.2;
+    }
+    structTypesUsed.forEach(function(tp){
+      var meta=STRUCT_TYPES[tp]||STRUCT_TYPES.generic;
+      lg.push('<g transform="translate('+(nx+0.17)+','+(yy-0.03)+') scale(0.55)">'+structSymbolSVG(tp,0,0,0.16, blueprint?"#ffe08a":"#0b5fa5", blueprint?"#17457c":"#ffffff")+'</g>');
+      lg.push('<text x="'+(nx+0.3)+'" y="'+yy+'" font-size="0.09" fill="'+ink+'">'+esc(meta.code)+" — "+esc(meta.name)+'</text>'); yy+=0.17;
+    });
+    noteChunks.forEach(function(c){ lg.push('<text x="'+(nx+0.12)+'" y="'+yy+'" font-size="0.088" fill="'+ink+'">'+esc(c)+'</text>'); yy+=lh; });
+    /* yy sits one line-advance past the last baseline; trim back to just
+       below that baseline (descenders + breathing room) */
+    var bh=(yy-ny)-0.05;
+    out.push('<g><rect x="'+nx+'" y="'+ny+'" width="'+bw+'" height="'+bh+'" fill="'+(blueprint?"rgba(23,69,124,.82)":"rgba(255,255,255,.92)")+'" stroke="'+ink+'" stroke-width="0.012"/>');
+    out.push(lg.join(""));
+    out.push('</g>');
+  }
+
+  /* ---- sheet border ---- */
+  out.push('<rect x="'+(m*0.45)+'" y="'+(m*0.45)+'" width="'+(W-m*0.9)+'" height="'+(H-m*0.9)+'" fill="none" stroke="'+ink+'" stroke-width="0.03"/>');
+  out.push('<rect x="'+m+'" y="'+m+'" width="'+(W-2*m)+'" height="'+(H-2*m)+'" fill="none" stroke="'+ink+'" stroke-width="0.012"/>');
+
+  /* ---- title block ---- */
+  var tbY=H-m-tbH, tbW=W-2*m;
+  out.push('<rect x="'+m+'" y="'+tbY+'" width="'+tbW+'" height="'+tbH+'" fill="'+(blueprint?"#17457c":"#ffffff")+'" stroke="'+ink+'" stroke-width="0.022"/>');
+  var compW=tbW*0.30, jobW=tbW*0.31, midW=tbW*0.17, gridW=tbW-compW-jobW-midW;
+  var x1=m+compW, x2=x1+jobW, x3=x2+midW;
+  [x1,x2,x3].forEach(function(x){ out.push('<line x1="'+x+'" y1="'+tbY+'" x2="'+x+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.012"/>'); });
+  var labFs=Math.min(0.105, tbH*0.075), bigFs=Math.min(0.34, tbH*0.21), midFs=Math.min(0.17, tbH*0.115);
+
+  /* company cell */
+  var compName=val("compName").trim(), compLine2=val("compLine2").trim();
+  if(S.logo){
+    out.push('<image href="'+S.logo+'" x="'+(m+0.14)+'" y="'+(tbY+0.1)+'" width="'+(compW-0.28)+'" height="'+(tbH*0.52)+'" preserveAspectRatio="xMidYMid meet"/>');
+    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.78)+'" text-anchor="middle" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(compName||"")+'</text>');
+    if(compLine2) out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.93)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(compLine2)+'</text>');
+  } else {
+    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.47)+'" text-anchor="middle" font-size="'+bigFs+'" font-weight="700" fill="'+(compName?ink:faint)+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(compName||"COMPANY NAME")+'</text>');
+    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.47+midFs*1.5)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(compLine2||"— performed the topographic survey —")+'</text>');
+  }
+  /* job cell */
+  var jobName=val("jobName").trim(), jobAddr=val("jobAddr").trim();
+  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7)+'" font-size="'+labFs+'" font-weight="700" fill="'+faint+'" letter-spacing="0.06">JOB SITE</text>');
+  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7+bigFs*1.15)+'" font-size="'+bigFs+'" font-weight="700" fill="'+(jobName?ink:faint)+'" font-family="Barlow Condensed, sans-serif">'+esc(jobName||"JOB SITE NAME")+'</text>');
+  if(jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+tbH-0.14)+'" font-size="'+midFs*0.82+'" fill="'+ink+'">'+esc(jobAddr)+'</text>');
+  /* middle cell: sheet title */
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(val("sheetTitle").trim()||"TOPOGRAPHIC SURVEY")+'</text>');
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">VERT. DATUM: '+esc(val("vertNote").trim()||"—")+' · '+(S.coordMode==="stateplane"?"MI SOUTH ZONE (EPSG:2253)":S.coordMode==="latlon"?"WGS84 LAT/LON":"LOCAL GRID")+'</text>');
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+(hasPts? S.points.length+" SHOTS" : "—")+'</text>');
+  /* right data grid: 3 rows x 2 cols */
+  var cellW=gridW/2, cellH=tbH/3;
+  for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+  out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+  var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "";
+  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr||"—"],
+             ["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],
+             ["SCALE", hasPts? '1" = '+S.scale+"'" : "—"],["SHEET", val("sheetNo").trim()||"T-1"]];
+  cells.forEach(function(c,idx){
+    var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
+    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+labFs*0.88+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
+    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+cellH-0.09)+'" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(c[1])+'</text>');
+  });
+
+  out.push('</svg>');
+  host.innerHTML=out.join("");
+  applyViewZoom(W,H);
+  updateContourInfo();
+  /* print page size */
+  $("pageStyle").textContent="@page{ size:"+W+"in "+H+"in; margin:0; }";
+  updateStatus();
+}
+function updateStatus(){
+  var txt, meta=[];
+  if(S.bounds){
+    txt=S.points.length+" pts · Elev "+fmt(S.bounds.minz)+"–"+fmt(S.bounds.maxz)+" · Scale 1\" = "+S.scale+"'";
+    meta.push(S.points.length+" shots");
+    meta.push("Elev range "+fmt(S.bounds.minz)+" to "+fmt(S.bounds.maxz)+" ft");
+    meta.push("Extent "+Math.round(S.bounds.maxx-S.bounds.minx)+" × "+Math.round(S.bounds.maxy-S.bounds.miny)+" ft");
+    meta.push('Scale 1" = '+S.scale+"'");
+    if(val("bgType")==="sat") meta.push(S.satStatus==="ok" ? "Satellite: Esri World Imagery, aligned to shots" : S.satStatus==="loading" ? "Satellite: loading tiles…" : S.satStatus==="unavailable" ? "Satellite: no aerial imagery available for this area — plain background shown, points still to scale" : S.satStatus==="failed" ? "Satellite: imagery could not be loaded (connection) — plain background shown, points still to scale" : "Satellite: not loaded yet");
+    if(S.sampleLoaded) meta.push("Sample points — import your CSV to replace");
+  } else txt="No points loaded";
+  $("statusLine").textContent=txt;
+  $("sheetMeta").innerHTML=meta.map(function(s){return "<span>"+esc(s)+"</span>";}).join("");
+  var sh=$("satHint");
+  if(sh){
+    if(val("bgType")==="sat" && S.satStatus==="unavailable"){ sh.style.display="block"; sh.textContent="No aerial imagery is published for this exact area — the sheet uses a plain background instead of Esri's “Map data not available” placeholder. Your points, scale and contours are still correct. You can also pick “My own aerial / site image” above."; }
+    else if(val("bgType")==="sat" && S.satStatus==="failed"){ sh.style.display="block"; sh.textContent="Satellite tiles could not be loaded — check your connection and reload. Your points, scale and contours are still correct on the plain background."; }
+    else { sh.style.display="none"; sh.textContent=""; }
+  }
+}
+function selectedCount(){ var n=0; S.points.forEach(function(p){ if(S.selected[p._uid]) n++; }); return n; }
+function deletePoints(uids){
+  /* Preserve every scroll position BEFORE the rebuild — rebuilding the table
+     used to reset its scroll (and the page) back to the top on every delete. */
+  var keep = captureScroll();
+  var uidSet={}; uids.forEach(function(u){ uidSet[u]=true; });
+  if(S.rawRows.length){
+    var rowsToDrop=[];
+    S.points.forEach(function(p){ if(uidSet[p._uid] && p._row!=null) rowsToDrop.push(p._row); });
+    if(rowsToDrop.length){
+      rowsToDrop.sort(function(a,b){return b-a;});
+      rowsToDrop.forEach(function(r){ S.rawRows.splice(r,1); });
+      uids.forEach(function(u){ delete S.selected[u]; });
+      applyRows();
+      restoreScroll(keep);
+      toast(uids.length===1 ? "Point deleted." : uids.length+" points deleted.");
+      return;
+    }
+  }
+  S.points = S.points.filter(function(p){ return !uidSet[p._uid]; });
+  uids.forEach(function(u){ delete S.selected[u]; });
+  convertPoints(); renderAll();
+  restoreScroll(keep);
+  toast(uids.length===1 ? "Point deleted." : uids.length+" points deleted.");
+}
+function captureScroll(){
+  var body=$("ptBody"), side=document.querySelector(".sidebar"), vp=$("sheetViewport");
+  return {
+    winY: window.scrollY||0,
+    pt: body?body.scrollTop:0,
+    side: side?side.scrollTop:0,
+    vpL: vp?vp.scrollLeft:0, vpT: vp?vp.scrollTop:0
+  };
+}
+function restoreScroll(k){
+  if(!k) return;
+  function go(){
+    var body=$("ptBody"), side=document.querySelector(".sidebar"), vp=$("sheetViewport");
+    if(body) body.scrollTop=k.pt;
+    if(side) side.scrollTop=k.side;
+    if(vp){ vp.scrollLeft=k.vpL; vp.scrollTop=k.vpT; }
+    if(Math.abs((window.scrollY||0)-k.winY)>2) window.scrollTo(0,k.winY);
+  }
+  go(); requestAnimationFrame(go);
+}
+function fillStructPointSelect(){
+  var sel=$("structPt"); if(!sel) return;
+  var cur=sel.value, btn=$("btnAddStructPt");
+  sel.innerHTML="";
+  if(!S.points.length){
+    var o=document.createElement("option"); o.value=""; o.textContent="No points loaded yet"; sel.appendChild(o);
+    sel.disabled=true; if(btn) btn.disabled=true;
+    return;
+  }
+  sel.disabled=false; if(btn) btn.disabled=false;
+  var ph=document.createElement("option"); ph.value=""; ph.textContent="— pick a topo point —"; sel.appendChild(ph);
+  S.points.forEach(function(p){
+    var op=document.createElement("option"); op.value=p._uid;
+    op.textContent=p.id+(p.desc?" · "+p.desc:"")+" · elev "+fmt(p.z,2);
+    sel.appendChild(op);
+  });
+  if(cur && S.points.some(function(p){ return p._uid===cur; })) sel.value=cur;
+}
+function renderTable(){
+  fillStructPointSelect();
+  var wrap=$("ptTableWrap"), body=$("ptBody"), bar=$("ptSelBar");
+  var keepPt = body ? body.scrollTop : 0;
+  if(!S.points.length){ wrap.style.display="none"; if(bar) bar.style.display="none"; renderStructList(); return; }
+  wrap.style.display="block"; if(bar) bar.style.display="flex";
+  var dec=2, html="";
+  S.points.slice(0,300).forEach(function(p,i){
+    var sel=!!S.selected[p._uid];
+    html+='<div class="ptrow'+(sel?" selected":"")+'"><input type="checkbox" data-sel="'+esc(p._uid)+'" '+(sel?"checked":"")+' aria-label="Select point '+esc(p.id)+'" /><span>'+esc(p.id)+'</span><span>'+fmt(p.ox, S.coordMode==="latlon"?6:2)+'</span><span>'+fmt(p.oy, S.coordMode==="latlon"?6:2)+'</span><span>'+fmt(p.z,dec)+'</span><button class="del" data-del="'+esc(p._uid)+'" aria-label="Delete point '+esc(p.id)+'">×</button></div>';
+  });
+  if(S.points.length>300) html+='<div class="ptrow"><span></span><span>… '+(S.points.length-300)+' more points on the sheet (Select all still covers them)</span></div>';
+  body.innerHTML=html;
+  body.scrollTop=keepPt; /* keep the list where the user left it — no jump to top */
+  var n=selectedCount();
+  $("ptSelCount").textContent = n+" of "+S.points.length+" selected";
+  $("btnDelSel").textContent = n ? "Delete selected ("+n+")" : "Delete selected";
+  var allBox=$("ptSelectAll"); if(allBox){ allBox.checked = n>0 && n===S.points.length; allBox.indeterminate = n>0 && n<S.points.length; }
+  body.querySelectorAll("[data-sel]").forEach(function(box){
+    box.addEventListener("change",function(){
+      var u=box.getAttribute("data-sel");
+      if(box.checked) S.selected[u]=true; else delete S.selected[u];
+      renderTable();
+    });
+  });
+  body.querySelectorAll("[data-del]").forEach(function(btn){
+    btn.addEventListener("click",function(){ deletePoints([btn.getAttribute("data-del")]); });
+  });
+  renderStructList();
+}
+function renderStructList(){
+  var list=$("structList"); if(!list) return;
+  if(!S.structures.length){ list.style.display="none"; list.innerHTML=""; return; }
+  list.style.display="block";
+  var html="";
+  S.structures.forEach(function(st){
+    var meta=STRUCT_TYPES[st.type]||STRUCT_TYPES.generic;
+    var detail=fmt(st.ox, S.coordMode==="latlon"?6:2)+", "+fmt(st.oy, S.coordMode==="latlon"?6:2)
+      + (st.rim!=null&&st.rim!=="" ? " · RIM "+fmt(st.rim,2) : "")
+      + (st.invert!=null&&st.invert!=="" ? " · INV "+fmt(st.invert,2) : "")
+      + (st.size ? " · "+esc(st.size) : "");
+    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><strong>'+esc(st.label)+'</strong> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span></span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
+  });
+  list.innerHTML=html;
+  list.querySelectorAll("[data-sdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var u=btn.getAttribute("data-sdel");
+      S.structures=S.structures.filter(function(st){ return st.uid!==u; });
+      renderAll(); toast("Structure removed.");
+    });
+  });
+}
+function updateContourInfo(){
+  var el=$("contourInfo"); if(!el) return;
+  if(!$("optContours").checked){ el.textContent="Contours are off — tick “Show contour lines” to build them."; return; }
+  if(S.points.length<4){ el.textContent="Add at least 4 points and contours will build automatically."; return; }
+  var o=contourOptions();
+  el.textContent="Built: "+(S.contourCount||0)+" contour lines at a "+o.interval+" ft interval, index every "+o.majorEvery+", "+o.smooth+" smoothing pass"+(o.smooth===1?"":"es")+".";
+}
+function applyViewZoom(W,H){
+  var sh=$("sheetShadow"), vp=$("sheetViewport"); if(!sh) return;
+  if(S.viewZoom==null){
+    sh.style.maxWidth="calc(86vh * "+(W/H).toFixed(3)+")";
+    sh.style.width="100%";
+    if(vp) vp.classList.remove("zoomed");
+    $("zoomPct").textContent="Fit";
+    $("zoomRange").value=100;
+  } else {
+    sh.style.maxWidth="none";
+    sh.style.width=(S.viewZoom*100)+"%";
+    sh.style.minWidth=(S.viewZoom*100)+"%";
+    if(vp) vp.classList.toggle("zoomed", S.viewZoom>1);
+    $("zoomPct").textContent=Math.round(S.viewZoom*100)+"%";
+    $("zoomRange").value=Math.round(S.viewZoom*100);
+    return;
+  }
+  sh.style.minWidth="";
+}
+function setViewZoom(z){
+  if(z==null){ S.viewZoom=null; }
+  else S.viewZoom=Math.max(0.5, Math.min(3, z));
+  var dims=paperDims(); applyViewZoom(dims.W, dims.H);
+}
+function renderAll(){
+  var keep=captureScroll();
+  updateSatellite();
+  renderSheet();
+  renderTable();
+  restoreScroll(keep);
+}
+
+/* ============================== sample data ============================== */
+function makeSample(){
+  var c=latLonToSP(43.4319,-83.9372);
+  if(!c){ toast("Sample could not be built in this browser."); return; }
+  var rows=[["Point","Northing","Easting","Elevation","Description"]];
+  var id=101;
+  function jit(n){ return Math.sin(n*127.1)*3.2; }
+  for(var r=0;r<6;r++) for(var col=0;col<8;col++){
+    var fx=-140+col*40+jit(id), fy=-100+r*40+jit(id+50);
+    var dip=3.6*Math.exp(-((fx+20)*(fx+20)+(fy-10)*(fy-10))/(2*55*55));
+    var z=593.6 + fx*0.004 - fy*0.005 - dip + Math.sin(id*37.7)*0.14;
+    var desc = r===0 ? "EP" : (dip>2.2 ? "SWALE" : (col===0 ? "TOE" : (col===7 ? "TOP" : "GS")));
+    rows.push([String(id), (c.n+fy).toFixed(2), (c.e+fx).toFixed(2), z.toFixed(2), desc]); id++;
+  }
+  for(var k=0;k<6;k++){
+    var fx2=-150+k*60, fy2=-122;
+    rows.push([String(id),(c.n+fy2).toFixed(2),(c.e+fx2).toFixed(2),(591.9+k*0.06).toFixed(2),"EP"]); id++;
+  }
+  rows.push([String(id),(c.n+128).toFixed(2),(c.e-158).toFixed(2),"595.20","BM"]);
+  S.sampleLoaded=true;
+  var text=rows.map(function(r){return r.join(",");}).join("\n");
+  loadCSVText(text,"sample set");
+}
+
+/* ============================== wiring ============================== */
+function readFileAsText(file, cb){ var r=new FileReader(); r.onload=function(){ cb(String(r.result)); }; r.readAsText(file); }
+function handleCSVFile(file){ if(!file) return; readFileAsText(file,function(t){ S.sampleLoaded=false; loadCSVText(t,file.name); }); }
+
+["csvFile","csvFileTop"].forEach(function(id){
+  $(id).addEventListener("change",function(e){ handleCSVFile(e.target.files[0]); e.target.value=""; });
+});
+$("btnPaste").addEventListener("click",function(){
+  var t=val("csvPaste").trim(); if(!t){ toast("Paste some CSV rows first."); return; }
+  S.sampleLoaded=false; loadCSVText(t,"pasted rows");
+});
+$("btnSample").addEventListener("click",function(){ makeSample(); toast("Sample points loaded — import your CSV to replace them."); });
+$("btnClearPts").addEventListener("click",function(){
+  S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.sampleLoaded=false; $("mapWrap").style.display="none"; renderAll(); toast("Points cleared.");
+});
+/* multi-select delete */
+$("ptSelectAll").addEventListener("change",function(){
+  var on=$("ptSelectAll").checked;
+  S.points.forEach(function(p){ if(on) S.selected[p._uid]=true; else delete S.selected[p._uid]; });
+  renderTable();
+});
+$("btnSelAll").addEventListener("click",function(){
+  S.points.forEach(function(p){ S.selected[p._uid]=true; }); renderTable();
+});
+$("btnSelNone").addEventListener("click",function(){ S.selected={}; renderTable(); });
+$("btnDelSel").addEventListener("click",function(){
+  var uids=S.points.filter(function(p){ return S.selected[p._uid]; }).map(function(p){ return p._uid; });
+  if(!uids.length){ toast("Tick at least one point first — or use Select all."); return; }
+  deletePoints(uids);
+});
+/* contour builder controls */
+["contourInt","contourMajor","contourRes"].forEach(function(id){ $(id).addEventListener("change",renderSheet); });
+["contourCustom","contourMin","contourMax"].forEach(function(id){ $(id).addEventListener("input",renderSheet); $(id).addEventListener("change",renderSheet); });
+$("contourSmooth").addEventListener("input",function(){
+  var v=parseInt(val("contourSmooth"),10)||0;
+  $("contourSmoothVal").textContent = v===0 ? "0 passes (raw)" : v+" pass"+(v===1?"":"es");
+  renderSheet();
+});
+$("btnRebuildContours").addEventListener("click",function(){ renderSheet(); toast("Contours rebuilt — "+(S.contourCount||0)+" lines at "+contourOptions().interval+" ft."); });
+/* utility structures */
+function syncStructCoordLabels(){
+  var xl = S.coordMode==="latlon" ? "Longitude / X" : (S.coordMode==="stateplane" ? "Easting / X" : "X");
+  var yl = S.coordMode==="latlon" ? "Latitude / Y" : (S.coordMode==="stateplane" ? "Northing / Y" : "Y");
+  $("structXLab").textContent=xl; $("structYLab").textContent=yl;
+}
+function addStructure(ox,oy,placed,fromPt){
+  var type=val("structType");
+  var label=val("structLabel").trim() || nextStructLabel(type);
+  var rim=val("structRim")!==""?parseFloat(val("structRim")):null;
+  var inv=val("structInvert")!==""?parseFloat(val("structInvert")):null;
+  var st={uid:nextUid(), type:type, label:label, ox:ox, oy:oy, fx:0, fy:0,
+    rim:(rim!=null&&isFinite(rim))?rim:null, invert:(inv!=null&&isFinite(inv))?inv:null, size:val("structSize").trim()};
+  if(!S.origin && !S.bounds){
+    /* first thing on an empty sheet: anchor the origin here so it plots */
+    if(S.coordMode==="stateplane") S.origin={e:ox,n:oy};
+    else if(S.coordMode==="latlon") S.origin={lat:oy,lon:ox};
+    else S.origin={x:ox,y:oy};
+  }
+  S.structures.push(st); syncStructures();
+  $("structLabel").value=nextStructLabel(type);
+  renderAll();
+  toast("Structure "+label+" added"+(fromPt ? " at point "+fromPt+"." : placed ? " where you clicked." : " at the coordinates entered."));
+}
+$("structType").addEventListener("change",function(){ if(!val("structLabel").trim() || /^[A-Z]+-\d+$/.test(val("structLabel").trim())) $("structLabel").value=nextStructLabel(val("structType")); });
+$("btnAddStruct").addEventListener("click",function(){
+  var x=parseFloat(val("structX")), y=parseFloat(val("structY"));
+  if(!isFinite(x)||!isFinite(y)){ toast("Enter the structure's X and Y — same coordinate type as your points — or use Place on sheet."); return; }
+  addStructure(x,y,false);
+  $("structX").value=""; $("structY").value="";
+});
+$("btnAddStructPt").addEventListener("click",function(){
+  var uid=val("structPt");
+  var p=null;
+  S.points.forEach(function(q){ if(q._uid===uid) p=q; });
+  if(!p){ toast("Pick a topo point from the list first — the structure will sit right on that shot."); return; }
+  if(val("structRim")==="") $("structRim").value=fmt(p.z,2); /* the shot on a structure is usually its rim */
+  addStructure(p.ox,p.oy,false,p.id);
+});
+$("btnPlaceMode").addEventListener("click",function(){
+  S.placeMode=!S.placeMode;
+  var b=$("btnPlaceMode");
+  b.textContent="Place on sheet: "+(S.placeMode?"ON":"OFF");
+  b.classList.toggle("active",S.placeMode);
+  b.setAttribute("aria-pressed", S.placeMode?"true":"false");
+  $("placeHint").classList.toggle("on",S.placeMode);
+  $("sheetViewport").classList.toggle("placeMode",S.placeMode);
+  if(S.placeMode && !val("structLabel").trim()) $("structLabel").value=nextStructLabel(val("structType"));
+  if(S.placeMode) toast("Place mode on — click the sheet where the "+(STRUCT_TYPES[val("structType")]||{}).name+" goes.");
+});
+$("btnClearStructs").addEventListener("click",function(){
+  if(!S.structures.length){ toast("No structures to clear."); return; }
+  S.structures=[]; renderAll(); toast("All structures cleared.");
+});
+/* click-to-place on the sheet + drag-to-pan when zoomed */
+$("sheetHost").addEventListener("click",function(e){
+  if(!S.placeMode) return;
+  if(!S._geom || !S.bounds){ toast("Load points first so placed structures land to scale."); return; }
+  var svg=$("sheetSvg"); if(!svg) return;
+  var r=svg.getBoundingClientRect(), g=S._geom;
+  var vx=(e.clientX-r.left)/r.width*g.W, vy=(e.clientY-r.top)/r.height*g.H;
+  if(vx<g.dx0||vx>g.dx1||vy<g.dy0||vy>g.dy1){ toast("That click was outside the drawing area — click inside the sheet border."); return; }
+  var fx=g.cxF + (vx-(g.dx0+g.drawW/2))*g.scale;
+  var fy=g.cyF - (vy-(g.dy0+g.drawH/2))*g.scale;
+  var o=feetToOrig(fx,fy);
+  addStructure(o.ox,o.oy,true);
+});
+(function(){
+  var vp=$("sheetViewport"), drag=null;
+  vp.addEventListener("pointerdown",function(e){
+    if(S.placeMode || S.viewZoom==null || S.viewZoom<=1) return;
+    drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
+    vp.classList.add("panning");
+  });
+  window.addEventListener("pointermove",function(e){
+    if(!drag) return;
+    vp.scrollLeft=drag.l-(e.clientX-drag.x); vp.scrollTop=drag.t-(e.clientY-drag.y);
+  });
+  window.addEventListener("pointerup",function(){ drag=null; vp.classList.remove("panning"); });
+  vp.addEventListener("wheel",function(e){
+    if(!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    var cur=S.viewZoom==null?1:S.viewZoom;
+    setViewZoom(cur + (e.deltaY<0?0.15:-0.15));
+  },{passive:false});
+})();
+/* sheet zoom controls — this is the on-screen / PDF-preview zoom; print scale is untouched */
+$("btnZoomIn").addEventListener("click",function(){ setViewZoom((S.viewZoom==null?1:S.viewZoom)+0.25); });
+$("btnZoomOut").addEventListener("click",function(){ setViewZoom((S.viewZoom==null?1:S.viewZoom)-0.25); });
+$("btnZoomFit").addEventListener("click",function(){ setViewZoom(null); $("sheetViewport").scrollLeft=0; $("sheetViewport").scrollTop=0; });
+$("btnZoom100").addEventListener("click",function(){ setViewZoom(1); });
+$("zoomRange").addEventListener("input",function(){ setViewZoom(parseInt(val("zoomRange"),10)/100); });
+$("sheetShadow").addEventListener("dblclick",function(){ if(!S.placeMode) setViewZoom(S.viewZoom==null?1.75:null); });
+["mapPt","mapX","mapY","mapZ","mapDesc"].forEach(function(id){
+  $(id).addEventListener("change",function(){
+    S.mapping={ pt:parseInt(val("mapPt"),10), x:parseInt(val("mapX"),10), y:parseInt(val("mapY"),10), z:parseInt(val("mapZ"),10), desc:parseInt(val("mapDesc"),10) };
+    applyRows();
+  });
+});
+$("colFormat").addEventListener("change",function(){
+  S.colFormat=val("colFormat");
+  if(S.rawRows.length){ var g=guessMapping(S.rawRows); S.mapping=g.mapping; S.hasHeader=g.hasHeader; fillMappingSelects(); applyRows(); toast("Column order set — check the mapping below matches your file."); }
+  else toast("Column order set — it will be used on your next CSV import.");
+});
+$("coordMode").addEventListener("change",function(){
+  S.coordMode=val("coordMode");
+  $("coordHint").textContent = S.coordMode==="stateplane"
+    ? "Michigan South Zone (EPSG:2253, NAD83 ft) is used to line the points up on the satellite image."
+    : S.coordMode==="latlon"
+    ? "Decimal degrees (WGS84). Columns: Longitude = X, Latitude = Y."
+    : "Plain X/Y feet. Satellite can't align to local coords — use your own background image, blueprint blue, or white.";
+  S.sat={url:"",key:""}; S.satBounds=null;
+  syncStructCoordLabels();
+  if(S.rawRows.length){ var g=guessMapping(S.rawRows); S.mapping=g.mapping; fillMappingSelects(); applyRows(); }
+  else { convertPoints(); renderAll(); }
+});
+$("btnAddPt").addEventListener("click",function(){
+  var x=parseFloat(val("addX")), y=parseFloat(val("addY")), z=parseFloat(val("addZ"));
+  if(!isFinite(x)||!isFinite(y)||!isFinite(z)){ toast("Enter X, Y and elevation for the new point."); return; }
+  var desc=val("addDesc").trim();
+  if(S.rawRows.length){
+    var ncol=Math.max.apply(null,S.rawRows.map(function(r){return r.length;}));
+    var row=[]; for(var i=0;i<ncol;i++) row.push("");
+    var nid=String(100+S.rawRows.length);
+    if(S.mapping.pt>=0) row[S.mapping.pt]=nid;
+    row[S.mapping.x]=x; row[S.mapping.y]=y; row[S.mapping.z]=z;
+    if(S.mapping.desc>=0) row[S.mapping.desc]=desc;
+    S.rawRows.push(row); S.sampleLoaded=false; applyRows();
+  } else {
+    S.points.push({_uid:nextUid(), _row:null, id:String(S.points.length+101), ox:x, oy:y, z:z, desc:desc});
+    convertPoints(); renderAll();
+  }
+  $("addX").value=""; $("addY").value=""; $("addZ").value=""; $("addDesc").value="";
+  toast("Point added.");
+});
+document.querySelectorAll("[data-preset]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var p=btn.getAttribute("data-preset");
+    if(p==="ae"){ $("compName").value="American Excavating"; $("compLine2").value="Saginaw, Michigan"; }
+    else if(p==="gls"){ $("compName").value="Great Lakes SiteLogic"; $("compLine2").value="(989) 780-0149 · Saginaw, MI"; }
+    else { $("compName").value=""; $("compLine2").value=""; }
+    renderSheet();
+  });
+});
+$("logoFile").addEventListener("change",function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    S.logo=String(r.result);
+    $("logoPrev").innerHTML='<img src="'+S.logo+'" alt="Company logo preview" /><div><button class="btn small danger" id="btnLogoRemove" type="button">Remove logo</button><p class="hint">This logo prints in the title block for this job only.</p></div>';
+    $("btnLogoRemove").addEventListener("click",function(){
+      S.logo=""; $("logoFile").value="";
+      $("logoPrev").innerHTML='<div class="none">No logo — the company name prints as text in the title block.</div>';
+      renderSheet();
+    });
+    renderSheet(); toast("Logo set for this job.");
+  };
+  r.readAsDataURL(f);
+});
+$("bgFile").addEventListener("change",function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){ S.customBg=String(r.result); renderSheet(); toast("Background image set."); }; r.readAsDataURL(f);
+});
+$("bgType").addEventListener("change",function(){
+  $("customImgWrap").style.display = val("bgType")==="custom" ? "block" : "none";
+  renderAll();
+});
+$("bgFade").addEventListener("input",function(){ $("bgFadeVal").textContent=val("bgFade")+"%"; renderSheet(); });
+
+["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo","vertNote","notes"].forEach(function(id){
+  $(id).addEventListener("input",renderSheet);
+});
+["paperSize","orient","scaleMode","scaleManual","elevDec","labelSize","structSymSize"].forEach(function(id){
+  $(id).addEventListener("change",renderSheet);
+});
+["optPtNum","optElev","optDesc","optGrid","optContours","optLegend","optContourLabels","optStructures","optStructLabels"].forEach(function(id){
+  $(id).addEventListener("change",renderSheet);
+});
+
+/* drag & drop CSV onto the sheet */
+["dragover","dragleave","drop"].forEach(function(ev){
+  document.addEventListener(ev,function(e){
+    e.preventDefault();
+    $("sheetShadow").classList.toggle("dropActive", ev==="dragover");
+    if(ev==="drop"){
+      $("sheetShadow").classList.remove("dropActive");
+      var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if(f) handleCSVFile(f);
+    }
+  });
+});
+
+/* export PNG */
+$("btnPng").addEventListener("click",function(){
+  var svg=$("sheetSvg"); if(!svg){ toast("Nothing to export yet."); return; }
+  var xml=new XMLSerializer().serializeToString(svg);
+  var blob=new Blob([xml],{type:"image/svg+xml;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var img=new Image();
+  img.onload=function(){
+    var dims=paperDims(), dpi=150;
+    var cv=document.createElement("canvas"); cv.width=Math.round(dims.W*dpi); cv.height=Math.round(dims.H*dpi);
+    var ctx=cv.getContext("2d"); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob(function(b){
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(b);
+      a.download=(val("jobName").trim().replace(/[^\w\- ]+/g,"")||"topo-sheet")+".png";
+      a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+      toast("PNG downloaded at 150 dpi — for a true-scale plot, use the PDF / Plot output steps.");
+    },"image/png");
+  };
+  img.onerror=function(){ toast("PNG export failed in this browser — use the PDF / Plot output steps instead."); };
+  img.src=url;
+});
+$("btnPrint").addEventListener("click",function(){
+  var dims=paperDims();
+  var sizeName=$("paperSize").options[$("paperSize").selectedIndex].textContent;
+  $("printHelpSize").textContent=sizeName + ", " + (val("orient")==="port"?"portrait":"landscape") + " ("+dims.W+"″ × "+dims.H+"″)";
+  $("printHelp").hidden=false;
+  $("printHelp").scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+$("btnPrintHelpClose").addEventListener("click",function(){ $("printHelp").hidden=true; });
+
+/* init */
+$("jobDate").value=new Date().toISOString().slice(0,10);
+S.coordMode=val("coordMode");
+S.colFormat=val("colFormat");
+syncStructCoordLabels();
+$("structLabel").value=nextStructLabel(val("structType"));
+makeSample();
+/* demo structures on the sample site so the symbols are visible right away —
+   they sit on sample shots and can be deleted like any others */
+(function(){
+  if(!S.points.length) return;
+  var picks=[["cb",6],["san_mh",20],["hydrant",33],["storm_mh",44]];
+  picks.forEach(function(pk){
+    var p=S.points[pk[1]]; if(!p) return;
+    S.structures.push({uid:nextUid(), type:pk[0], label:nextStructLabel(pk[0]), ox:p.ox, oy:p.oy, fx:p.fx, fy:p.fy, rim:p.z, invert:null, size:""});
+  });
+  renderAll();
+})();
+</script>
+</body>
+</html>
