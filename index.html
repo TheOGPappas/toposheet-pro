@@ -131,6 +131,16 @@
   .mapgrid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
   .mapgrid .field{margin-bottom:.35rem}
 
+  /* imported CAD / GIS layers */
+  .layerlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .layerrow{display:flex;gap:.5rem;align-items:center;padding:.4rem .55rem;border-top:1px solid var(--line);background:var(--panel);font-size:.85rem;cursor:pointer;min-height:2.25rem}
+  .layerrow:first-child{border-top:none}
+  .layerrow .sw{width:.95rem;height:.95rem;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+  .layerrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .layerrow .ct{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--ink2);flex:none}
+  .layerrow.off .nm,.layerrow.off .ct{opacity:.45}
+  .importSummary{font-family:"IBM Plex Mono",monospace;font-size:.76rem;color:var(--ink2);margin-top:.5rem;line-height:1.5}
+
   /* ---------- sheet ---------- */
   .sheetShadow{box-shadow:var(--shadow);background:#fff;margin:0 auto}
   .sheetShadow svg{display:block;width:100%;height:auto}
@@ -159,6 +169,7 @@
 <div class="toolbar">
   <button class="btn" id="btnSample" type="button">Load sample points</button>
   <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import CSV<input id="csvFileTop" type="file" accept=".csv,.txt,text/csv" hidden /></label>
+  <label class="btn" for="cadFileTop" style="margin:0;color:inherit">Convert DXF / KML<input id="cadFileTop" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" hidden /></label>
   <div class="spacer"></div>
   <span class="statusline" id="statusLine">No points loaded</span>
   <button class="btn" id="btnPng" type="button">Download PNG</button>
@@ -280,7 +291,32 @@
     </section>
 
     <section class="block">
-      <h2><span class="n">3</span> Sheet &amp; Scale</h2>
+      <h2><span class="n">3</span> Convert a CAD / GIS File</h2>
+      <div class="field"><label for="cadFile">Convert an entire file onto the sheet — DXF, KML, KMZ, GeoJSON</label>
+        <input id="cadFile" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" />
+        <p class="hint">Every line, polyline, polygon, circle, arc, point and text label in the file is drawn on the sheet, organized by its CAD layer / KML folder. The sheet auto-fits the file's full extent. You can convert several files into the same job — each one adds its layers. …or drag &amp; drop the file anywhere on the sheet.</p>
+      </div>
+      <div class="field"><label for="cadCoord">Coordinates inside that file</label>
+        <select id="cadCoord">
+          <option value="auto" selected>Auto — same system as the points above (State Plane ft for DXF, lat/lon for KML)</option>
+          <option value="stateplane">State Plane feet (EPSG:2253)</option>
+          <option value="latlon">Latitude / Longitude (WGS84)</option>
+          <option value="local">Local X / Y feet</option>
+        </select>
+        <p class="hint">DXF drawings are assumed to be in feet in the system picked here. KML/KMZ are always lat/lon by definition and are converted for you. If a converted file lands in the wrong place, re-import with a different system picked.</p>
+      </div>
+      <label class="checkrow"><input type="checkbox" id="optImportLabels" checked /><span>Imported names &amp; text labels on the sheet</span></label>
+      <label class="checkrow"><input type="checkbox" id="optImportFill" checked /><span>Light fill inside imported polygons</span></label>
+      <div class="importSummary" id="importSummary">No CAD/GIS file converted yet.</div>
+      <div class="layerlist" id="layerList" style="display:none"></div>
+      <div style="display:flex;gap:.45rem;margin-top:.6rem;flex-wrap:wrap">
+        <button class="btn small" id="btnLayersAll" type="button">Show all layers</button>
+        <button class="btn small danger" id="btnClearImport" type="button">Clear converted files</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="n">4</span> Sheet &amp; Scale</h2>
       <div class="grid2">
         <div class="field"><label for="paperSize">Paper size</label>
           <select id="paperSize">
@@ -318,7 +354,7 @@
     </section>
 
     <section class="block">
-      <h2><span class="n">4</span> Labels, Contours &amp; Structures</h2>
+      <h2><span class="n">5</span> Labels, Contours &amp; Structures</h2>
       <label class="checkrow"><input type="checkbox" id="optPtNum" checked /><span>Point labels (above elevation)</span></label>
       <label class="checkrow"><input type="checkbox" id="optElev" checked /><span>Elevations</span></label>
       <label class="checkrow"><input type="checkbox" id="optDesc" checked /><span>Descriptions / codes</span></label>
@@ -458,6 +494,9 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 var S = {
   points: [],            // {id, ox, oy, z, desc, fx, fy, lat, lon}  ox/oy = original coords, fx/fy = plot feet rel. origin
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
+  imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
+  importHidden: {},      // layer name -> true when toggled off
+  importFiles: [],       // {name, count} per converted file, for the summary line
   selected: {},          // uid -> true, for multi-delete
   placeMode: false,
   viewZoom: null,        // null = fit to screen, else 0.5–3
@@ -634,6 +673,349 @@ function loadCSVText(text, sourceName){
   toast("Loaded " + S.points.length + " points" + (sourceName ? " from " + sourceName : "") + ".");
 }
 
+/* ================= CAD / GIS conversion (DXF · KML · KMZ · GeoJSON) =================
+   A whole design file is converted onto the sheet: every entity becomes an
+   imported shape in S.imported, keeping its layer, colour and (for points /
+   text) its label. Entities store their ORIGINAL coordinates plus a source
+   kind — "proj" (projected/local feet) or "latlon" — and syncImported()
+   converts them into the same plot-feet space the topo points use, so CAD
+   linework, KML overlays and CSV shots all share one sheet and one scale. */
+var IMP_SINK = [];
+var ACI_COLORS = {1:"#d43a2f",2:"#b8860b",3:"#2e8b3a",4:"#1f8a8a",5:"#2456c8",6:"#b03ab0",7:"#2b2b2b",8:"#7a7a7a",9:"#a8a8a8"};
+var LAYER_PALETTE = ["#0f4c81","#b3541e","#1e7a3c","#7a3a8c","#a01c5e","#0e7c86","#8c6d1f","#54626e","#c22f4e","#3a6ea5"];
+function layerColor(name){
+  var s=String(name||"0"), h=0;
+  for(var i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))>>>0;
+  return LAYER_PALETTE[h % LAYER_PALETTE.length];
+}
+function addEnt(kind, layer, color, src, pts, opts){
+  opts=opts||{};
+  if(!pts || !pts.length) return;
+  IMP_SINK.push({uid:nextUid(), kind:kind, layer:String(layer||"0"), color:color||layerColor(layer), src:src,
+    pts:pts, fpts:[], closed:!!opts.closed, text:opts.text||"", height:opts.height||0, name:opts.name||""});
+}
+
+/* ---- DXF (ASCII) ---- */
+function parseDXF(text){
+  var src = val("cadCoord")==="latlon" ? "latlon" : "proj";
+  var lines = text.replace(/\r\n/g,"\n").replace(/\r/g,"\n").split("\n");
+  var pairs=[];
+  for(var i=0;i+1<lines.length;i+=2) pairs.push([lines[i].trim(), lines[i+1]]);
+  var section="", cur=null, poly=null;
+  function groupsOf(c){ var g={}; c.groups.forEach(function(pr){ (g[pr[0]]=g[pr[0]]||[]).push(pr[1]); }); return g; }
+  function flushPoly(){ if(poly && poly.pts.length>1) addEnt("poly", poly.layer, poly.color, src, poly.pts, {closed:poly.closed}); poly=null; }
+  function process(c){
+    var g=groupsOf(c), t=c.type;
+    function gv(code){ var a=g[code]; return a&&a.length?parseFloat(a[0]):NaN; }
+    function gs(code){ var a=g[code]; return a&&a.length?String(a[0]).trim():""; }
+    var layer=gs(8)||"0", ci=gv(62);
+    var color=(ci && ACI_COLORS[ci]) || layerColor(layer);
+    var k, pts=[];
+    if(t==="LINE"){ var x1=gv(10),y1=gv(20),x2=gv(11),y2=gv(21); if(isFinite(x1)&&isFinite(y1)&&isFinite(x2)&&isFinite(y2)) addEnt("poly",layer,color,src,[[x1,y1],[x2,y2]],{}); }
+    else if(t==="LWPOLYLINE"){
+      var xs=g[10]||[], ys=g[20]||[];
+      for(k=0;k<Math.min(xs.length,ys.length);k++){ var px=parseFloat(xs[k]), py=parseFloat(ys[k]); if(isFinite(px)&&isFinite(py)) pts.push([px,py]); }
+      if(pts.length>1) addEnt("poly",layer,color,src,pts,{closed:((gv(70)||0)&1)===1});
+    }
+    else if(t==="POLYLINE"){ flushPoly(); poly={layer:layer, color:color, pts:[], closed:((gv(70)||0)&1)===1}; }
+    else if(t==="VERTEX"){ if(poly){ var vx=gv(10), vy=gv(20); if(isFinite(vx)&&isFinite(vy)) poly.pts.push([vx,vy]); } }
+    else if(t==="SEQEND"){ flushPoly(); }
+    else if(t==="POINT"){ var qx=gv(10), qy=gv(20); if(isFinite(qx)&&isFinite(qy)) addEnt("point",layer,color,src,[[qx,qy]],{}); }
+    else if(t==="CIRCLE" || t==="ARC"){
+      var cx=gv(10), cy=gv(20), r=gv(40);
+      if(isFinite(cx)&&isFinite(cy)&&isFinite(r)&&r>0){
+        var a0 = t==="ARC" ? (gv(50)||0) : 0, a1 = t==="ARC" ? (gv(51)||0) : 360;
+        if(a1<=a0) a1+=360;
+        var steps=Math.max(6, Math.min(48, Math.ceil((a1-a0)/12)));
+        for(k=0;k<=steps;k++){ var an=(a0+(a1-a0)*k/steps)*Math.PI/180; pts.push([cx+r*Math.cos(an), cy+r*Math.sin(an)]); }
+        addEnt("poly",layer,color,src,pts,{closed:t==="CIRCLE"});
+      }
+    }
+    else if(t==="SPLINE"){
+      var fx2=g[11]||[], fy2=g[21]||[], cxp=g[10]||[], cyp=g[20]||[];
+      var sx = fx2.length>1 ? fx2 : cxp, sy = fx2.length>1 ? fy2 : cyp;
+      for(k=0;k<Math.min(sx.length,sy.length);k++){ var spx=parseFloat(sx[k]), spy=parseFloat(sy[k]); if(isFinite(spx)&&isFinite(spy)) pts.push([spx,spy]); }
+      if(pts.length>1) addEnt("poly",layer,color,src,pts,{});
+    }
+    else if(t==="3DFACE"){
+      [[10,20],[11,21],[12,22],[13,23]].forEach(function(cd){ var fx3=gv(cd[0]), fy3=gv(cd[1]); if(isFinite(fx3)&&isFinite(fy3)) pts.push([fx3,fy3]); });
+      if(pts.length>2) addEnt("poly",layer,color,src,pts,{closed:true});
+    }
+    else if(t==="TEXT"){
+      var tx=gv(10), ty=gv(20), tt=gs(1);
+      if(isFinite(tx)&&isFinite(ty)&&tt) addEnt("text",layer,color,src,[[tx,ty]],{text:tt, height:gv(40)||0});
+    }
+    else if(t==="MTEXT"){
+      var mx=gv(10), my=gv(20), mt=((g[3]||[]).join("")) + gs(1);
+      mt=mt.replace(/\\P/g," ").replace(/\\[A-Za-z][^;\\]*;/g,"").replace(/\\[{}]/g,"").replace(/[{}]/g,"").trim();
+      if(isFinite(mx)&&isFinite(my)&&mt) addEnt("text",layer,color,src,[[mx,my]],{text:mt, height:gv(40)||0});
+    }
+    else if(t==="INSERT"){
+      var ix=gv(10), iy=gv(20);
+      if(isFinite(ix)&&isFinite(iy)) addEnt("point",layer,color,src,[[ix,iy]],{name:gs(2)});
+    }
+  }
+  for(var j=0;j<pairs.length;j++){
+    var code=pairs[j][0], value=pairs[j][1];
+    if(code==="0"){
+      var v=String(value).trim();
+      if(cur) process(cur);
+      cur=null;
+      if(v==="SECTION"){ section = (j+1<pairs.length && pairs[j+1][0]==="2") ? String(pairs[j+1][1]).trim() : ""; continue; }
+      if(v==="ENDSEC"){ section=""; continue; }
+      if(section!=="ENTITIES") continue;
+      cur={type:v, groups:[]};
+    } else if(cur){
+      cur.groups.push([code, value]);
+    }
+  }
+  if(cur) process(cur);
+  flushPoly();
+}
+
+/* ---- KML ---- */
+function kmlChildText(el, tag){
+  for(var i=0;i<el.childNodes.length;i++){ var n=el.childNodes[i]; if(n.nodeType===1 && n.tagName===tag) return n.textContent.trim(); }
+  return "";
+}
+function kmlFolderName(pm){
+  var n=pm.parentNode;
+  while(n){ if(n.tagName==="Folder") return kmlChildText(n,"name")||"KML folder"; n=n.parentNode; }
+  return "KML";
+}
+function kmlColor(pm){
+  var styles=pm.getElementsByTagName("LineStyle"), col="";
+  if(styles.length) col=kmlChildText(styles[0],"color");
+  if(!col){ var ps=pm.getElementsByTagName("PolyStyle"); if(ps.length) col=kmlChildText(ps[0],"color"); }
+  if(/^[0-9a-fA-F]{8}$/.test(col)) return "#"+col.substr(6,2)+col.substr(4,2)+col.substr(2,2);
+  return null;
+}
+function parseKMLCoords(str){
+  var out=[];
+  String(str).trim().split(/\s+/).forEach(function(tok){
+    var parts=tok.split(",");
+    var lon=parseFloat(parts[0]), lat=parseFloat(parts[1]);
+    if(isFinite(lon)&&isFinite(lat)) out.push([lon,lat]);
+  });
+  return out;
+}
+function parseKML(text){
+  var doc=new DOMParser().parseFromString(text,"text/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("that KML could not be parsed as XML");
+  var pms=doc.getElementsByTagName("Placemark");
+  for(var i=0;i<pms.length;i++){
+    var pm=pms[i], name=kmlChildText(pm,"name"), layer=kmlFolderName(pm), color=kmlColor(pm)||layerColor(layer);
+    var pts=pm.getElementsByTagName("Point"), k, coords;
+    for(k=0;k<pts.length;k++){ coords=parseKMLCoords(kmlChildText(pts[k],"coordinates")); if(coords.length) addEnt("point",layer,color,"latlon",[coords[0]],{name:name}); }
+    var lines=pm.getElementsByTagName("LineString");
+    for(k=0;k<lines.length;k++){ coords=parseKMLCoords(kmlChildText(lines[k],"coordinates")); if(coords.length>1) addEnt("poly",layer,color,"latlon",coords,{name:name}); }
+    var rings=pm.getElementsByTagName("LinearRing");
+    for(k=0;k<rings.length;k++){ coords=parseKMLCoords(kmlChildText(rings[k],"coordinates")); if(coords.length>2) addEnt("poly",layer,color,"latlon",coords,{closed:true, name:name}); }
+  }
+  /* ground tracks / gx:Track simplified exports sometimes use gx:coord lists */
+  var tracks=doc.getElementsByTagName("gx:Track");
+  for(var t2=0;t2<tracks.length;t2++){
+    var gc=tracks[t2].getElementsByTagName("gx:coord"), tp=[];
+    for(var q=0;q<gc.length;q++){ var pp=gc[q].textContent.trim().split(/\s+/); var lo=parseFloat(pp[0]), la=parseFloat(pp[1]); if(isFinite(lo)&&isFinite(la)) tp.push([lo,la]); }
+    if(tp.length>1) addEnt("poly","KML tracks",layerColor("KML tracks"),"latlon",tp,{});
+  }
+}
+
+/* ---- KMZ (zipped KML) ---- */
+function unzipKML(buf){
+  var dv=new DataView(buf), u8=new Uint8Array(buf), eocd=-1, i;
+  for(i=buf.byteLength-22; i>=Math.max(0, buf.byteLength-66000); i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) return Promise.reject(new Error("no zip directory found in that file"));
+  var count=dv.getUint16(eocd+10,true), off=dv.getUint32(eocd+16,true), entries=[];
+  for(var n=0;n<count;n++){
+    if(dv.getUint32(off,true)!==0x02014b50) break;
+    var nlen=dv.getUint16(off+28,true), elen=dv.getUint16(off+30,true), clen=dv.getUint16(off+32,true);
+    entries.push({ name:new TextDecoder().decode(u8.subarray(off+46, off+46+nlen)),
+      method:dv.getUint16(off+10,true), csize:dv.getUint32(off+20,true), lho:dv.getUint32(off+42,true) });
+    off+=46+nlen+elen+clen;
+  }
+  var kmls=entries.filter(function(e){ return /\.kml$/i.test(e.name); });
+  kmls.sort(function(a,b){ return (/doc\.kml$/i.test(a.name)?0:1)-(/doc\.kml$/i.test(b.name)?0:1); });
+  if(!kmls.length) return Promise.reject(new Error("no .kml file inside that KMZ"));
+  var e=kmls[0], lh=e.lho;
+  var dataOff=lh+30+dv.getUint16(lh+26,true)+dv.getUint16(lh+28,true);
+  var comp=buf.slice(dataOff, dataOff+e.csize);
+  if(e.method===0) return Promise.resolve(new TextDecoder().decode(new Uint8Array(comp)));
+  if(e.method===8){
+    if(typeof DecompressionStream==="undefined") return Promise.reject(new Error("this browser can't unzip KMZ files — unzip it and import the .kml inside"));
+    var stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Response(stream).text();
+  }
+  return Promise.reject(new Error("unsupported KMZ compression"));
+}
+
+/* ---- GeoJSON ---- */
+function parseGeoJSON(text){
+  var gj=JSON.parse(text);
+  var feats = gj.type==="FeatureCollection" ? (gj.features||[]) : gj.type==="Feature" ? [gj] : [{geometry:gj, properties:{}}];
+  feats.forEach(function(f){
+    var props=f.properties||{}, layer=String(props.layer||props.Layer||props.name||"GeoJSON"), name=String(props.name||props.Name||"");
+    (function walk(g){
+      if(!g) return;
+      var srcOf=function(c){ return (Math.abs(c[0])<=180 && Math.abs(c[1])<=90) ? "latlon" : "proj"; };
+      var col=layerColor(layer);
+      if(g.type==="Point"){ if(g.coordinates) addEnt("point",layer,col,srcOf(g.coordinates),[[g.coordinates[0],g.coordinates[1]]],{name:name}); }
+      else if(g.type==="MultiPoint"){ (g.coordinates||[]).forEach(function(c){ addEnt("point",layer,col,srcOf(c),[[c[0],c[1]]],{name:name}); }); }
+      else if(g.type==="LineString"){ if(g.coordinates&&g.coordinates.length>1) addEnt("poly",layer,col,srcOf(g.coordinates[0]),g.coordinates.map(function(c){return [c[0],c[1]];}),{name:name}); }
+      else if(g.type==="MultiLineString"){ (g.coordinates||[]).forEach(function(r){ if(r.length>1) addEnt("poly",layer,col,srcOf(r[0]),r.map(function(c){return [c[0],c[1]];}),{name:name}); }); }
+      else if(g.type==="Polygon"){ (g.coordinates||[]).forEach(function(r){ if(r.length>2) addEnt("poly",layer,col,srcOf(r[0]),r.map(function(c){return [c[0],c[1]];}),{closed:true, name:name}); }); }
+      else if(g.type==="MultiPolygon"){ (g.coordinates||[]).forEach(function(poly){ (poly||[]).forEach(function(r){ if(r.length>2) addEnt("poly",layer,col,srcOf(r[0]),r.map(function(c){return [c[0],c[1]];}),{closed:true, name:name}); }); }); }
+      else if(g.type==="GeometryCollection"){ (g.geometries||[]).forEach(walk); }
+    })(f.geometry);
+  });
+}
+
+/* ---- coordinate plumbing for imported entities ---- */
+function ensureImportOrigin(){
+  if(S.origin || !S.imported.length) return;
+  var latEnts=S.imported.filter(function(e){ return e.src==="latlon" && e.pts.length; });
+  var projEnts=S.imported.filter(function(e){ return e.src!=="latlon" && e.pts.length; });
+  var i, p;
+  if(latEnts.length){
+    var la=0, lo=0, n=0;
+    latEnts.forEach(function(e){ e.pts.forEach(function(pt){ lo+=pt[0]; la+=pt[1]; n++; }); });
+    la/=n; lo/=n;
+    if(S.coordMode==="latlon") S.origin={lat:la, lon:lo};
+    else if(S.coordMode==="stateplane"){ var sp=latLonToSP(la,lo); if(sp) S.origin={e:sp.e, n:sp.n}; }
+    else S.origin={x:0, y:0};
+    return;
+  }
+  if(projEnts.length){
+    var cx=0, cy=0, m=0;
+    projEnts.forEach(function(e){ e.pts.forEach(function(pt){ cx+=pt[0]; cy+=pt[1]; m++; }); });
+    cx/=m; cy/=m;
+    if(S.coordMode==="stateplane") S.origin={e:cx, n:cy};
+    else if(S.coordMode==="local") S.origin={x:cx, y:cy};
+    else { var ll=spToLatLon(cx,cy); if(ll) S.origin={lat:ll.lat, lon:ll.lon}; }
+  }
+}
+function syncImported(){
+  if(!S.imported.length) return;
+  ensureImportOrigin();
+  if(!S.origin) return;
+  var ref=null;
+  if(S.coordMode==="local"){
+    var la=0, lo=0, n=0;
+    S.imported.forEach(function(e){ if(e.src==="latlon") e.pts.forEach(function(pt){ lo+=pt[0]; la+=pt[1]; n++; }); });
+    if(n) ref={lat:la/n, lon:lo/n};
+  }
+  S.imported.forEach(function(ent){
+    ent.fpts=ent.pts.map(function(pt){
+      var f=null;
+      if(ent.src==="latlon"){
+        if(S.coordMode==="local"){
+          if(!ref) return [0,0];
+          var cosL=Math.cos(ref.lat*Math.PI/180);
+          return [(pt[0]-ref.lon)*364567.2*cosL, (pt[1]-ref.lat)*364567.2*1.0018];
+        }
+        f=latLonToFeet(pt[1], pt[0]);
+        return f ? [f.fx, f.fy] : [0,0];
+      }
+      if(S.coordMode==="latlon"){
+        if(Math.abs(pt[0])<=180 && Math.abs(pt[1])<=90){ f=latLonToFeet(pt[1], pt[0]); return f ? [f.fx, f.fy] : [0,0]; }
+        var ll=spToLatLon(pt[0], pt[1]);
+        if(ll){ f=latLonToFeet(ll.lat, ll.lon); if(f) return [f.fx, f.fy]; }
+        return [pt[0], pt[1]];
+      }
+      f=origToFeet(pt[0], pt[1]);
+      return [f.fx, f.fy];
+    });
+  });
+}
+function refreshBounds(){
+  var has=false, minx=Infinity, maxx=-Infinity, miny=Infinity, maxy=-Infinity, minz=Infinity, maxz=-Infinity;
+  S.points.forEach(function(p){
+    has=true;
+    if(p.fx<minx)minx=p.fx; if(p.fx>maxx)maxx=p.fx;
+    if(p.fy<miny)miny=p.fy; if(p.fy>maxy)maxy=p.fy;
+    if(p.z<minz)minz=p.z; if(p.z>maxz)maxz=p.z;
+  });
+  S.imported.forEach(function(ent){
+    if(S.importHidden[ent.layer]) return;
+    ent.fpts.forEach(function(fp){
+      has=true;
+      if(fp[0]<minx)minx=fp[0]; if(fp[0]>maxx)maxx=fp[0];
+      if(fp[1]<miny)miny=fp[1]; if(fp[1]>maxy)maxy=fp[1];
+    });
+  });
+  if(!has){ S.bounds=null; return; }
+  if(!isFinite(minz)){ minz=0; maxz=0; }
+  if(maxx-minx<20){ var mx=(minx+maxx)/2; minx=mx-10; maxx=mx+10; }
+  if(maxy-miny<20){ var my=(miny+maxy)/2; miny=my-10; maxy=my+10; }
+  S.bounds={minx:minx, maxx:maxx, miny:miny, maxy:maxy, minz:minz, maxz:maxz};
+}
+
+/* ---- layer panel + import driver ---- */
+var _layerNames=[];
+function renderImportPanel(){
+  var list=$("layerList"), sum=$("importSummary");
+  if(!list || !sum) return;
+  if(!S.imported.length){
+    list.style.display="none"; list.innerHTML="";
+    sum.textContent="No CAD/GIS file converted yet.";
+    return;
+  }
+  var counts={}, order=[];
+  S.imported.forEach(function(e){ if(!(e.layer in counts)){ counts[e.layer]=0; order.push(e.layer); } counts[e.layer]++; });
+  _layerNames=order;
+  sum.innerHTML=S.importFiles.map(function(f){ return esc(f.name)+" — "+f.count+" entities"; }).join("<br>")
+    +"<br><strong>"+S.imported.length+" entities · "+order.length+" layer"+(order.length===1?"":"s")+"</strong> on the sheet";
+  list.style.display="block";
+  list.innerHTML=order.map(function(name,i){
+    var off=!!S.importHidden[name];
+    return '<label class="layerrow'+(off?" off":"")+'"><input type="checkbox" data-layer-idx="'+i+'"'+(off?"":" checked")+' />'
+      +'<span class="sw" style="background:'+layerColor(name)+'"></span>'
+      +'<span class="nm">'+esc(name)+'</span><span class="ct">'+counts[name]+'</span></label>';
+  }).join("");
+  list.querySelectorAll("[data-layer-idx]").forEach(function(box){
+    box.addEventListener("change",function(){
+      var name=_layerNames[parseInt(box.getAttribute("data-layer-idx"),10)];
+      if(box.checked) delete S.importHidden[name]; else S.importHidden[name]=true;
+      renderImportPanel(); renderAll();
+    });
+  });
+}
+function importEntities(fileName){
+  var ents=IMP_SINK; IMP_SINK=[];
+  if(!ents.length){ toast("No drawable geometry found in "+fileName+" — lines, polylines, polygons, points and text convert; hatches and dimensions don't draw."); return; }
+  if(S.sampleLoaded){
+    /* the demo set steps aside so the sheet is purely the converted file */
+    S.points=[]; S.structures=[]; S.rawRows=[]; S.selected={}; S.sampleLoaded=false;
+    var mw=$("mapWrap"); if(mw) mw.style.display="none";
+  }
+  S.imported=S.imported.concat(ents);
+  S.importFiles.push({name:fileName, count:ents.length});
+  ensureImportOrigin(); syncImported(); refreshBounds();
+  renderImportPanel();
+  renderAll();
+  toast("Converted "+ents.length+" entities from "+fileName+" onto the sheet — "+S.imported.length+" total.");
+}
+function handleCADFile(file){
+  if(!file) return;
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  IMP_SINK=[];
+  if(ext==="kmz"){
+    file.arrayBuffer().then(function(buf){ return unzipKML(buf); }).then(function(text){
+      try{ parseKML(text); }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); return; }
+      importEntities(file.name);
+    }).catch(function(err){ toast("Couldn't read that KMZ — "+(err && err.message ? err.message : "unzip it and import the .kml inside")); });
+    return;
+  }
+  readFileAsText(file, function(t){
+    try{
+      if(ext==="dxf") parseDXF(t);
+      else if(ext==="kml") parseKML(t);
+      else parseGeoJSON(t);
+    }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); IMP_SINK=[]; return; }
+    importEntities(file.name);
+  });
+}
+
 /* ============================== conversion ============================== */
 function convertPoints(){
   S.origin=null; S.bounds=null;
@@ -707,6 +1089,12 @@ function updateSatellite(drawWpx){
   if(val("bgType")!=="sat" || !S.bounds || S.coordMode==="local"){ S.sat={url:"",key:""}; S.satStatus=""; return; }
   var lats=S.points.map(function(p){return p.lat;}).filter(function(v){return v!=null;});
   var lons=S.points.map(function(p){return p.lon;}).filter(function(v){return v!=null;});
+  S.imported.forEach(function(ent){
+    ent.pts.forEach(function(pt){
+      if(ent.src==="latlon"){ lats.push(pt[1]); lons.push(pt[0]); }
+      else if(S.coordMode==="stateplane"){ var ll=spToLatLon(pt[0],pt[1]); if(ll){ lats.push(ll.lat); lons.push(ll.lon); } }
+    });
+  });
   if(!lats.length) return;
   var minLat=Math.min.apply(null,lats), maxLat=Math.max.apply(null,lats);
   var minLon=Math.min.apply(null,lons), maxLon=Math.max.apply(null,lons);
@@ -934,6 +1322,7 @@ function renderSheet(){
   out.push('<g clip-path="url(#drawClip)">');
   out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="'+(blueprint?"#1b4e89":(bgType==="white"?"#ffffff":"#e9edf0"))+'"/>');
 
+  ensureImportOrigin(); syncImported(); refreshBounds();
   var hasPts = !!S.bounds;
   var scale=S.scale, cxF=0, cyF=0;
   var SX=function(fx){ return dx0+drawW/2 + (fx-cxF)/scale; };
@@ -1014,6 +1403,47 @@ function renderSheet(){
         contourJobs.push({x:SX(lb.x), y:SY(lb.y), text:fmt(lb.v, ci<1?1:0)});
       });
       S.contourIntUsed=ci;
+    }
+
+    /* converted CAD / GIS geometry — under the shots, over the imagery */
+    if(S.imported.length){
+      var impOut=[], impText=[];
+      var showImpLab=$("optImportLabels").checked, fillPoly=$("optImportFill").checked;
+      S.imported.forEach(function(ent){
+        if(S.importHidden[ent.layer]) return;
+        if(ent.kind==="text"){
+          if(showImpLab && ent.fpts.length){
+            var tp=ent.fpts[0], TX=SX(tp[0]), TY=SY(tp[1]);
+            if(TX>dx0&&TX<dx1&&TY>dy0&&TY<dy1){
+              var th=ent.height ? Math.max(0.07, Math.min(0.5, ent.height/scale)) : 0.1;
+              impText.push('<text x="'+TX.toFixed(2)+'" y="'+TY.toFixed(2)+'" font-size="'+th.toFixed(3)+'" fill="'+ent.color+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.03">'+esc(ent.text)+'</text>');
+            }
+          }
+          return;
+        }
+        if(ent.kind==="point"){
+          if(ent.fpts.length){
+            var pp=ent.fpts[0], PX=SX(pp[0]), PY=SY(pp[1]);
+            if(PX>dx0-0.2&&PX<dx1+0.2&&PY>dy0-0.2&&PY<dy1+0.2){
+              var pr2=0.045;
+              impOut.push('<path d="M'+(PX-pr2).toFixed(2)+' '+PY.toFixed(2)+'L'+(PX+pr2).toFixed(2)+' '+PY.toFixed(2)+'M'+PX.toFixed(2)+' '+(PY-pr2).toFixed(2)+'L'+PX.toFixed(2)+' '+(PY+pr2).toFixed(2)+'" stroke="'+ent.color+'" stroke-width="0.018" fill="none"/>');
+              if(showImpLab && ent.name) impText.push('<text x="'+(PX+0.07).toFixed(2)+'" y="'+(PY-0.05).toFixed(2)+'" font-size="0.09" fill="'+ent.color+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.03">'+esc(ent.name)+'</text>');
+            }
+          }
+          return;
+        }
+        if(ent.fpts.length<2) return;
+        var d="";
+        ent.fpts.forEach(function(fp,fi){ d+=(fi?"L":"M")+SX(fp[0]).toFixed(2)+" "+SY(fp[1]).toFixed(2); });
+        if(ent.closed) d+="Z";
+        impOut.push('<path d="'+d+'" fill="'+(ent.closed&&fillPoly?ent.color:"none")+'" fill-opacity="'+(ent.closed&&fillPoly?0.13:0)+'" stroke="'+ent.color+'" stroke-width="'+(ent.closed?0.02:0.018)+'" stroke-linejoin="round"/>');
+        if(showImpLab && ent.name){
+          var lp=ent.fpts[0], LX=SX(lp[0]), LY=SY(lp[1]);
+          if(LX>dx0&&LX<dx1&&LY>dy0&&LY<dy1) impText.push('<text x="'+(LX+0.06).toFixed(2)+'" y="'+(LY-0.05).toFixed(2)+'" font-size="0.09" fill="'+ent.color+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.03">'+esc(ent.name)+'</text>');
+        }
+      });
+      out.push(impOut.join(""));
+      out.push(impText.join(""));
     }
 
     /* points */
@@ -1174,8 +1604,8 @@ function renderSheet(){
     });
     out.push(labOut.join(""));
   } else {
-    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2-0.15)+'" text-anchor="middle" font-size="0.24" fill="'+faint+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.06">NO POINTS LOADED</text>');
-    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of topo shots — or load the sample points — and the sheet builds itself.</text>');
+    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2-0.15)+'" text-anchor="middle" font-size="0.24" fill="'+faint+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.06">NOTHING ON THE SHEET YET</text>');
+    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of topo shots — or convert a whole DXF / KML / KMZ / GeoJSON file — and the sheet builds itself.</text>');
   }
   out.push('</g>');
 
@@ -1272,7 +1702,7 @@ function renderSheet(){
   /* middle cell: sheet title */
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(val("sheetTitle").trim()||"TOPOGRAPHIC SURVEY")+'</text>');
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">VERT. DATUM: '+esc(val("vertNote").trim()||"—")+' · '+(S.coordMode==="stateplane"?"MI SOUTH ZONE (EPSG:2253)":S.coordMode==="latlon"?"WGS84 LAT/LON":"LOCAL GRID")+'</text>');
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+(hasPts? S.points.length+" SHOTS" : "—")+'</text>');
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+(hasPts? (S.points.length ? S.points.length+" SHOTS" : S.imported.length+" IMPORTED ENTITIES") : "—")+'</text>');
   /* right data grid: 3 rows x 2 cols */
   var cellW=gridW/2, cellH=tbH/3;
   for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
@@ -1298,9 +1728,11 @@ function renderSheet(){
 function updateStatus(){
   var txt, meta=[];
   if(S.bounds){
-    txt=S.points.length+" pts · Elev "+fmt(S.bounds.minz)+"–"+fmt(S.bounds.maxz)+" · Scale 1\" = "+S.scale+"'";
-    meta.push(S.points.length+" shots");
-    meta.push("Elev range "+fmt(S.bounds.minz)+" to "+fmt(S.bounds.maxz)+" ft");
+    txt=S.points.length ? (S.points.length+" pts · Elev "+fmt(S.bounds.minz)+"–"+fmt(S.bounds.maxz)+" · Scale 1\" = "+S.scale+"'")
+      : (S.imported.length+" imported entities · Scale 1\" = "+S.scale+"'");
+    if(S.points.length) meta.push(S.points.length+" shots");
+    if(S.imported.length) meta.push(S.imported.length+" imported entities from "+S.importFiles.length+" file"+(S.importFiles.length===1?"":"s"));
+    if(S.points.length) meta.push("Elev range "+fmt(S.bounds.minz)+" to "+fmt(S.bounds.maxz)+" ft");
     meta.push("Extent "+Math.round(S.bounds.maxx-S.bounds.minx)+" × "+Math.round(S.bounds.maxy-S.bounds.miny)+" ft");
     meta.push('Scale 1" = '+S.scale+"'");
     if(val("bgType")==="sat") meta.push(S.satStatus==="ok" ? "Satellite: Esri World Imagery, aligned to shots" : S.satStatus==="loading" ? "Satellite: loading tiles…" : S.satStatus==="unavailable" ? "Satellite: no aerial imagery available for this area — plain background shown, points still to scale" : S.satStatus==="failed" ? "Satellite: imagery could not be loaded (connection) — plain background shown, points still to scale" : "Satellite: not loaded yet");
@@ -1463,6 +1895,7 @@ function setViewZoom(z){
 }
 function renderAll(){
   var keep=captureScroll();
+  ensureImportOrigin(); syncImported(); refreshBounds();
   updateSatellite();
   renderSheet();
   renderTable();
@@ -1712,7 +2145,22 @@ $("bgFade").addEventListener("input",function(){ $("bgFadeVal").textContent=val(
   $(id).addEventListener("change",renderSheet);
 });
 
-/* drag & drop CSV onto the sheet */
+/* CAD / GIS conversion wiring */
+["cadFile","cadFileTop"].forEach(function(id){
+  $(id).addEventListener("change",function(e){ handleCADFile(e.target.files[0]); e.target.value=""; });
+});
+$("optImportLabels").addEventListener("change",renderSheet);
+$("optImportFill").addEventListener("change",renderSheet);
+$("btnLayersAll").addEventListener("click",function(){
+  S.importHidden={}; renderImportPanel(); renderAll(); toast("All imported layers are on.");
+});
+$("btnClearImport").addEventListener("click",function(){
+  if(!S.imported.length){ toast("Nothing converted yet — import a DXF, KML, KMZ or GeoJSON file first."); return; }
+  S.imported=[]; S.importFiles=[]; S.importHidden={};
+  renderImportPanel(); renderAll(); toast("Converted files cleared from the sheet.");
+});
+
+/* drag & drop CSV or a CAD/GIS file onto the sheet */
 ["dragover","dragleave","drop"].forEach(function(ev){
   document.addEventListener(ev,function(e){
     e.preventDefault();
@@ -1720,7 +2168,10 @@ $("bgFade").addEventListener("input",function(){ $("bgFadeVal").textContent=val(
     if(ev==="drop"){
       $("sheetShadow").classList.remove("dropActive");
       var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if(f) handleCSVFile(f);
+      if(!f) return;
+      var ext=(f.name.split(".").pop()||"").toLowerCase();
+      if(ext==="dxf"||ext==="kml"||ext==="kmz"||ext==="geojson"||ext==="json") handleCADFile(f);
+      else handleCSVFile(f);
     }
   });
 });
@@ -1770,8 +2221,8 @@ function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ ret
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
   "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
-  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize"];
-var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels"];
+  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord"];
+var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill"];
 function collectJobData(){
   var f={};
   SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el) f[id]=el.value; });
@@ -1781,6 +2232,8 @@ function collectJobData(){
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
+    imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
+    importFiles:S.importFiles, importHidden:S.importHidden,
     logo:S.logo||"", customBg:S.customBg||""
   };
 }
@@ -1866,6 +2319,13 @@ function applyJobData(d){
     return {uid:nextUid(), type:st.type, label:st.label, ox:st.ox, oy:st.oy, fx:0, fy:0,
       rim:(st.rim==null?null:st.rim), invert:(st.invert==null?null:st.invert), size:st.size||""};
   });
+  S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
+    return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj",
+      pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
+  });
+  S.importFiles=Array.isArray(d.importFiles)?d.importFiles:[];
+  S.importHidden=(d.importHidden && typeof d.importHidden==="object") ? d.importHidden : {};
+  renderImportPanel();
   S.selected={};
   syncStructures();
   var sl=$("structLabel"); if(sl) sl.value=nextStructLabel(val("structType"));
@@ -1959,6 +2419,7 @@ $("btnSaveJob").addEventListener("click",function(){
     clearTimeout(timer); armed=false; btn.textContent="New job (clear sheet)";
     S._loading=true;
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
+    S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     $("mapWrap").style.display="none";
     ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName"].forEach(function(id){ $(id).value=""; });
