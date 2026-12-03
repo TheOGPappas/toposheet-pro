@@ -151,14 +151,35 @@
     padding:.6rem 1rem;border-radius:8px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* sheet set */
+  .setlist{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .setrow{display:flex;gap:.45rem;align-items:center;padding:.45rem .55rem;border-top:1px solid var(--line);background:var(--panel);cursor:pointer;min-height:2.6rem}
+  .setrow:first-child{border-top:none}
+  .setrow.active{background:color-mix(in srgb, var(--accent) 12%, var(--panel))}
+  .setrow .sno{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.78rem;color:var(--accent);min-width:2.7rem}
+  .setrow .stitle{flex:1;min-width:0}
+  .setrow .stitle strong{display:block;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .setrow .stitle .meta{display:block;font-size:.7rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .setrow .mini{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:5px;min-width:1.9rem;min-height:1.9rem;font-size:.85rem;line-height:1;padding:.2rem;flex:none}
+  .setrow .mini:hover{border-color:var(--accent);color:var(--accent)}
+  .setStrip{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
+  .setStrip .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+  .setChip{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:999px;padding:.32rem .7rem;font-size:.82rem;font-weight:600;min-height:2.1rem}
+  .setChip:hover{border-color:var(--accent)}
+  .setChip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  #setStack .stackPage{background:#fff;box-shadow:var(--shadow);margin:0 auto 1.2rem}
+  #setStack svg{display:block;width:100%;height:auto}
   .printHelp{max-width:900px;margin:0 auto 1rem;background:var(--panel);border:1px solid var(--accent);border-radius:10px;
     padding:.8rem 1rem;font-size:.92rem;line-height:1.55;color:var(--ink)}
   @media print{
-    .toolbar,.sidebar,.sheetMeta,.toast,.printHelp,.sheetTools{display:none !important}
+    .toolbar,.sidebar,.sheetMeta,.toast,.printHelp,.sheetTools,.setStrip{display:none !important}
     body{background:#fff}
     .layout{display:block}
     .workbench{padding:0}
-    .sheetViewport{overflow:visible !important;max-height:none !important}
+    .sheetViewport{display:none !important}
+    #setStack{display:block !important}
+    #setStack .stackPage{box-shadow:none;margin:0;width:100% !important;max-width:none !important;break-after:page;page-break-after:page}
+    #setStack .stackPage:last-child{break-after:auto;page-break-after:auto}
     .sheetShadow{box-shadow:none;margin:0;width:100% !important;max-width:none !important}
   }
 </style>
@@ -181,7 +202,7 @@
 
     <section class="block">
       <h2>Saved Jobs</h2>
-      <div class="field"><label for="saveName">Save current sheet as</label>
+      <div class="field"><label for="saveName">Save current job — the whole sheet set — as</label>
         <input id="saveName" type="text" placeholder="Defaults to the job site name below" /></div>
       <div style="display:flex;gap:.45rem;flex-wrap:wrap">
         <button class="btn small primary" id="btnSaveJob" type="button">Save job</button>
@@ -189,6 +210,45 @@
       </div>
       <p class="hint" id="autosaveStatus">Autosave is on: your current sheet is kept in this browser on this device and comes back when you reopen the page here. Saved jobs live in this browser only — they don't follow you to another computer.</p>
       <div class="savedlist" id="savedList" style="display:none"></div>
+    </section>
+
+    <section class="block">
+      <h2>Sheet Set — Every Kind of Sheet</h2>
+      <p class="hint" style="margin-top:0">Not just topo anymore: one job holds a whole set — cover, notes, topo, demolition, grading, utility, erosion, site, detail, profile, tables, photo sheets and blanks — and every sheet shares the same points, structures and converted CAD/GIS linework. Each sheet keeps its own title, number, paper, scale, background and notes. Click a sheet to make it active; the controls below edit the active sheet, and printing runs the whole set in order.</p>
+      <div class="setlist" id="sheetSetList"></div>
+      <div class="field" style="margin-top:.65rem"><label for="newSheetType">Add a sheet to the set</label>
+        <select id="newSheetType">
+          <option value="cover">Cover Sheet</option>
+          <option value="notes">General Notes</option>
+          <option value="topo" selected>Topo / Existing Conditions</option>
+          <option value="demo">Demolition Plan</option>
+          <option value="grading">Grading Plan</option>
+          <option value="utility">Utility Plan</option>
+          <option value="erosion">Erosion Control Plan</option>
+          <option value="site">Site / Dimension Plan</option>
+          <option value="detail">Detail — Enlarged Area</option>
+          <option value="profile">Profile / Section</option>
+          <option value="pttable">Point Table</option>
+          <option value="structtable">Structure Schedule</option>
+          <option value="image">Photo / Detail Image</option>
+          <option value="blank">Blank / Sketch Sheet</option>
+        </select></div>
+      <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+        <button class="btn small primary" id="btnAddSheet" type="button">Add sheet</button>
+        <button class="btn small" id="btnStdSet" type="button">Build standard civil set</button>
+      </div>
+      <div id="detailCtl" style="display:none;margin-top:.65rem">
+        <div class="field"><label for="detailTarget">Detail sheet — centre the enlargement on</label>
+          <select id="detailTarget"></select>
+          <p class="hint">The detail sheet plots at the manual scale set under Active Sheet &amp; Scale (1&#8243; = 10&prime; by default) around this point or structure.</p></div>
+      </div>
+      <div id="imageCtl" style="display:none;margin-top:.65rem">
+        <div class="field"><label for="sheetImgFile">Image for the active Photo / Detail sheet</label>
+          <input id="sheetImgFile" type="file" accept="image/*" /></div>
+        <div class="field"><label for="sheetImgCaption">Caption under the image</label>
+          <input id="sheetImgCaption" type="text" placeholder="e.g. Standard trench detail — not to scale" /></div>
+      </div>
+      <p class="hint">&#8220;Build standard civil set&#8221; adds any missing core sheets (cover, notes, topo, demolition, grading, utility, erosion, site, detail, point table, structure schedule) without touching the ones already in the job.</p>
     </section>
 
     <section class="block">
@@ -208,7 +268,7 @@
           <button class="chip" type="button" data-preset="clear">Clear</button>
         </div>
       </div>
-      <div class="field"><label for="compName">Company name — who performed the topo</label>
+      <div class="field"><label for="compName">Company name — printed on every sheet</label>
         <input id="compName" type="text" placeholder="Company name printed on the sheet" /></div>
       <div class="field"><label for="compLine2">Company address / phone (second line)</label>
         <input id="compLine2" type="text" placeholder="City, MI · (___) ___-____" /></div>
@@ -220,13 +280,13 @@
         <div class="field"><label for="drawnBy">Drawn by</label><input id="drawnBy" type="text" placeholder="Initials" /></div>
       </div>
       <div class="grid2">
-        <div class="field"><label for="sheetTitle">Sheet title</label><input id="sheetTitle" type="text" value="TOPOGRAPHIC SURVEY" /></div>
-        <div class="field"><label for="sheetNo">Sheet no.</label><input id="sheetNo" type="text" value="T-1" /></div>
+        <div class="field"><label for="sheetTitle">Sheet title (active sheet)</label><input id="sheetTitle" type="text" value="TOPOGRAPHIC SURVEY" /></div>
+        <div class="field"><label for="sheetNo">Sheet no. (active sheet)</label><input id="sheetNo" type="text" value="T-1" /></div>
       </div>
     </section>
 
     <section class="block">
-      <h2><span class="n">2</span> Topo Points — CSV</h2>
+      <h2><span class="n">2</span> Survey Points &amp; Site Data — CSV</h2>
       <div class="field"><label for="coordMode">Coordinate type in your file</label>
         <select id="coordMode">
           <option value="latlon">Latitude / Longitude (decimal degrees)</option>
@@ -316,7 +376,8 @@
     </section>
 
     <section class="block">
-      <h2><span class="n">4</span> Sheet &amp; Scale</h2>
+      <h2><span class="n">4</span> Active Sheet &amp; Scale</h2>
+      <p class="hint" style="margin:-.35rem 0 .65rem">Paper, orientation, scale and background apply to the active sheet only — switch sheets in the Sheet Set panel above.</p>
       <div class="grid2">
         <div class="field"><label for="paperSize">Paper size</label>
           <select id="paperSize">
@@ -452,7 +513,7 @@
         </div>
       </div>
 
-      <div class="field" style="margin-top:.7rem"><label for="notes">General notes (one per line)</label>
+      <div class="field" style="margin-top:.7rem"><label for="notes">Notes for the active sheet (one per line)</label>
         <textarea id="notes" rows="3">Elevations shown are spot elevations at each shot point.
 Contour lines are interpolated between shots — verify critical grades in the field.
 This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
@@ -464,11 +525,12 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
     <div class="printHelp" id="printHelp" hidden>
       <strong>Printing this sheet from your computer:</strong>
       press <span class="mono">Ctrl+P</span> (Windows) or <span class="mono">⌘P</span> (Mac) in your browser.
-      The printout is already set to the exact sheet size selected on the left (<span id="printHelpSize">ARCH D — 36″ × 24″</span>, landscape/portrait as chosen) —
-      in the print dialog pick <em>Save as PDF</em> or your plotter/printer, set margins to <em>None</em> and scale to <em>100%</em>, and only the sheet prints (controls are hidden automatically).
+      The whole sheet set prints in order — every sheet at the paper size set on that sheet (the active sheet is <span id="printHelpSize">ARCH D — 36″ × 24″</span>).
+      In the print dialog pick <em>Save as PDF</em> or your plotter/printer, set margins to <em>None</em> and scale to <em>100%</em>, and only the sheets print (controls are hidden automatically). If your set mixes paper sizes and your browser prints everything at one size, it uses the active sheet's size — keep a set on one paper size for exact mixed plotting.
       To inspect detail before plotting, use the <em>Sheet zoom</em> controls above the sheet (or Ctrl + mouse wheel) — zooming the view never changes the true plotted scale. In the saved PDF itself, zoom with Ctrl + / Ctrl − in your PDF viewer.
       <button class="btn small" id="btnPrintHelpClose" type="button" style="margin-left:.5rem">Got it</button>
     </div>
+    <div class="setStrip" id="setStrip"></div>
     <div class="sheetTools" id="sheetTools">
       <span class="lbl">Sheet zoom</span>
       <button class="btn small" id="btnZoomOut" type="button" aria-label="Zoom out">−</button>
@@ -477,12 +539,14 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <span class="pct" id="zoomPct">Fit</span>
       <button class="btn small" id="btnZoomFit" type="button">Fit to screen</button>
       <button class="btn small" id="btnZoom100" type="button">100%</button>
+      <button class="btn small" id="btnSetView" type="button">Preview whole set</button>
       <span class="hint2">Ctrl + mouse wheel zooms · drag to pan when zoomed in · view zoom never changes the plotted scale — the PDF still prints true at 1″ = scale shown</span>
     </div>
     <div class="sheetViewport" id="sheetViewport">
       <div class="sheetShadow" id="sheetShadow"><div id="sheetHost"></div></div>
     </div>
     <div class="sheetMeta" id="sheetMeta"></div>
+    <div id="setStack" hidden></div>
   </main>
 </div>
 
@@ -509,7 +573,12 @@ var S = {
   bounds: null, scale: 50, gridInt: 25,
   sat: { url: "", key: "" },
   customBg: "", logo: "",
-  sampleLoaded: false
+  sampleLoaded: false,
+  sheets: [],            // the sheet set: {uid,type,title,no,paperSize,orient,scaleMode,scaleManual,bgType,notes,opts,detailUid,sheetImg,imgCaption}
+  activeSheetUid: null,
+  setView: false,
+  _sheetSwap: false,
+  _detailWin: null
 };
 function nextUid(){ return "u" + (S._uidSeq++); }
 var STRUCT_TYPES = {
@@ -521,6 +590,152 @@ var STRUCT_TYPES = {
   junction:{code:"JB", name:"Junction box"}, vault:{code:"VLT", name:"Utility vault"},
   generic:{code:"STR", name:"Structure"}
 };
+/* ============================== sheet set ==============================
+   SiteSheets is a set builder, not just a topo tool: one job holds many
+   sheets — cover, notes, topo, demolition, grading, utility, erosion,
+   site, detail, profile, tables, photo/detail and blank sheets — all
+   sharing the same points, structures and converted linework. The sidebar
+   controls always edit the ACTIVE sheet; each sheet stores its own type,
+   title, number, paper, scale, background, toggles and notes. */
+var SHEET_TYPES = {
+  cover:{name:"Cover Sheet", title:"COVER SHEET", prefix:"G"},
+  notes:{name:"General Notes", title:"GENERAL NOTES", prefix:"G"},
+  topo:{name:"Topo / Existing Conditions", title:"TOPOGRAPHIC SURVEY", prefix:"C"},
+  demo:{name:"Demolition Plan", title:"DEMOLITION PLAN", prefix:"C"},
+  grading:{name:"Grading Plan", title:"GRADING PLAN", prefix:"C"},
+  utility:{name:"Utility Plan", title:"UTILITY PLAN", prefix:"C"},
+  erosion:{name:"Erosion Control Plan", title:"EROSION CONTROL PLAN", prefix:"C"},
+  site:{name:"Site / Dimension Plan", title:"SITE PLAN", prefix:"C"},
+  detail:{name:"Detail — Enlarged Area", title:"DETAIL", prefix:"C"},
+  profile:{name:"Profile / Section", title:"PROFILE", prefix:"C"},
+  pttable:{name:"Point Table", title:"POINT TABLE", prefix:"C"},
+  structtable:{name:"Structure Schedule", title:"STRUCTURE SCHEDULE", prefix:"C"},
+  image:{name:"Photo / Detail Image", title:"DETAILS", prefix:"C"},
+  blank:{name:"Blank / Sketch Sheet", title:"SKETCH SHEET", prefix:"C"}
+};
+var SHEET_NOTES = {
+  topo:"Elevations shown are spot elevations at each shot point.\nContour lines are interpolated between shots — verify critical grades in the field.\nThis sheet is a topographic exhibit, not a boundary survey.",
+  demo:"Verify every utility is disconnected and capped before demolition begins.\nProtect all structures, trees and features marked to remain.\nRemove demolished material from the site; do not bury debris.",
+  grading:"Spot elevations are shown at each shot point; contours are interpolated between shots.\nVerify all existing grades in the field before setting proposed grades.\nCompact fill in lifts and proof-roll the subgrade before placing aggregate or pavement.",
+  utility:"Structures and linework are shown from field locations and imported design files.\nCall 811 before any excavation — utility locations shown are approximate.\nVerify rim and invert elevations in the field before ordering pipe or structures.",
+  erosion:"Install erosion control measures before any earth disturbance begins.\nInspect controls weekly and after every rain event; repair or replace failed measures the same day.\nKeep sediment on site — stabilize disturbed areas as soon as work in an area is complete.",
+  site:"All dimensions are in feet and decimals of a foot.\nVerify all dimensions and existing conditions in the field before layout.\nReport any conflict between this sheet and field conditions before proceeding.",
+  detail:"Enlarged detail from the plan sheets — the scale in the title block governs this sheet.\nSee the overall plan sheets for context, notes and legend.",
+  profile:"Profile is built from the topo shots, ordered across the site.\nHorizontal and vertical scales differ — see the title block and the axis labels.\nVerify critical elevations in the field.",
+  notes:"1. This set is an exhibit prepared from field shots and imported design files; it is not a boundary survey.\n2. Elevations are on the vertical datum named in the title block.\n3. Utility locations are approximate — call 811 before excavation.\n4. The contractor shall verify all dimensions, grades and existing conditions in the field and report conflicts before proceeding.\n5. Contour lines are interpolated between shots; verify critical grades in the field.",
+  cover:"", pttable:"Coordinates are listed in the job coordinate system named in the title block.",
+  structtable:"Rim and invert elevations are in feet. Verify in the field before fabrication or ordering.",
+  image:"", blank:""
+};
+function sheetTypeMeta(type){ return SHEET_TYPES[type] || SHEET_TYPES.topo; }
+function defaultOptsFor(type){
+  var o={ptNum:true,elev:true,desc:true,grid:true,legend:true,contours:true,contourLabels:true,structures:true,structLabels:true,importLabels:true,importFill:true};
+  if(type==="demo"){ o.ptNum=false; o.elev=false; o.contours=false; o.contourLabels=false; }
+  if(type==="grading"){ o.importFill=false; }
+  if(type==="utility"){ o.ptNum=false; o.elev=false; o.desc=false; o.contours=false; o.contourLabels=false; o.importFill=false; }
+  if(type==="erosion"){ o.ptNum=false; o.elev=false; o.desc=false; o.contourLabels=false; }
+  if(type==="site"){ o.elev=false; o.contours=false; o.contourLabels=false; }
+  if(type==="detail"){ o.importFill=false; }
+  return o;
+}
+function defaultBgFor(type){
+  if(type==="topo"||type==="demo"||type==="detail") return "sat";
+  return "white";
+}
+function makeSheet(type){
+  type = SHEET_TYPES[type] ? type : "topo";
+  var meta=sheetTypeMeta(type);
+  var maxN=-1;
+  S.sheets.forEach(function(s2){
+    if(sheetTypeMeta(s2.type).prefix!==meta.prefix) return;
+    var mm=/(\d+)/.exec(s2.no||"");
+    if(mm){ var v=parseInt(mm[1],10); if(v>maxN) maxN=v; }
+  });
+  var num = meta.prefix + "-" + (maxN<0 ? (type==="cover" ? 0 : 1) : maxN+1);
+  return { uid: nextUid(), type:type, title:meta.title, no:num,
+    paperSize:"36x24", orient:"land", scaleMode:(type==="detail"?"manual":"auto"), scaleManual:(type==="detail"?"10":"30"),
+    bgType:defaultBgFor(type), notes:SHEET_NOTES[type]||"", opts:defaultOptsFor(type),
+    detailUid:"", sheetImg:"", imgCaption:"" };
+}
+function addSheet(type, activate){
+  var sh=makeSheet(type); S.sheets.push(sh);
+  if(activate || !S.activeSheetUid) S.activeSheetUid=sh.uid;
+  return sh;
+}
+function activeSheet(){
+  for(var i=0;i<S.sheets.length;i++) if(S.sheets[i].uid===S.activeSheetUid) return S.sheets[i];
+  return S.sheets[0]||null;
+}
+function setValIf(id, v){ var el=$(id); if(el && String(el.value)!==String(v==null?"":v)) el.value=v; }
+function setChkIf(id, v){ var el=$(id); if(el && !!el.checked!==!!v) el.checked=!!v; }
+function loadSheetIntoControls(sh){
+  if(!sh) return;
+  setValIf("sheetTitle", sh.title); setValIf("sheetNo", sh.no);
+  setValIf("paperSize", sh.paperSize); setValIf("orient", sh.orient);
+  setValIf("scaleMode", sh.scaleMode); setValIf("scaleManual", sh.scaleManual);
+  setValIf("bgType", sh.bgType); setValIf("notes", sh.notes);
+  var o=sh.opts||{};
+  setChkIf("optPtNum",o.ptNum); setChkIf("optElev",o.elev); setChkIf("optDesc",o.desc);
+  setChkIf("optGrid",o.grid); setChkIf("optLegend",o.legend);
+  setChkIf("optContours",o.contours); setChkIf("optContourLabels",o.contourLabels);
+  setChkIf("optStructures",o.structures); setChkIf("optStructLabels",o.structLabels);
+  setChkIf("optImportLabels",o.importLabels); setChkIf("optImportFill",o.importFill);
+  var cw=$("customImgWrap"); if(cw) cw.style.display = sh.bgType==="custom" ? "block" : "none";
+  var dc=$("detailCtl"), ic=$("imageCtl");
+  if(dc) dc.style.display = sh.type==="detail" ? "block" : "none";
+  if(ic) ic.style.display = sh.type==="image" ? "block" : "none";
+  if(sh.type==="detail") fillDetailTarget(sh);
+  if(sh.type==="image") setValIf("sheetImgCaption", sh.imgCaption||"");
+}
+function syncFromControls(){
+  if(S._loading || S._sheetSwap) return;
+  var sh=activeSheet(); if(!sh) return;
+  sh.title=val("sheetTitle"); sh.no=val("sheetNo");
+  sh.paperSize=val("paperSize"); sh.orient=val("orient");
+  sh.scaleMode=val("scaleMode"); sh.scaleManual=val("scaleManual");
+  sh.bgType=val("bgType"); sh.notes=val("notes");
+  sh.opts={ ptNum:$("optPtNum").checked, elev:$("optElev").checked, desc:$("optDesc").checked,
+    grid:$("optGrid").checked, legend:$("optLegend").checked,
+    contours:$("optContours").checked, contourLabels:$("optContourLabels").checked,
+    structures:$("optStructures").checked, structLabels:$("optStructLabels").checked,
+    importLabels:$("optImportLabels").checked, importFill:$("optImportFill").checked };
+}
+function fillDetailTarget(sh){
+  var sel=$("detailTarget"); if(!sel) return;
+  var cur=sh.detailUid||"";
+  sel.innerHTML="";
+  var o0=document.createElement("option"); o0.value=""; o0.textContent="Centre of the site (middle of the data extent)"; sel.appendChild(o0);
+  S.points.forEach(function(p){ var o=document.createElement("option"); o.value="p:"+p._uid; o.textContent="Point "+p.id+(p.desc?" · "+p.desc:"")+" · elev "+fmt(p.z,2); sel.appendChild(o); });
+  S.structures.forEach(function(st){ var o=document.createElement("option"); o.value="s:"+st.uid; o.textContent="Structure "+st.label+" — "+((STRUCT_TYPES[st.type]||{}).name||"Structure"); sel.appendChild(o); });
+  sel.value=cur;
+  if(sel.value!==cur) sel.value="";
+}
+function detailCenter(sh){
+  if(!S.bounds) return null;
+  var c={fx:(S.bounds.minx+S.bounds.maxx)/2, fy:(S.bounds.miny+S.bounds.maxy)/2};
+  if(sh.detailUid){
+    var kind=sh.detailUid.slice(0,2), id=sh.detailUid.slice(2);
+    if(kind==="p:") S.points.forEach(function(p){ if(p._uid===id) c={fx:p.fx, fy:p.fy}; });
+    if(kind==="s:") S.structures.forEach(function(st){ if(st.uid===id) c={fx:st.fx, fy:st.fy}; });
+  }
+  return c;
+}
+function paperDimsFor(sh){
+  if(!sh) return paperDims();
+  var p=String(sh.paperSize||"36x24").split("x").map(Number);
+  var W=p[0]||36, H=p[1]||24;
+  if(sh.orient==="port"){ var t=W; W=H; H=t; }
+  return {W:W, H:H};
+}
+function pageNameFor(W,H){ return "p"+String(W).replace(/\./g,"_")+"x"+String(H).replace(/\./g,"_"); }
+function updatePageStyle(){
+  var d=paperDims();
+  var css="@page{ size:"+d.W+"in "+d.H+"in; margin:0; }";
+  var seen={};
+  S.sheets.forEach(function(sh){ var dd=paperDimsFor(sh), nm=pageNameFor(dd.W,dd.H); if(!seen[nm]){ seen[nm]=1; css+=" @page "+nm+"{ size:"+dd.W+"in "+dd.H+"in; margin:0; }"; } });
+  var ps=$("pageStyle"); if(ps) ps.textContent=css;
+}
+
 var $ = function(id){ return document.getElementById(id); };
 function val(id){ return $(id).value; }
 function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("show");},3200); }
@@ -1301,8 +1516,8 @@ function paperDims(){
   if(val("orient")==="port"){ var t=W; W=H; H=t; }
   return {W:W,H:H};
 }
-function renderSheet(){
-  var host=$("sheetHost"); if(!host) return;
+function buildPlanSVG(){
+  if(!$("sheetHost")) return "";
   var dims=paperDims(), W=dims.W, H=dims.H;
   var m = Math.min(W,H)<=9 ? 0.32 : 0.5;                 /* border margin */
   var tbH = Math.max(1.35, Math.min(2.7, H*0.115));      /* title block height */
@@ -1336,6 +1551,7 @@ function renderSheet(){
       scale=STD_SCALES[STD_SCALES.length-1];
       for(var si=0;si<STD_SCALES.length;si++){ if(STD_SCALES[si]>=need){ scale=STD_SCALES[si]; break; } }
     }
+    if(S._detailWin){ cxF=S._detailWin.fx; cyF=S._detailWin.fy; scale=S._detailWin.scale; }
     S.scale=scale;
     S._geom={dx0:dx0, dy0:dy0, dx1:dx1, dy1:dy1, drawW:drawW, drawH:drawH, scale:scale, cxF:cxF, cyF:cyF, W:W, H:H};
     syncStructures();
@@ -1605,7 +1821,7 @@ function renderSheet(){
     out.push(labOut.join(""));
   } else {
     out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2-0.15)+'" text-anchor="middle" font-size="0.24" fill="'+faint+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.06">NOTHING ON THE SHEET YET</text>');
-    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of topo shots — or convert a whole DXF / KML / KMZ / GeoJSON file — and the sheet builds itself.</text>');
+    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of shots, convert a whole DXF / KML / KMZ / GeoJSON file, or add another kind of sheet in the Sheet Set panel.</text>');
   }
   out.push('</g>');
 
@@ -1631,6 +1847,17 @@ function renderSheet(){
     }
     out.push('<text x="'+(bx+4*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+barFt+'</text>');
     out.push('<text x="'+(bx+2*segIn)+'" y="'+(by+0.24)+'" text-anchor="middle" font-size="0.08" fill="'+ink+'" letter-spacing="0.05">FEET</text></g>');
+  }
+
+  /* site / dimension sheets: overall extent dimensions of the data */
+  if(hasPts && activeSheet() && activeSheet().type==="site"){
+    var dw=S.bounds.maxx-S.bounds.minx, dh=S.bounds.maxy-S.bounds.miny;
+    var dY=Math.min(dy1-0.2, SY(S.bounds.miny)+0.45), dX1=SX(S.bounds.minx), dX2=SX(S.bounds.maxx);
+    out.push('<g stroke="'+ink+'" stroke-width="0.012"><line x1="'+dX1.toFixed(2)+'" y1="'+(dY-0.07)+'" x2="'+dX1.toFixed(2)+'" y2="'+(dY+0.07)+'"/><line x1="'+dX1.toFixed(2)+'" y1="'+dY+'" x2="'+dX2.toFixed(2)+'" y2="'+dY+'"/><line x1="'+dX2.toFixed(2)+'" y1="'+(dY-0.07)+'" x2="'+dX2.toFixed(2)+'" y2="'+(dY+0.07)+'"/></g>');
+    out.push('<text x="'+((dX1+dX2)/2).toFixed(2)+'" y="'+(dY-0.07)+'" text-anchor="middle" font-size="0.11" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="rgba(255,255,255,.9)" stroke-width="0.03">'+fmt(dw,1)+' FT OVERALL</text>');
+    var ddX=Math.max(dx0+0.32, SX(S.bounds.minx)-0.45), dY1=SY(S.bounds.miny), dY2=SY(S.bounds.maxy);
+    out.push('<g stroke="'+ink+'" stroke-width="0.012"><line x1="'+(ddX-0.07)+'" y1="'+dY1.toFixed(2)+'" x2="'+(ddX+0.07)+'" y2="'+dY1.toFixed(2)+'"/><line x1="'+ddX+'" y1="'+dY1.toFixed(2)+'" x2="'+ddX+'" y2="'+dY2.toFixed(2)+'"/><line x1="'+(ddX-0.07)+'" y1="'+dY2.toFixed(2)+'" x2="'+(ddX+0.07)+'" y2="'+dY2.toFixed(2)+'"/></g>');
+    out.push('<text transform="rotate(-90 '+ddX.toFixed(2)+' '+((dY1+dY2)/2).toFixed(2)+')" x="'+ddX.toFixed(2)+'" y="'+((dY1+dY2)/2).toFixed(2)+'" text-anchor="middle" font-size="0.11" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="rgba(255,255,255,.9)" stroke-width="0.03">'+fmt(dh,1)+' FT OVERALL</text>');
   }
 
   /* notes / legend */
@@ -1718,13 +1945,333 @@ function renderSheet(){
   });
 
   out.push('</svg>');
-  host.innerHTML=out.join("");
-  applyViewZoom(W,H);
-  updateContourInfo();
-  /* print page size */
-  $("pageStyle").textContent="@page{ size:"+W+"in "+H+"in; margin:0; }";
-  updateStatus();
+  return out.join("");
 }
+
+/* ============================== non-plan sheet builders ==============================
+   Cover, notes, tables, profile, image and blank sheets share one frame +
+   title block so a mixed set still looks like one set. Plan-type sheets
+   (topo, demo, grading, utility, erosion, site, detail) all go through
+   buildPlanSVG with their own per-sheet settings loaded into the controls. */
+function titleBlockSVG(sh, W, H, m, tbH, scaleText){
+  var ink="#16283c", faint="#7d8fa3", out=[];
+  var tbY=H-m-tbH, tbW=W-2*m;
+  out.push('<rect x="'+m+'" y="'+tbY+'" width="'+tbW+'" height="'+tbH+'" fill="#ffffff" stroke="'+ink+'" stroke-width="0.022"/>');
+  var compW=tbW*0.30, jobW=tbW*0.31, midW=tbW*0.17, gridW=tbW-compW-jobW-midW;
+  var x1=m+compW, x2=x1+jobW, x3=x2+midW;
+  [x1,x2,x3].forEach(function(x){ out.push('<line x1="'+x+'" y1="'+tbY+'" x2="'+x+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.012"/>'); });
+  var labFs=Math.min(0.105, tbH*0.075), bigFs=Math.min(0.34, tbH*0.21), midFs=Math.min(0.17, tbH*0.115);
+  var compName=val("compName").trim(), compLine2=val("compLine2").trim();
+  if(S.logo){
+    out.push('<image href="'+S.logo+'" x="'+(m+0.14)+'" y="'+(tbY+0.1)+'" width="'+(compW-0.28)+'" height="'+(tbH*0.52)+'" preserveAspectRatio="xMidYMid meet"/>');
+    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.8)+'" text-anchor="middle" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">'+esc(compName||"")+'</text>');
+  } else {
+    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.47)+'" text-anchor="middle" font-size="'+bigFs+'" font-weight="700" fill="'+(compName?ink:faint)+'" font-family="Barlow Condensed, sans-serif">'+esc(compName||"COMPANY NAME")+'</text>');
+  }
+  if(compLine2) out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.9)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(compLine2)+'</text>');
+  var jobName=val("jobName").trim(), jobAddr=val("jobAddr").trim();
+  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7)+'" font-size="'+labFs+'" font-weight="700" fill="'+faint+'" letter-spacing="0.06">JOB SITE</text>');
+  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7+bigFs*1.15)+'" font-size="'+bigFs+'" font-weight="700" fill="'+(jobName?ink:faint)+'" font-family="Barlow Condensed, sans-serif">'+esc(jobName||"JOB SITE NAME")+'</text>');
+  if(jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+tbH-0.14)+'" font-size="'+(midFs*0.82)+'" fill="'+ink+'">'+esc(jobAddr)+'</text>');
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">'+esc(sh.title||"")+'</text>');
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(sheetTypeMeta(sh.type).name.toUpperCase())+'</text>');
+  var cellW=gridW/2, cellH=tbH/3;
+  for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+  out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+  var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "—";
+  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr],["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],["SCALE", scaleText||"—"],["SHEET", sh.no||"—"]];
+  cells.forEach(function(c,idx){
+    var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
+    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+(labFs*0.88)+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
+    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+cellH-0.09)+'" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(c[1])+'</text>');
+  });
+  return out.join("");
+}
+function sheetFrame(sh, scaleText, inner){
+  var dims=paperDimsFor(sh), W=dims.W, H=dims.H;
+  var m=Math.min(W,H)<=9 ? 0.32 : 0.5;
+  var tbH=Math.max(1.35, Math.min(2.7, H*0.115));
+  var blue = sh.bgType==="blue";
+  var ink = blue ? "#ffffff" : "#16283c";
+  var out=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" font-family="Barlow, Arial, sans-serif"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+(blue?"#17457c":"#ffffff")+'"/>'];
+  out.push(inner(W,H,m,tbH,ink));
+  out.push('<rect x="'+(m*0.45)+'" y="'+(m*0.45)+'" width="'+(W-m*0.9)+'" height="'+(H-m*0.9)+'" fill="none" stroke="'+ink+'" stroke-width="0.03"/>');
+  out.push('<rect x="'+m+'" y="'+m+'" width="'+(W-2*m)+'" height="'+(H-2*m)+'" fill="none" stroke="'+ink+'" stroke-width="0.012"/>');
+  out.push(titleBlockSVG(sh,W,H,m,tbH,scaleText));
+  out.push('</svg>');
+  return out.join("");
+}
+function buildCoverSVG(sh){
+  return sheetFrame(sh, "—", function(W,H,m,tbH,ink){
+    var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+    var o=[], cx=W/2, top=m+0.7;
+    var compName=val("compName").trim(), jobName=val("jobName").trim()||"JOB SITE NAME", jobAddr=val("jobAddr").trim();
+    if(S.logo) o.push('<image href="'+S.logo+'" x="'+(cx-1.7)+'" y="'+top+'" width="3.4" height="1.05" preserveAspectRatio="xMidYMid meet"/>');
+    else if(compName) o.push('<text x="'+cx+'" y="'+(top+0.78)+'" text-anchor="middle" font-size="0.44" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.03">'+esc(compName.toUpperCase())+'</text>');
+    var y=top+2.15;
+    o.push('<text x="'+cx+'" y="'+y+'" text-anchor="middle" font-size="0.3" font-weight="600" fill="'+faint+'" letter-spacing="0.3">PLAN SET</text>'); y+=0.8;
+    var words=jobName.toUpperCase().split(/\s+/), lines=[], cur="";
+    words.forEach(function(w){ if((cur+" "+w).trim().length>24 && cur){ lines.push(cur); cur=w; } else cur=(cur+" "+w).trim(); });
+    if(cur) lines.push(cur);
+    var jfs=Math.min(0.95, (W-2*m-1)/(Math.max.apply(null, lines.map(function(l){return l.length;}))*0.52));
+    lines.forEach(function(ln){ o.push('<text x="'+cx+'" y="'+y+'" text-anchor="middle" font-size="'+jfs+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">'+esc(ln)+'</text>'); y+=jfs*1.08; });
+    if(jobAddr){ o.push('<text x="'+cx+'" y="'+(y+0.18)+'" text-anchor="middle" font-size="0.3" fill="'+ink+'">'+esc(jobAddr)+'</text>'); y+=0.55; }
+    var meta=[]; if(val("projNo").trim()) meta.push("PROJECT NO. "+val("projNo").trim());
+    if(val("jobDate")) meta.push(new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}).toUpperCase());
+    if(meta.length){ o.push('<text x="'+cx+'" y="'+(y+0.22)+'" text-anchor="middle" font-size="0.21" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+esc(meta.join("   ·   "))+'</text>'); y+=0.6; }
+    var ix0=m+0.9, ix1=W-m-0.9, iy=Math.max(y+0.45, H*0.5);
+    o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.3" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.08">SHEET INDEX — '+S.sheets.length+' SHEET'+(S.sheets.length===1?"":"S")+'</text>'); iy+=0.2;
+    o.push('<line x1="'+ix0+'" y1="'+iy+'" x2="'+ix1+'" y2="'+iy+'" stroke="'+ink+'" stroke-width="0.02"/>'); iy+=0.36;
+    S.sheets.forEach(function(s2){
+      if(iy > H-m-tbH-0.4) return;
+      o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.2" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(s2.no)+'</text>');
+      o.push('<text x="'+(ix0+1.5)+'" y="'+iy+'" font-size="0.2" fill="'+ink+'">'+esc(s2.title)+'</text>');
+      o.push('<text x="'+ix1+'" y="'+iy+'" text-anchor="end" font-size="0.16" fill="'+faint+'">'+esc(sheetTypeMeta(s2.type).name)+'</text>');
+      iy+=0.31;
+    });
+    return o.join("");
+  });
+}
+function wrapText(str, maxCh){
+  var out=[];
+  String(str).split("\n").forEach(function(raw){
+    var nl=raw;
+    if(!nl.trim()){ out.push(""); return; }
+    while(nl.length>maxCh){ var cut=nl.lastIndexOf(" ",maxCh); if(cut<10) cut=maxCh; out.push(nl.slice(0,cut)); nl=nl.slice(cut).trim(); }
+    out.push(nl);
+  });
+  return out;
+}
+function buildNotesSVG(sh){
+  return sheetFrame(sh, "—", function(W,H,m,tbH,ink){
+    var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+    var dx0=m+0.35, dy0=m+0.35, dx1=W-m-0.35, dy1=H-m-tbH-0.3;
+    var o=['<text x="'+dx0+'" y="'+(dy0+0.34)+'" font-size="0.34" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+'</text>'];
+    if(!(sh.notes||"").trim()){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
+    var fs=0.155, lh=0.27, colW=(dx1-dx0-0.55)/2;
+    var maxCh=Math.max(20, Math.floor(colW/(fs*0.52)));
+    var lines=wrapText(sh.notes, maxCh);
+    var rowsPerCol=Math.max(4, Math.floor((dy1-dy0-0.75)/lh));
+    var col=0, row=0;
+    lines.forEach(function(ln){
+      if(row>=rowsPerCol){ col++; row=0; }
+      if(col>1) return;
+      if(ln) o.push('<text x="'+(dx0+col*(colW+0.55))+'" y="'+(dy0+0.78+row*lh)+'" font-size="'+fs+'" fill="'+ink+'">'+esc(ln)+'</text>');
+      row++;
+    });
+    return o.join("");
+  });
+}
+function buildTableSVGs(sh, kind){
+  var isPts = kind==="points", rows=[];
+  if(isPts){
+    S.points.forEach(function(p){ rows.push([String(p.id),
+      fmt(S.coordMode==="latlon"?p.ox:(p.e!=null?p.e:p.ox), S.coordMode==="latlon"?6:2),
+      fmt(S.coordMode==="latlon"?p.oy:(p.n!=null?p.n:p.oy), S.coordMode==="latlon"?6:2),
+      fmt(p.z,2), p.desc||""]); });
+  } else {
+    S.structures.forEach(function(st){ var meta=STRUCT_TYPES[st.type]||STRUCT_TYPES.generic;
+      rows.push([st.label, meta.name, fmt(st.ox, S.coordMode==="latlon"?6:2), fmt(st.oy, S.coordMode==="latlon"?6:2),
+        (st.rim!=null&&st.rim!=="")?fmt(st.rim,2):"—", (st.invert!=null&&st.invert!=="")?fmt(st.invert,2):"—", st.size||""]); });
+  }
+  var dims=paperDimsFor(sh), W=dims.W, H=dims.H;
+  var m=Math.min(W,H)<=9?0.32:0.5, tbH=Math.max(1.35, Math.min(2.7, H*0.115));
+  var drawH=(H-m-tbH-0.25)-(m+0.3);
+  var rowH=0.21, headH=0.3, titleH=0.75;
+  var per=Math.max(4, Math.floor((drawH-titleH-headH-0.35)/rowH));
+  var pages=Math.max(1, Math.ceil(rows.length/per));
+  var heads = isPts ? ["POINT", S.coordMode==="latlon"?"LONGITUDE":(S.coordMode==="stateplane"?"EASTING":"X"), S.coordMode==="latlon"?"LATITUDE":(S.coordMode==="stateplane"?"NORTHING":"Y"), "ELEV (FT)", "DESCRIPTION"]
+                    : ["ID","TYPE","EASTING / X","NORTHING / Y","RIM","INVERT","SIZE"];
+  var fr = isPts ? [0.09,0.24,0.24,0.15,0.28] : [0.11,0.2,0.17,0.17,0.11,0.11,0.13];
+  var svgs=[];
+  for(var pg=0; pg<pages; pg++){
+    (function(pg){
+      var chunk=rows.slice(pg*per,(pg+1)*per);
+      svgs.push(sheetFrame(sh, "—", function(W2,H2,mm,tbH2,ink){
+        var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+        var dx0=mm+0.3, dy0=mm+0.3, dx1=W2-mm-0.3;
+        var o=['<text x="'+dx0+'" y="'+(dy0+0.34)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+(pages>1?' <tspan font-size="0.19" fill="'+faint+'">PAGE '+(pg+1)+' OF '+pages+'</tspan>':'')+'</text>'];
+        if(!rows.length){
+          o.push('<text x="'+((dx0+dx1)/2)+'" y="'+(dy0+2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">'+(isPts?"No points yet — import a CSV or convert a CAD/GIS file and this table fills itself.":"No structures yet — add structures in the Labels, Contours &amp; Structures panel and this schedule fills itself.")+'</text>');
+          return o.join("");
+        }
+        var tw=dx1-dx0, xs=[dx0]; fr.forEach(function(f){ xs.push(xs[xs.length-1]+f*tw); });
+        var y=dy0+titleH;
+        o.push('<rect x="'+dx0+'" y="'+y+'" width="'+tw+'" height="'+headH+'" fill="'+(sh.bgType==="blue"?"rgba(255,255,255,.14)":"#e8edf2")+'"/>');
+        heads.forEach(function(hd,ci){ o.push('<text x="'+(xs[ci]+0.07)+'" y="'+(y+0.2)+'" font-size="0.115" font-weight="700" fill="'+ink+'" letter-spacing="0.04">'+hd+'</text>'); });
+        y+=headH;
+        chunk.forEach(function(r,ri){
+          if(ri%2) o.push('<rect x="'+dx0+'" y="'+y+'" width="'+tw+'" height="'+rowH+'" fill="'+(sh.bgType==="blue"?"rgba(255,255,255,.07)":"#f4f6f8")+'"/>');
+          r.forEach(function(cell,ci){ o.push('<text x="'+(xs[ci]+0.07)+'" y="'+(y+0.145)+'" font-size="0.115" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(cell)+'</text>'); });
+          y+=rowH;
+        });
+        var yTop=dy0+titleH, yEnd=yTop+headH+chunk.length*rowH;
+        xs.forEach(function(x){ o.push('<line x1="'+x+'" y1="'+yTop+'" x2="'+x+'" y2="'+yEnd+'" stroke="'+(sh.bgType==="blue"?"rgba(255,255,255,.35)":"#a9b5c1")+'" stroke-width="0.008"/>'); });
+        o.push('<rect x="'+dx0+'" y="'+yTop+'" width="'+tw+'" height="'+(yEnd-yTop)+'" fill="none" stroke="'+ink+'" stroke-width="0.014"/>');
+        var foot=rows.length+(isPts?" points":" structures")+" total";
+        if(sh.notes) foot+=" · "+sh.notes.split("\n")[0];
+        o.push('<text x="'+dx0+'" y="'+(yEnd+0.32)+'" font-size="0.125" fill="'+faint+'">'+esc(foot)+'</text>');
+        return o.join("");
+      }));
+    })(pg);
+  }
+  return svgs;
+}
+function buildProfileSVG(sh){
+  return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
+    var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+    var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+' — SHOT ELEVATIONS ACROSS THE SITE</text>'];
+    if(S.points.length<2){ o.push('<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">Add at least two topo shots and the profile draws itself from their elevations.</text>'); return o.join(""); }
+    var pts=S.points.slice().sort(function(a,b){ return a.fx-b.fx; });
+    var minFx=pts[0].fx, maxFx=pts[pts.length-1].fx; if(maxFx-minFx<1) maxFx=minFx+1;
+    var minZ=Infinity,maxZ=-Infinity; pts.forEach(function(p){ if(p.z<minZ)minZ=p.z; if(p.z>maxZ)maxZ=p.z; });
+    var pad=Math.max(0.5,(maxZ-minZ)*0.18); minZ-=pad; maxZ+=pad; if(maxZ-minZ<1) maxZ=minZ+1;
+    var dx0=m+0.95, dx1=W-m-0.45, dy0=m+1.0, dy1=H-m-tbH-0.85;
+    var PX=function(fx){ return dx0+(fx-minFx)/(maxFx-minFx)*(dx1-dx0); };
+    var PY=function(z){ return dy1-(z-minZ)/(maxZ-minZ)*(dy1-dy0); };
+    var vSteps=[0.25,0.5,1,2,5,10], vStep=vSteps[vSteps.length-1], vi;
+    for(vi=0;vi<vSteps.length;vi++){ if((maxZ-minZ)/vSteps[vi]<=8){ vStep=vSteps[vi]; break; } }
+    for(var z=Math.ceil(minZ/vStep)*vStep; z<=maxZ+1e-9; z+=vStep){
+      var Y=PY(z);
+      o.push('<line x1="'+dx0+'" y1="'+Y.toFixed(2)+'" x2="'+dx1+'" y2="'+Y.toFixed(2)+'" stroke="rgba(127,127,127,.25)" stroke-width="0.008"/><text x="'+(dx0-0.08)+'" y="'+(Y+0.04).toFixed(2)+'" text-anchor="end" font-size="0.11" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(z, vStep<1?2:1)+'</text>');
+    }
+    var hSteps=[10,20,25,50,100,200], hStep=hSteps[hSteps.length-1], hi2;
+    for(hi2=0;hi2<hSteps.length;hi2++){ if((maxFx-minFx)/hSteps[hi2]<=14){ hStep=hSteps[hi2]; break; } }
+    for(var fx=Math.ceil(minFx/hStep)*hStep; fx<=maxFx+1e-9; fx+=hStep){
+      var X=PX(fx);
+      o.push('<line x1="'+X.toFixed(2)+'" y1="'+dy0+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="rgba(127,127,127,.25)" stroke-width="0.008"/><text x="'+X.toFixed(2)+'" y="'+(dy1+0.22)+'" text-anchor="middle" font-size="0.11" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+Math.round(fx-minFx)+'</text>');
+    }
+    o.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+(dx1-dx0)+'" height="'+(dy1-dy0)+'" fill="none" stroke="'+ink+'" stroke-width="0.014"/>');
+    var d=""; pts.forEach(function(p,i){ d+=(i?"L":"M")+PX(p.fx).toFixed(2)+" "+PY(p.z).toFixed(2); });
+    o.push('<path d="'+d+'" fill="none" stroke="#a05a2c" stroke-width="0.022"/>');
+    pts.forEach(function(p,i){
+      var X=PX(p.fx), Y=PY(p.z);
+      o.push('<circle cx="'+X.toFixed(2)+'" cy="'+Y.toFixed(2)+'" r="0.035" fill="#c62f1d" stroke="#fff" stroke-width="0.01"/>');
+      if(i%2===0) o.push('<text x="'+X.toFixed(2)+'" y="'+(Y-0.09).toFixed(2)+'" text-anchor="middle" font-size="0.1" fill="'+ink+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="rgba(255,255,255,.92)" stroke-width="0.03">'+esc(p.id)+' · '+fmt(p.z,2)+'</text>');
+    });
+    var ex=((maxFx-minFx)/(dx1-dx0))/((maxZ-minZ)/(dy1-dy0));
+    o.push('<text x="'+((dx0+dx1)/2)+'" y="'+(dy1+0.5)+'" text-anchor="middle" font-size="0.12" fill="'+ink+'" letter-spacing="0.06">DISTANCE ACROSS SITE (FT) · VERTICAL EXAGGERATION ≈ '+Math.max(1,Math.round(ex))+'× · '+pts.length+' SHOTS, WEST TO EAST</text>');
+    return o.join("");
+  });
+}
+function buildImageSVG(sh){
+  return sheetFrame(sh, "—", function(W,H,m,tbH,ink){
+    var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+    var dx0=m+0.3, dy0=m+0.3, dx1=W-m-0.3, dy1=H-m-tbH-0.3;
+    if(sh.sheetImg){
+      var capH = sh.imgCaption ? 0.4 : 0;
+      var o='<image href="'+sh.sheetImg+'" x="'+dx0+'" y="'+dy0+'" width="'+(dx1-dx0)+'" height="'+(dy1-dy0-capH)+'" preserveAspectRatio="xMidYMid meet"/>';
+      if(sh.imgCaption) o+='<text x="'+((dx0+dx1)/2)+'" y="'+(dy1-0.08)+'" text-anchor="middle" font-size="0.19" fill="'+ink+'">'+esc(sh.imgCaption)+'</text>';
+      return o;
+    }
+    return '<text x="'+(W/2)+'" y="'+(H/2-0.15)+'" text-anchor="middle" font-size="0.21" fill="'+faint+'">NO IMAGE ON THIS SHEET YET</text>'
+      +'<text x="'+(W/2)+'" y="'+(H/2+0.2)+'" text-anchor="middle" font-size="0.14" fill="'+faint+'">Pick one in the Sheet Set panel — site photos, standard details and scanned sketches all work.</text>';
+  });
+}
+function buildBlankSVG(sh){
+  return sheetFrame(sh, "—", function(W,H,m,tbH,ink){
+    var dx0=m, dy0=m, dx1=W-m, dy1=H-m-tbH, o=[], gx, gy;
+    for(gx=dx0+0.5; gx<dx1-0.01; gx+=0.5) o.push('<line x1="'+gx.toFixed(2)+'" y1="'+dy0+'" x2="'+gx.toFixed(2)+'" y2="'+dy1+'" stroke="rgba(127,127,127,.16)" stroke-width="0.008"/>');
+    for(gy=dy0+0.5; gy<dy1-0.01; gy+=0.5) o.push('<line x1="'+dx0+'" y1="'+gy.toFixed(2)+'" x2="'+dx1+'" y2="'+gy.toFixed(2)+'" stroke="rgba(127,127,127,.16)" stroke-width="0.008"/>');
+    o.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+(dx1-dx0)+'" height="'+(dy1-dy0)+'" fill="none" stroke="'+ink+'" stroke-width="0.022"/>');
+    return o.join("");
+  });
+}
+
+/* ============================== render dispatch + set views ============================== */
+function buildPagesForSheet(sh){
+  if(!sh) sh=makeSheet("topo");
+  loadSheetIntoControls(sh);
+  if(sh.type==="cover") return [buildCoverSVG(sh)];
+  if(sh.type==="notes") return [buildNotesSVG(sh)];
+  if(sh.type==="pttable") return buildTableSVGs(sh,"points");
+  if(sh.type==="structtable") return buildTableSVGs(sh,"structs");
+  if(sh.type==="profile") return [buildProfileSVG(sh)];
+  if(sh.type==="image") return [buildImageSVG(sh)];
+  if(sh.type==="blank") return [buildBlankSVG(sh)];
+  if(sh.type==="detail"){
+    var c=detailCenter(sh);
+    S._detailWin = c ? {fx:c.fx, fy:c.fy, scale:parseFloat(sh.scaleManual)||10} : null;
+    var r=[buildPlanSVG()]; S._detailWin=null; return r;
+  }
+  return [buildPlanSVG()];
+}
+function renderSheet(){
+  syncFromControls();
+  var sh=activeSheet()||makeSheet("topo");
+  var pages=buildPagesForSheet(sh);
+  $("sheetHost").innerHTML=pages.join("");
+  var dims=paperDims(); applyViewZoom(dims.W, dims.H);
+  updateContourInfo(); updatePageStyle(); updateStatus();
+  renderSetStrip(); renderSheetSetList();
+  if(S.setView) renderSetStack();
+}
+function renderSetStack(){
+  var stack=$("setStack"); if(!stack) return;
+  syncFromControls();
+  S._sheetSwap=true;
+  var html="";
+  S.sheets.forEach(function(sh){
+    var pages=buildPagesForSheet(sh);
+    var dd=paperDimsFor(sh);
+    pages.forEach(function(svg){ html+='<div class="stackPage" style="page:'+pageNameFor(dd.W,dd.H)+'">'+svg+'</div>'; });
+  });
+  var act=activeSheet(); if(act) loadSheetIntoControls(act);
+  S._sheetSwap=false;
+  stack.innerHTML=html;
+  updatePageStyle();
+}
+function activateSheet(uid){
+  syncFromControls();
+  S.activeSheetUid=uid;
+  var sh=activeSheet(); if(sh) loadSheetIntoControls(sh);
+  renderSheet();
+  if(sh) toast("Active sheet: "+sh.no+" — "+sh.title);
+}
+function renderSetStrip(){
+  var el=$("setStrip"); if(!el) return;
+  var html='<span class="lbl">Sheet set · '+S.sheets.length+'</span>';
+  S.sheets.forEach(function(sh){
+    html+='<button type="button" class="setChip'+(sh.uid===S.activeSheetUid?" active":"")+'" data-activate="'+sh.uid+'">'+esc(sh.no)+' · '+esc(sh.title)+'</button>';
+  });
+  el.innerHTML=html;
+  el.querySelectorAll("[data-activate]").forEach(function(b){
+    b.addEventListener("click",function(){ activateSheet(b.getAttribute("data-activate")); });
+  });
+}
+function renderSheetSetList(){
+  var el=$("sheetSetList"); if(!el) return;
+  if(!S.sheets.length){ el.innerHTML='<p class="hint" style="padding:.5rem .6rem;margin:0">No sheets yet — add one below.</p>'; return; }
+  el.innerHTML=S.sheets.map(function(sh,i){
+    var meta=sheetTypeMeta(sh.type);
+    return '<div class="setrow'+(sh.uid===S.activeSheetUid?" active":"")+'" data-row="'+sh.uid+'">'
+      +'<span class="sno">'+esc(sh.no)+'</span>'
+      +'<span class="stitle"><strong>'+esc(sh.title)+'</strong><span class="meta">'+esc(meta.name)+' · '+esc(String(sh.paperSize).replace("x"," x "))+(sh.uid===S.activeSheetUid?" · ACTIVE":"")+'</span></span>'
+      +'<button type="button" class="mini" data-up="'+i+'" aria-label="Move sheet up" title="Move up">↑</button>'
+      +'<button type="button" class="mini" data-down="'+i+'" aria-label="Move sheet down" title="Move down">↓</button>'
+      +'<button type="button" class="mini" data-dup="'+i+'" aria-label="Duplicate sheet" title="Duplicate">⧉</button>'
+      +'<button type="button" class="mini" data-del="'+i+'" aria-label="Delete sheet" title="Delete">×</button></div>';
+  }).join("");
+  el.querySelectorAll("[data-row]").forEach(function(row){
+    row.addEventListener("click",function(e){ if(e.target.closest && e.target.closest("button")) return; activateSheet(row.getAttribute("data-row")); });
+  });
+  function bind(attr, fn){
+    el.querySelectorAll("["+attr+"]").forEach(function(b){
+      b.addEventListener("click",function(e){ e.stopPropagation(); fn(parseInt(b.getAttribute(attr),10)); });
+    });
+  }
+  bind("data-up", function(i){ if(i<=0) return; syncFromControls(); var t=S.sheets[i-1]; S.sheets[i-1]=S.sheets[i]; S.sheets[i]=t; renderSheet(); });
+  bind("data-down", function(i){ if(i>=S.sheets.length-1) return; syncFromControls(); var t=S.sheets[i+1]; S.sheets[i+1]=S.sheets[i]; S.sheets[i]=t; renderSheet(); });
+  bind("data-dup", function(i){ syncFromControls(); var c=JSON.parse(JSON.stringify(S.sheets[i])); c.uid=nextUid(); c.no=c.no+"A"; S.sheets.splice(i+1,0,c); S.activeSheetUid=c.uid; loadSheetIntoControls(c); renderSheet(); toast("Sheet duplicated as "+c.no+"."); });
+  bind("data-del", function(i){
+    if(S.sheets.length<=1){ toast("A set needs at least one sheet."); return; }
+    var gone=S.sheets.splice(i,1)[0];
+    if(S.activeSheetUid===gone.uid) S.activeSheetUid=S.sheets[Math.max(0,i-1)].uid;
+    var sh=activeSheet(); if(sh) loadSheetIntoControls(sh);
+    renderSheet(); toast("Sheet "+gone.no+" removed from the set.");
+  });
+}
+
 function updateStatus(){
   var txt, meta=[];
   if(S.bounds){
@@ -1736,8 +2283,9 @@ function updateStatus(){
     meta.push("Extent "+Math.round(S.bounds.maxx-S.bounds.minx)+" × "+Math.round(S.bounds.maxy-S.bounds.miny)+" ft");
     meta.push('Scale 1" = '+S.scale+"'");
     if(val("bgType")==="sat") meta.push(S.satStatus==="ok" ? "Satellite: Esri World Imagery, aligned to shots" : S.satStatus==="loading" ? "Satellite: loading tiles…" : S.satStatus==="unavailable" ? "Satellite: no aerial imagery available for this area — plain background shown, points still to scale" : S.satStatus==="failed" ? "Satellite: imagery could not be loaded (connection) — plain background shown, points still to scale" : "Satellite: not loaded yet");
+    if(S.sheets.length){ var _ash=activeSheet(); if(_ash) meta.push("Sheet "+(S.sheets.indexOf(_ash)+1)+" of "+S.sheets.length+" in the set — "+_ash.no+" "+_ash.title+" ("+sheetTypeMeta(_ash.type).name+")"); }
     if(S.sampleLoaded) meta.push("Sample points — import your CSV to replace");
-  } else txt="No points loaded";
+  } else txt="No points loaded"+(S.sheets.length ? " · "+S.sheets.length+" sheets in the set" : "");
   $("statusLine").textContent=txt;
   $("sheetMeta").innerHTML=meta.map(function(s){return "<span>"+esc(s)+"</span>";}).join("");
   var sh=$("satHint");
@@ -2194,20 +2742,61 @@ $("btnPng").addEventListener("click",function(){
       a.href=URL.createObjectURL(b);
       a.download=(val("jobName").trim().replace(/[^\w\- ]+/g,"")||"sitesheet")+".png";
       a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-      toast("PNG downloaded at 150 dpi — for a true-scale plot, use the PDF / Plot output steps.");
+      toast("PNG of the active sheet downloaded at 150 dpi — for the whole set at true scale, use the PDF / Plot output steps.");
     },"image/png");
   };
   img.onerror=function(){ toast("PNG export failed in this browser — use the PDF / Plot output steps instead."); };
   img.src=url;
 });
 $("btnPrint").addEventListener("click",function(){
+  renderSetStack();
   var dims=paperDims();
   var sizeName=$("paperSize").options[$("paperSize").selectedIndex].textContent;
-  $("printHelpSize").textContent=sizeName + ", " + (val("orient")==="port"?"portrait":"landscape") + " ("+dims.W+"″ × "+dims.H+"″)";
+  $("printHelpSize").textContent=sizeName + ", " + (val("orient")==="port"?"portrait":"landscape") + " ("+dims.W+"″ × "+dims.H+"″) · "+S.sheets.length+" sheet"+(S.sheets.length===1?"":"s")+" in the set";
   $("printHelp").hidden=false;
   $("printHelp").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
 $("btnPrintHelpClose").addEventListener("click",function(){ $("printHelp").hidden=true; });
+
+/* ============================== sheet set wiring ============================== */
+$("btnAddSheet").addEventListener("click",function(){
+  syncFromControls();
+  var sh=addSheet(val("newSheetType"), true);
+  loadSheetIntoControls(sh);
+  renderSheet();
+  toast("Added "+sh.no+" — "+sheetTypeMeta(sh.type).name+". It shares this job's points, structures and converted linework.");
+});
+$("btnStdSet").addEventListener("click",function(){
+  syncFromControls();
+  var want=["cover","notes","topo","demo","grading","utility","erosion","site","detail","pttable","structtable"];
+  var added=0;
+  want.forEach(function(t){ if(!S.sheets.some(function(x){ return x.type===t; })){ addSheet(t,false); added++; } });
+  renderSheet();
+  toast(added ? "Standard civil set built — "+added+" sheet"+(added===1?"":"s")+" added; the set now has "+S.sheets.length+" sheets." : "The standard civil set is already in this job — all of its sheet types are present.");
+});
+$("detailTarget").addEventListener("change",function(){
+  var sh=activeSheet(); if(sh){ sh.detailUid=val("detailTarget"); renderSheet(); }
+});
+$("sheetImgCaption").addEventListener("input",function(){
+  var sh=activeSheet(); if(sh && sh.type==="image"){ sh.imgCaption=val("sheetImgCaption"); renderSheet(); }
+});
+$("sheetImgFile").addEventListener("change",function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var sh=activeSheet();
+  if(!sh || sh.type!=="image"){ toast("Make a Photo / Detail Image sheet active first, then pick its image."); e.target.value=""; return; }
+  var r=new FileReader();
+  r.onload=function(){ sh.sheetImg=String(r.result); renderSheet(); toast("Image placed on sheet "+sh.no+"."); };
+  r.readAsDataURL(f);
+});
+$("btnSetView").addEventListener("click",function(){
+  S.setView=!S.setView;
+  $("setStack").hidden=!S.setView;
+  $("sheetViewport").style.display=S.setView?"none":"";
+  $("btnSetView").textContent=S.setView?"Back to active sheet":"Preview whole set";
+  if(S.setView){ renderSetStack(); $("setStack").scrollIntoView({behavior:"smooth",block:"start"}); }
+  else renderSheet();
+});
+window.addEventListener("beforeprint",function(){ renderSetStack(); });
 
 /* ============================== saved jobs (this browser) ==============================
    This standalone copy has no server behind it, so jobs are kept in the
@@ -2224,11 +2813,14 @@ var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","
   "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord"];
 var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill"];
 function collectJobData(){
+  syncFromControls();
   var f={};
   SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el) f[id]=el.value; });
   SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el) f[id]=el.checked; });
   return {
-    v:1, fields:f,
+    v:2, fields:f,
+    sheets:S.sheets.map(function(sh){ return {uid:sh.uid, type:sh.type, title:sh.title, no:sh.no, paperSize:sh.paperSize, orient:sh.orient, scaleMode:sh.scaleMode, scaleManual:sh.scaleManual, bgType:sh.bgType, notes:sh.notes, opts:sh.opts, detailUid:sh.detailUid||"", sheetImg:sh.sheetImg||"", imgCaption:sh.imgCaption||""}; }),
+    activeSheetUid:S.activeSheetUid,
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
@@ -2241,7 +2833,7 @@ function stripSavedImages(o){
   if(Array.isArray(o)){ o.forEach(stripSavedImages); return; }
   if(o && typeof o==="object"){
     Object.keys(o).forEach(function(k){
-      if((k==="logo"||k==="customBg") && typeof o[k]==="string") o[k]="";
+      if((k==="logo"||k==="customBg"||k==="sheetImg") && typeof o[k]==="string") o[k]="";
       else stripSavedImages(o[k]);
     });
   }
@@ -2256,7 +2848,7 @@ function persistJob(key, data){
     (function scan(o){
       if(Array.isArray(o)){ o.forEach(scan); return; }
       if(o && typeof o==="object") Object.keys(o).forEach(function(k){
-        if((k==="logo"||k==="customBg") && typeof o[k]==="string" && o[k]) hadImg=true;
+        if((k==="logo"||k==="customBg"||k==="sheetImg") && typeof o[k]==="string" && o[k]) hadImg=true;
         else scan(o[k]);
       });
     })(slim);
@@ -2326,6 +2918,32 @@ function applyJobData(d){
   S.importFiles=Array.isArray(d.importFiles)?d.importFiles:[];
   S.importHidden=(d.importHidden && typeof d.importHidden==="object") ? d.importHidden : {};
   renderImportPanel();
+  if(Array.isArray(d.sheets) && d.sheets.length){
+    S.sheets=d.sheets.map(function(s2){
+      var sh=makeSheet(SHEET_TYPES[s2.type]?s2.type:"topo");
+      sh.uid=s2.uid||nextUid(); sh.type=SHEET_TYPES[s2.type]?s2.type:"topo";
+      sh.title=s2.title||sh.title; sh.no=s2.no||sh.no;
+      sh.paperSize=s2.paperSize||sh.paperSize; sh.orient=s2.orient||sh.orient;
+      sh.scaleMode=s2.scaleMode||sh.scaleMode; sh.scaleManual=s2.scaleManual||sh.scaleManual;
+      sh.bgType=s2.bgType||sh.bgType; sh.notes=(s2.notes!=null?s2.notes:sh.notes);
+      if(s2.opts) sh.opts=s2.opts;
+      sh.detailUid=s2.detailUid||""; sh.sheetImg=s2.sheetImg||""; sh.imgCaption=s2.imgCaption||"";
+      return sh;
+    });
+    S.activeSheetUid = S.sheets.some(function(x){ return x.uid===d.activeSheetUid; }) ? d.activeSheetUid : S.sheets[0].uid;
+  } else {
+    /* older single-sheet saves become a one-sheet set */
+    S.sheets=[]; S.activeSheetUid=null;
+    var mig=makeSheet("topo");
+    mig.title=(d.fields.sheetTitle!=null?d.fields.sheetTitle:mig.title);
+    mig.no=(d.fields.sheetNo!=null?d.fields.sheetNo:mig.no);
+    mig.paperSize=d.fields.paperSize||mig.paperSize; mig.orient=d.fields.orient||mig.orient;
+    mig.scaleMode=d.fields.scaleMode||mig.scaleMode; mig.scaleManual=d.fields.scaleManual||mig.scaleManual;
+    mig.bgType=d.fields.bgType||mig.bgType; mig.notes=(d.fields.notes!=null?d.fields.notes:mig.notes);
+    mig.opts={ ptNum:d.fields.optPtNum!==false, elev:d.fields.optElev!==false, desc:d.fields.optDesc!==false, grid:d.fields.optGrid!==false, legend:d.fields.optLegend!==false, contours:d.fields.optContours!==false, contourLabels:d.fields.optContourLabels!==false, structures:d.fields.optStructures!==false, structLabels:d.fields.optStructLabels!==false, importLabels:d.fields.optImportLabels!==false, importFill:d.fields.optImportFill!==false };
+    S.sheets.push(mig); S.activeSheetUid=mig.uid;
+  }
+  var _actSh=activeSheet(); if(_actSh) loadSheetIntoControls(_actSh);
   S.selected={};
   syncStructures();
   var sl=$("structLabel"); if(sl) sl.value=nextStructLabel(val("structType"));
@@ -2421,10 +3039,10 @@ $("btnSaveJob").addEventListener("click",function(){
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
+    S.sheets=[]; S.activeSheetUid=null; addSheet("cover",false); addSheet("notes",false); var _nt=addSheet("topo",true); loadSheetIntoControls(_nt);
     $("mapWrap").style.display="none";
     ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName"].forEach(function(id){ $(id).value=""; });
     $("jobDate").value=new Date().toISOString().slice(0,10);
-    $("sheetNo").value="T-1";
     var lf=$("logoFile"); if(lf) lf.value="";
     setLogoPreview();
     S._loading=false;
@@ -2449,6 +3067,7 @@ try{
 }catch(e){ restoredAutosave=false; }
 if(!restoredAutosave){
   S._loading=true;
+  if(!S.sheets.length){ addSheet("cover",false); addSheet("notes",false); var _ts0=addSheet("topo",true); loadSheetIntoControls(_ts0); }
   makeSample();
   /* demo structures on the sample site so the symbols are visible right away —
      they sit on sample shots and can be deleted like any others */
