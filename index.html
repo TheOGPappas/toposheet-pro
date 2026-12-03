@@ -106,6 +106,16 @@
   .placeHint{display:none;border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--panel));border-radius:8px;padding:.55rem .7rem;font-size:.85rem;margin-top:.55rem}
   .placeHint.on{display:block}
 
+  /* saved jobs */
+  .savedlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .savedrow{display:flex;gap:.45rem;align-items:center;padding:.45rem .55rem;border-top:1px solid var(--line);background:var(--panel)}
+  .savedrow:first-child{border-top:none}
+  .savedrow .nm{flex:1;min-width:0}
+  .savedrow .nm strong{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .savedrow .nm .meta{display:block;font-size:.72rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .savedrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;line-height:1;min-height:2rem;min-width:2rem;border-radius:5px;flex:none}
+  .savedrow .del:hover{background:var(--panel2)}
+
   /* sheet zoom / pan */
   .sheetTools{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
   .sheetTools .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
@@ -157,6 +167,18 @@
 
 <div class="layout">
   <aside class="sidebar">
+
+    <section class="block">
+      <h2>Saved Jobs</h2>
+      <div class="field"><label for="saveName">Save current sheet as</label>
+        <input id="saveName" type="text" placeholder="Defaults to the job site name below" /></div>
+      <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+        <button class="btn small primary" id="btnSaveJob" type="button">Save job</button>
+        <button class="btn small" id="btnNewJob" type="button">New job (clear sheet)</button>
+      </div>
+      <p class="hint" id="autosaveStatus">Autosave is on: your current sheet is kept in this browser on this device and comes back when you reopen the page here. Saved jobs live in this browser only — they don't follow you to another computer.</p>
+      <div class="savedlist" id="savedList" style="display:none"></div>
+    </section>
 
     <section class="block">
       <h2><span class="n">1</span> Job &amp; Company</h2>
@@ -1445,6 +1467,7 @@ function renderAll(){
   renderSheet();
   renderTable();
   restoreScroll(keep);
+  if(typeof scheduleAutosave==="function") scheduleAutosave();
 }
 
 /* ============================== sample data ============================== */
@@ -1735,24 +1758,253 @@ $("btnPrint").addEventListener("click",function(){
 });
 $("btnPrintHelpClose").addEventListener("click",function(){ $("printHelp").hidden=true; });
 
+/* ============================== saved jobs (this browser) ==============================
+   This standalone copy has no server behind it, so jobs are kept in the
+   browser's local storage on the machine in use: a set of named jobs plus
+   an autosave of whatever sheet is currently open. Everything is wrapped
+   so a browser that blocks storage just loses saving, never the tool. */
+var LS_AUTO="toposheet.autosave.v1", LS_JOBS="toposheet.jobs.v1";
+var LS_OK=(function(){ try{ localStorage.setItem("__ts_probe","1"); localStorage.removeItem("__ts_probe"); return true; }catch(e){ return false; } })();
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
+  "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
+  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize"];
+var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels"];
+function collectJobData(){
+  var f={};
+  SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el) f[id]=el.value; });
+  SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el) f[id]=el.checked; });
+  return {
+    v:1, fields:f,
+    rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
+    points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
+    structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
+    logo:S.logo||"", customBg:S.customBg||""
+  };
+}
+function stripSavedImages(o){
+  if(Array.isArray(o)){ o.forEach(stripSavedImages); return; }
+  if(o && typeof o==="object"){
+    Object.keys(o).forEach(function(k){
+      if((k==="logo"||k==="customBg") && typeof o[k]==="string") o[k]="";
+      else stripSavedImages(o[k]);
+    });
+  }
+}
+function persistJob(key, data){
+  /* If the browser's storage quota is hit (usually a big logo / aerial
+     image), retry without the images so the job itself still saves. */
+  try{ if(lsSet(key, JSON.stringify(data))) return "ok"; }catch(e){}
+  var slim=null, hadImg=false;
+  try{ slim=JSON.parse(JSON.stringify(data)); }catch(e){}
+  if(slim){
+    (function scan(o){
+      if(Array.isArray(o)){ o.forEach(scan); return; }
+      if(o && typeof o==="object") Object.keys(o).forEach(function(k){
+        if((k==="logo"||k==="customBg") && typeof o[k]==="string" && o[k]) hadImg=true;
+        else scan(o[k]);
+      });
+    })(slim);
+    if(hadImg){
+      stripSavedImages(slim);
+      try{ if(lsSet(key, JSON.stringify(slim))) return "noimg"; }catch(e){}
+    }
+  }
+  return "fail";
+}
+function setLogoPreview(){
+  var lp=$("logoPrev"); if(!lp) return;
+  if(S.logo){
+    lp.innerHTML='<img src="'+S.logo+'" alt="Company logo preview" /><div><button class="btn small danger" id="btnLogoRemove2" type="button">Remove logo</button><p class="hint">This logo prints in the title block for this job only.</p></div>';
+    var rb=$("btnLogoRemove2");
+    if(rb) rb.addEventListener("click",function(){
+      S.logo=""; var lf=$("logoFile"); if(lf) lf.value="";
+      setLogoPreview(); renderSheet(); scheduleAutosave();
+    });
+  } else {
+    lp.innerHTML='<div class="none">No logo — the company name prints as text in the title block.</div>';
+  }
+}
+function applyJobData(d){
+  if(!d || !d.fields) return false;
+  S._loading=true;
+  SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el && d.fields[id]!=null) el.value=d.fields[id]; });
+  SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el && d.fields[id]!=null) el.checked=!!d.fields[id]; });
+  S.coordMode=val("coordMode")||"stateplane";
+  S.colFormat=val("colFormat")||"auto";
+  $("coordHint").textContent = S.coordMode==="stateplane"
+    ? "Michigan South Zone (EPSG:2253, NAD83 ft) is used to line the points up on the satellite image."
+    : S.coordMode==="latlon"
+    ? "Decimal degrees (WGS84). Columns: Longitude = X, Latitude = Y."
+    : "Plain X/Y feet. Satellite can't align to local coords — use your own background image, blueprint blue, or white.";
+  $("customImgWrap").style.display = val("bgType")==="custom" ? "block" : "none";
+  $("bgFadeVal").textContent=val("bgFade")+"%";
+  var sv=parseInt(val("contourSmooth"),10)||0;
+  $("contourSmoothVal").textContent = sv===0 ? "0 passes (raw)" : sv+" pass"+(sv===1?"":"es");
+  S.sat={url:"",key:""}; S.satBounds=null; S.satStatus="";
+  S.rawRows=Array.isArray(d.rawRows)?d.rawRows:[];
+  S.hasHeader=!!d.hasHeader;
+  if(d.mapping) S.mapping=d.mapping;
+  S.sampleLoaded=!!d.sampleLoaded;
+  S.logo=d.logo||""; S.customBg=d.customBg||"";
+  setLogoPreview();
+  syncStructCoordLabels();
+  if(S.rawRows.length){
+    $("mapWrap").style.display="block";
+    fillMappingSelects();
+    applyRows(); /* rebuilds points from the saved rows, then renders */
+  } else {
+    $("mapWrap").style.display="none";
+    S.points=(Array.isArray(d.points)?d.points:[]).map(function(p){
+      return {_uid:nextUid(), _row:(p._row==null?null:p._row), id:String(p.id), ox:p.ox, oy:p.oy, z:p.z, desc:p.desc||""};
+    });
+    convertPoints();
+  }
+  S.structures=(Array.isArray(d.structures)?d.structures:[]).map(function(st){
+    return {uid:nextUid(), type:st.type, label:st.label, ox:st.ox, oy:st.oy, fx:0, fy:0,
+      rim:(st.rim==null?null:st.rim), invert:(st.invert==null?null:st.invert), size:st.size||""};
+  });
+  S.selected={};
+  syncStructures();
+  var sl=$("structLabel"); if(sl) sl.value=nextStructLabel(val("structType"));
+  S._loading=false;
+  renderAll();
+  return true;
+}
+function readJobs(){
+  try{ var j=JSON.parse(lsGet(LS_JOBS)||"[]"); return Array.isArray(j)?j:[]; }catch(e){ return []; }
+}
+function renderSavedJobs(){
+  var list=$("savedList"); if(!list) return;
+  var jobs=readJobs();
+  if(!jobs.length){ list.style.display="none"; list.innerHTML=""; return; }
+  list.style.display="block";
+  var html="";
+  jobs.forEach(function(j,i){
+    var when=j.savedAt ? new Date(j.savedAt).toLocaleString("en-US",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"}) : "";
+    var npts=j.data && j.data.points ? j.data.points.length : 0;
+    var nst=j.data && j.data.structures ? j.data.structures.length : 0;
+    html+='<div class="savedrow"><span class="nm"><strong>'+esc(j.name)+'</strong><span class="meta">'+esc(when)+' · '+npts+' pts'+(nst?' · '+nst+' structures':'')+'</span></span>'
+      +'<button class="btn small" data-load="'+i+'" type="button">Load</button>'
+      +'<button class="del" data-jdel="'+i+'" aria-label="Delete saved job '+esc(j.name)+'">×</button></div>';
+  });
+  list.innerHTML=html;
+  list.querySelectorAll("[data-load]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var jobs2=readJobs(), j=jobs2[parseInt(btn.getAttribute("data-load"),10)];
+      if(!j) return;
+      if(applyJobData(j.data)){
+        $("saveName").value=j.name;
+        refreshAutosaveStatus("Loaded “"+j.name+"”.");
+        toast("Loaded saved job “"+j.name+"”.");
+      } else toast("That saved job could not be read.");
+    });
+  });
+  list.querySelectorAll("[data-jdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var jobs2=readJobs(), idx=parseInt(btn.getAttribute("data-jdel"),10), j=jobs2[idx];
+      jobs2.splice(idx,1);
+      lsSet(LS_JOBS, JSON.stringify(jobs2));
+      renderSavedJobs();
+      toast(j ? "Deleted saved job “"+j.name+"”." : "Saved job deleted.");
+    });
+  });
+}
+function refreshAutosaveStatus(extra){
+  var el=$("autosaveStatus"); if(!el) return;
+  if(!LS_OK){
+    el.textContent="This browser is blocking local saving, so jobs can't be kept here — the sheet itself still works, and your work lasts until the tab closes.";
+    return;
+  }
+  var t=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  el.textContent=(extra?extra+" ":"")+"Autosave is on — last kept "+t+" in this browser on this device. Saved jobs live in this browser only; they don't follow you to another computer.";
+}
+var _autoTimer=null;
+function scheduleAutosave(){
+  if(S._loading || !LS_OK) return;
+  clearTimeout(_autoTimer);
+  _autoTimer=setTimeout(function(){
+    var r=persistJob(LS_AUTO, collectJobData());
+    if(r==="fail") refreshAutosaveStatus("Autosave couldn't write — browser storage is full.");
+    else refreshAutosaveStatus(r==="noimg" ? "Autosaved without the logo/background image (browser storage is full)." : "");
+  }, 900);
+}
+document.addEventListener("input", scheduleAutosave);
+document.addEventListener("change", scheduleAutosave);
+$("btnSaveJob").addEventListener("click",function(){
+  if(!LS_OK){ toast("This browser is blocking local saving — jobs can't be kept here."); return; }
+  var name=val("saveName").trim() || val("jobName").trim() || "Untitled job";
+  var jobs=readJobs(), data=collectJobData(), found=-1;
+  jobs.forEach(function(j,i){ if(j.name.toLowerCase()===name.toLowerCase()) found=i; });
+  var entry={name:name, savedAt:Date.now(), data:data};
+  if(found>=0) jobs[found]=entry; else jobs.push(entry);
+  var r=persistJob(LS_JOBS, jobs);
+  if(r==="fail"){ toast("Couldn't save — browser storage is full. Remove the logo or background image and try again."); return; }
+  /* persistJob's slim fallback only slimmed its own copy; keep the stored
+     list consistent by re-reading what actually landed */
+  renderSavedJobs();
+  $("saveName").value=name;
+  toast(found>=0 ? "Saved job “"+name+"” updated." : "Job saved as “"+name+"” — find it under Saved Jobs next time you open this page here.");
+});
+(function(){
+  var armed=false, timer=null, btn=$("btnNewJob");
+  btn.addEventListener("click",function(){
+    if(!armed){
+      armed=true; btn.textContent="Click again to clear the sheet";
+      timer=setTimeout(function(){ armed=false; btn.textContent="New job (clear sheet)"; },4000);
+      return;
+    }
+    clearTimeout(timer); armed=false; btn.textContent="New job (clear sheet)";
+    S._loading=true;
+    S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
+    S.logo=""; S.customBg=""; S.origin=null;
+    $("mapWrap").style.display="none";
+    ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName"].forEach(function(id){ $(id).value=""; });
+    $("jobDate").value=new Date().toISOString().slice(0,10);
+    $("sheetNo").value="T-1";
+    var lf=$("logoFile"); if(lf) lf.value="";
+    setLogoPreview();
+    S._loading=false;
+    lsDel(LS_AUTO);
+    renderAll();
+    refreshAutosaveStatus("New job started.");
+    toast("New job started — sheet cleared. The sample points come back only on a first-ever visit.");
+  });
+})();
+
 /* init */
+S._loading=true;
 $("jobDate").value=new Date().toISOString().slice(0,10);
 S.coordMode=val("coordMode");
 S.colFormat=val("colFormat");
 syncStructCoordLabels();
 $("structLabel").value=nextStructLabel(val("structType"));
-makeSample();
-/* demo structures on the sample site so the symbols are visible right away —
-   they sit on sample shots and can be deleted like any others */
-(function(){
-  if(!S.points.length) return;
-  var picks=[["cb",6],["san_mh",20],["hydrant",33],["storm_mh",44]];
-  picks.forEach(function(pk){
-    var p=S.points[pk[1]]; if(!p) return;
-    S.structures.push({uid:nextUid(), type:pk[0], label:nextStructLabel(pk[0]), ox:p.ox, oy:p.oy, fx:p.fx, fy:p.fy, rim:p.z, invert:null, size:""});
-  });
-  renderAll();
-})();
+var restoredAutosave=false;
+try{
+  var autoRaw=lsGet(LS_AUTO);
+  if(autoRaw){ var autoData=JSON.parse(autoRaw); if(autoData && autoData.fields) restoredAutosave=applyJobData(autoData); }
+}catch(e){ restoredAutosave=false; }
+if(!restoredAutosave){
+  S._loading=true;
+  makeSample();
+  /* demo structures on the sample site so the symbols are visible right away —
+     they sit on sample shots and can be deleted like any others */
+  (function(){
+    if(!S.points.length) return;
+    var picks=[["cb",6],["san_mh",20],["hydrant",33],["storm_mh",44]];
+    picks.forEach(function(pk){
+      var p=S.points[pk[1]]; if(!p) return;
+      S.structures.push({uid:nextUid(), type:pk[0], label:nextStructLabel(pk[0]), ox:p.ox, oy:p.oy, fx:p.fx, fy:p.fy, rim:p.z, invert:null, size:""});
+    });
+    renderAll();
+  })();
+}
+S._loading=false;
+renderSavedJobs();
+if(restoredAutosave) refreshAutosaveStatus("Welcome back — your last sheet was restored from this browser.");
+else if(!LS_OK) refreshAutosaveStatus("");
 </script>
 </body>
 </html>
