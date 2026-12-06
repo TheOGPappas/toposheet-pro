@@ -97,7 +97,16 @@
   .subpanel{border:1px solid var(--line);border-radius:8px;padding:.65rem .7rem .35rem;margin-top:.6rem;background:var(--panel2)}
   .subpanel h3{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 .55rem;color:var(--ink)}
   .structlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .structrow .stInp{display:inline-flex;align-items:center;gap:.22rem;font-size:.7rem;color:var(--muted);margin:.18rem .5rem 0 0}
+  .structrow .stInp input{width:4.3rem;padding:.13rem .3rem;font-size:.74rem}
   .structrow{display:grid;grid-template-columns:2rem 1fr auto 2rem;gap:.4rem;padding:.38rem .5rem;align-items:center;border-top:1px solid var(--line);font-size:.8rem;background:var(--panel)}
+  .photorow{display:flex;gap:.6rem;padding:.5rem;border:1px solid var(--line);border-radius:8px;margin-top:.5rem;background:var(--panel);align-items:flex-start}
+  .photorow img{width:5.2rem;height:3.9rem;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+  .photorow .noimg{display:flex;align-items:center;justify-content:center;width:5.2rem;height:3.9rem;border-radius:6px;border:1px dashed var(--line);font-size:.6rem;color:var(--muted);text-align:center}
+  .photorow .pinfo{flex:1;font-size:.8rem}
+  .photorow .pinfo input[type="text"]{width:100%;margin:.3rem 0;padding:.32rem .45rem;font-size:.78rem}
+  .photorow .prow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+  .photorow .prow select{flex:1;min-width:9rem;padding:.3rem;font-size:.76rem}
   .structrow:first-child{border-top:none}
   .structrow .sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.68rem;text-align:center;border:1.5px solid var(--accent);color:var(--accent);border-radius:5px;padding:.22rem 0}
   .structrow .meta{color:var(--ink2);font-family:"IBM Plex Mono",monospace;font-size:.7rem}
@@ -273,6 +282,8 @@
           <option value="site">Site / Dimension Plan</option>
           <option value="detail">Detail — Enlarged Area</option>
           <option value="profile">Profile / Section</option>
+          <option value="section">Cross Sections</option>
+          <option value="photos">Site Photos</option>
           <option value="pttable">Point Table</option>
           <option value="structtable">Structure Schedule</option>
           <option value="image">Photo / Detail Image</option>
@@ -505,6 +516,8 @@
       <label class="checkrow"><input type="checkbox" id="optDesc" checked /><span>Descriptions / codes</span></label>
       <label class="checkrow"><input type="checkbox" id="optGrid" checked /><span>Coordinate grid &amp; border ticks</span></label>
       <label class="checkrow"><input type="checkbox" id="optLegend" checked /><span>Legend &amp; notes block</span></label>
+      <label class="checkrow"><input type="checkbox" id="optDrainage" /><span>Drainage arrows (surface flow direction)</span></label>
+      <label class="checkrow"><input type="checkbox" id="optPhotos" /><span>Photo point markers (numbered)</span></label>
       <div class="grid2" style="margin-top:.4rem">
         <div class="field"><label for="elevDec">Elevation decimals</label>
           <select id="elevDec"><option value="1">1 (591.2)</option><option value="2" selected>2 (591.24)</option></select></div>
@@ -595,12 +608,97 @@
         <div style="display:flex;gap:.45rem;margin-top:.55rem;flex-wrap:wrap">
           <button class="btn small danger" id="btnClearStructs" type="button">Clear all structures</button>
         </div>
+        <div class="field" style="margin-top:.55rem"><label for="pipeMinSlope">Minimum pipe slope (%) — runs under it flag on the schedule as "below job minimum"</label>
+          <input id="pipeMinSlope" type="number" step="any" min="0" placeholder="No minimum set" /></div>
+        <p class="hint" id="pipeRunsInfo"></p>
       </div>
 
       <div class="field" style="margin-top:.7rem"><label for="notes">Notes for the active sheet (one per line)</label>
         <textarea id="notes" rows="3">Elevations shown are spot elevations at each shot point.
 Contour lines are interpolated between shots — verify critical grades in the field.
 This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
+    </section>
+
+    <section class="block">
+      <h2><span class="n">6</span> Earthwork &amp; Site Tools</h2>
+
+      <div class="subpanel" id="propPanel">
+        <h3>Proposed Points &amp; Earthwork Quantities</h3>
+        <div class="field"><label for="propCsvFile">Proposed / design points (CSV — same column formats as the survey CSV)</label>
+          <input id="propCsvFile" type="file" accept=".csv,.txt,text/csv" />
+          <p class="hint">The design surface is imported in the same coordinate system as the existing shots and differenced against them for cut / fill.</p></div>
+        <p class="hint" id="propInfo">No proposed points yet.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small primary" id="btnComputeQty" type="button">Compute earthwork quantities</button>
+          <button class="btn small danger" id="btnClearProp" type="button">Clear proposed points</button>
+        </div>
+        <div id="qtyResults" style="font-size:.88rem;line-height:1.5"></div>
+        <label class="checkrow"><input type="checkbox" id="qtyPrint" /><span>Print the quantities block on the notes sheet</span></label>
+      </div>
+
+      <div class="subpanel" id="stakePanel">
+        <h3>Stakeout Export</h3>
+        <p class="hint">Send the job's points back to the collector: PNEZD in the job's coordinate system (the original coordinates, unmodified — nothing is re-projected), or a plain latitude/longitude list.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small primary" id="btnExpPnezd" type="button">Download PNEZD (job system)</button>
+          <button class="btn small" id="btnExpLatLon" type="button">Download Lat/Lon CSV</button>
+        </div>
+      </div>
+
+      <div class="subpanel" id="alignPanel">
+        <h3>Profile &amp; Cross Sections</h3>
+        <p class="hint">One alignment drives both: the Profile sheet profiles the ground along it (with the proposed surface dashed in when design points are loaded), and Cross Sections sheets cut across it. Pick the route on a plan sheet, or take a converted CAD polyline.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small" id="btnAlignMode" type="button" aria-pressed="false">Pick alignment on sheet: OFF</button>
+          <button class="btn small danger" id="btnAlignClear" type="button">Clear alignment</button>
+        </div>
+        <div class="placeHint" id="alignHint">Alignment picking is ON — click along the route on a plan sheet (topo, grading…). Each click adds a point; stationing starts at the first click. Turn it off here when the route is complete.</div>
+        <div class="field"><label for="alignCadSel">…or take a converted CAD / GIS polyline</label>
+          <select id="alignCadSel"><option value="">— pick a converted polyline —</option></select></div>
+        <div class="grid2">
+          <div class="field"><label for="alignInterval">Section interval (ft)</label><input id="alignInterval" type="number" step="any" min="1" value="100" /></div>
+          <div class="field"><label for="alignWidth">Section width (ft each side)</label><input id="alignWidth" type="number" step="any" min="1" value="50" /></div>
+        </div>
+        <p class="hint" id="alignInfo">No alignment set.</p>
+      </div>
+
+      <div class="subpanel" id="slopePanel">
+        <h3>Slope Tool</h3>
+        <p class="hint">Click any two spots on a plan sheet — the tool reads the ground elevation under each click from the shots and reports distance, rise, grade and ratio. Clicks away from the shots are refused rather than guessed.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small" id="btnSlopeMode" type="button" aria-pressed="false">Slope tool: OFF</button>
+          <button class="btn small danger" id="btnSlopeClear" type="button">Clear picks</button>
+        </div>
+        <div class="placeHint" id="slopeHint">Slope tool is ON — click two spots on a plan sheet. The result shows here and on the sheet.</div>
+        <p class="hint" id="slopeInfo">No slope measured yet — turn the slope tool on and click two spots on a plan sheet.</p>
+      </div>
+
+      <div class="subpanel" id="photoPanel">
+        <h3>Photo Points</h3>
+        <p class="hint">Attach site photos to the job. Each photo is shrunk to at most 1024 px on its longest side (JPEG) so the saved job stays small, gets a permanent number, and can be placed on the plan — by clicking the sheet or by attaching it to a topo point. Tick "Photo point markers" on a plan sheet to print the numbered markers, and add a Site Photos sheet to print the photos themselves.</p>
+        <div class="field"><label for="photoFile">Add photos</label>
+          <input id="photoFile" type="file" accept="image/*" multiple /></div>
+        <div id="photoList"></div>
+      </div>
+
+      <div class="subpanel" id="revPanel">
+        <h3>Revisions</h3>
+        <p class="hint">Each revision prints in a table on the cover sheet, and every title block carries the current revision number. Numbers are assigned in order and never reused.</p>
+        <div class="grid2">
+          <div class="field"><label for="revDate">Date</label><input id="revDate" type="date" /></div>
+          <div class="field"><label for="revDesc">Description</label><input id="revDesc" type="text" placeholder="e.g. Added inlet at Sta 3+25" /></div>
+        </div>
+        <button class="btn small primary" id="btnAddRev" type="button">Add revision <span id="revNextNo">REV 1</span></button>
+        <div class="structlist" id="revList" style="border:none"></div>
+        <p class="hint" style="margin-top:.6rem">Cloud a changed area on the plan sheets: turn cloud drawing on, click around the area (three clicks or more), then finish. The cloud is tagged with the current revision number.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small" id="btnCloudMode" type="button" aria-pressed="false">Draw revision cloud: OFF</button>
+          <button class="btn small primary" id="btnCloudFinish" type="button">Finish cloud</button>
+          <button class="btn small" id="btnCloudCancel" type="button">Cancel</button>
+        </div>
+        <div class="placeHint" id="cloudHint">Cloud drawing is ON — click around the changed area on a plan sheet, then Finish cloud.</div>
+        <div class="structlist" id="cloudList" style="border:none"></div>
+      </div>
     </section>
 
   </aside>
@@ -667,6 +765,21 @@ var PRO_FEATURES = {
 /* ============================== state ============================== */
 var S = {
   points: [],            // {id, ox, oy, z, desc, fx, fy, lat, lon}  ox/oy = original coords, fx/fy = plot feet rel. origin
+  propPoints: [],        // proposed/design shots — same shape, converted with the same origin as points
+  quantities: null,      // last earthwork computation (existing vs proposed), see computeQuantities()
+  qtyPrint: false,       // print the quantities block on the notes sheet
+  profileAlign: null,    // {verts:[[ox,oy]...], intervalFt, widthFt} — profile / section alignment, original coords
+  alignMode: false,      // click-on-sheet alignment picking is armed
+  slopePick: [],         // [{ox,oy,z}] — the two-point slope tool's picks
+  slopeMode: false,      // click-on-sheet slope picking is armed
+  pipeMinSlope: null,    // job minimum pipe slope in % — runs under it flag on the schedule
+  photos: [],            // [{uid,num,ox,oy,ptId,note,img,w,h}] — photo points; img is a downscaled JPEG data URL
+  photoMode: false,      // click-on-sheet photo placement is armed
+  photoPlaceUid: null,   // which photo the next sheet click places
+  revisions: [],         // [{no, date, desc}] — numbers assigned once, never reused
+  revClouds: [],         // [{revNo, pts:[[fx,fy]...]}] — revision clouds in plot feet
+  cloudMode: false,      // click-on-sheet cloud drawing is armed
+  cloudPts: [],          // in-progress cloud vertices, plot feet
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
   imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
   importHidden: {},      // layer name -> true when toggled off
@@ -718,6 +831,8 @@ var SHEET_TYPES = {
   site:{name:"Site / Dimension Plan", title:"SITE PLAN", prefix:"C"},
   detail:{name:"Detail — Enlarged Area", title:"DETAIL", prefix:"C"},
   profile:{name:"Profile / Section", title:"PROFILE", prefix:"C"},
+  section:{name:"Cross Sections", title:"CROSS SECTIONS", prefix:"C"},
+  photos:{name:"Site Photos", title:"SITE PHOTOS", prefix:"P"},
   pttable:{name:"Point Table", title:"POINT TABLE", prefix:"C"},
   structtable:{name:"Structure Schedule", title:"STRUCTURE SCHEDULE", prefix:"C"},
   image:{name:"Photo / Detail Image", title:"DETAILS", prefix:"C"},
@@ -732,6 +847,8 @@ var SHEET_NOTES = {
   site:"All dimensions are in feet and decimals of a foot.\nVerify all dimensions and existing conditions in the field before layout.\nReport any conflict between this sheet and field conditions before proceeding.",
   detail:"Enlarged detail from the plan sheets — the scale in the title block governs this sheet.\nSee the overall plan sheets for context, notes and legend.",
   profile:"Profile is built from the topo shots, ordered across the site.\nHorizontal and vertical scales differ — see the title block and the axis labels.\nVerify critical elevations in the field.",
+  section:"Cross sections are cut from the shot surface along the profile alignment.\nExisting ground and, when loaded, the proposed surface are shown.\nVerify critical elevations in the field.",
+  photos:"Photos are numbered to match the markers on the plan sheets.\nLocations are recorded where each photo was placed on the plan.\nPhotos are documentation only — not a survey record.",
   notes:"1. This set is an exhibit prepared from field shots and imported design files; it is not a boundary survey.\n2. Elevations are on the vertical datum named in the title block.\n3. Utility locations are approximate — call 811 before excavation.\n4. The contractor shall verify all dimensions, grades and existing conditions in the field and report conflicts before proceeding.\n5. Contour lines are interpolated between shots; verify critical grades in the field.",
   cover:"", pttable:"Coordinates are listed in the job coordinate system named in the title block.",
   structtable:"Rim and invert elevations are in feet. Verify in the field before fabrication or ordering.",
@@ -739,7 +856,7 @@ var SHEET_NOTES = {
 };
 function sheetTypeMeta(type){ return SHEET_TYPES[type] || SHEET_TYPES.topo; }
 function defaultOptsFor(type){
-  var o={ptNum:true,elev:true,desc:true,grid:true,legend:true,contours:true,contourLabels:true,structures:true,structLabels:true,importLabels:true,importFill:true};
+  var o={ptNum:true,elev:true,desc:true,grid:true,legend:true,contours:true,contourLabels:true,structures:true,structLabels:true,importLabels:true,importFill:true,drainage:false,photos:false};
   if(type==="demo"){ o.ptNum=false; o.elev=false; o.contours=false; o.contourLabels=false; }
   if(type==="grading"){ o.importFill=false; }
   if(type==="utility"){ o.ptNum=false; o.elev=false; o.desc=false; o.contours=false; o.contourLabels=false; o.importFill=false; }
@@ -790,6 +907,7 @@ function loadSheetIntoControls(sh){
   setChkIf("optContours",o.contours); setChkIf("optContourLabels",o.contourLabels);
   setChkIf("optStructures",o.structures); setChkIf("optStructLabels",o.structLabels);
   setChkIf("optImportLabels",o.importLabels); setChkIf("optImportFill",o.importFill);
+  setChkIf("optDrainage",o.drainage); setChkIf("optPhotos",o.photos);
   var cw=$("customImgWrap"); if(cw) cw.style.display = sh.bgType==="custom" ? "block" : "none";
   var dc=$("detailCtl"), ic=$("imageCtl");
   if(dc) dc.style.display = sh.type==="detail" ? "block" : "none";
@@ -808,7 +926,8 @@ function syncFromControls(){
     grid:$("optGrid").checked, legend:$("optLegend").checked,
     contours:$("optContours").checked, contourLabels:$("optContourLabels").checked,
     structures:$("optStructures").checked, structLabels:$("optStructLabels").checked,
-    importLabels:$("optImportLabels").checked, importFill:$("optImportFill").checked };
+    importLabels:$("optImportLabels").checked, importFill:$("optImportFill").checked,
+    drainage:$("optDrainage").checked, photos:$("optPhotos").checked };
 }
 function fillDetailTarget(sh){
   var sel=$("detailTarget"); if(!sel) return;
@@ -1755,7 +1874,7 @@ function handleCADFile(file){
 
 /* ============================== conversion ============================== */
 function convertPoints(){
-  S.origin=null; S.bounds=null;
+  S.origin=null; S.bounds=null; S.quantities=null;
   if(!S.points.length) return;
   if(S.coordMode==="latlon"){
     var lat0=0, lon0=0;
@@ -1793,6 +1912,296 @@ function convertPoints(){
   if(maxy-miny<20){ var my=(miny+maxy)/2; miny=my-10; maxy=my+10; }
   S.bounds={minx:minx,maxx:maxx,miny:miny,maxy:maxy,minz:minz,maxz:maxz};
   crsCheckPoints();
+}
+
+/* ================= proposed / design points + earthwork =================
+   A job can hold a second shot set — the proposed (design) surface —
+   alongside the existing shots. Both sets live in the same plot-feet
+   space (the proposed set converts with the main set's origin), so the
+   two surfaces can be differenced cell by cell for cut / fill volumes.
+   Elevations are feet everywhere in this app, and fx/fy are plot feet,
+   so volumes come out in cubic feet whatever the job CRS is. */
+function convertPropPoints(){
+  if(!S.propPoints.length) return;
+  if(!S.origin){
+    /* no main shots: anchor the origin on the proposed set itself, the
+       same way convertPoints anchors on the main set */
+    var pts=S.propPoints, cx=0, cy=0;
+    pts.forEach(function(p){ cx+=p.ox; cy+=p.oy; });
+    cx/=pts.length; cy/=pts.length;
+    if(S.coordMode==="latlon") S.origin={lat:cy, lon:cx};
+    else if(S.coordMode==="stateplane") S.origin={e:cx, n:cy};
+    else S.origin={x:cx, y:cy};
+  }
+  S.propPoints.forEach(function(p){
+    var f=origToFeet(p.ox, p.oy);
+    p.fx=f.fx; p.fy=f.fy;
+  });
+}
+function rowsToPoints(rows, mapping, hasHeader){
+  var m=mapping, out=[], skipped=0;
+  (hasHeader ? rows.slice(1) : rows.slice()).forEach(function(r, idx){
+    var xv=parseFloat(r[m.x]), yv=parseFloat(r[m.y]), zv=parseFloat(r[m.z]);
+    if(!isFinite(xv)||!isFinite(yv)||!isFinite(zv)){ skipped++; return; }
+    out.push({ _uid:nextUid(), _row:null,
+      id: m.pt>=0 && r[m.pt]!=null && String(r[m.pt]).trim()!=="" ? String(r[m.pt]).trim() : String(idx+1),
+      ox:xv, oy:yv, z:zv,
+      desc: m.desc>=0 && r[m.desc]!=null ? String(r[m.desc]).trim() : "" });
+  });
+  return {points:out, skipped:skipped};
+}
+function loadPropCSVText(text, sourceName){
+  var rows=parseCSVText(text);
+  if(rows.length<1){ toast("That proposed-points file looks empty."); return; }
+  var g=guessMapping(rows);
+  var res=rowsToPoints(rows, g.mapping, g.hasHeader);
+  if(!res.points.length){ toast("No usable points in that file — check it has coordinate and elevation columns."); return; }
+  S.propPoints=res.points;
+  S.quantities=null;
+  convertPropPoints();
+  renderAll();
+  toast("Loaded "+res.points.length+" proposed points"+(sourceName?" from "+sourceName:"")+(res.skipped?" · "+res.skipped+" row(s) skipped (missing numbers)":"")+".");
+}
+/* Elevation of a point set's surface at (fx, fy): the exact plane through
+   the three nearest shots — exact for flat pads and uniformly sloped
+   planes — falling back to the nearest shot when the neighbours are
+   collinear. Returns null when the supporting shots are farther away
+   than maxDist (or there are none): no data, no number, never a guess. */
+function surfaceZAt(pts, fx, fy, maxDist){
+  if(!pts.length) return null;
+  var ds=[];
+  for(var i=0;i<pts.length;i++){
+    var dx=pts[i].fx-fx, dy=pts[i].fy-fy;
+    ds.push({d:dx*dx+dy*dy, p:pts[i]});
+  }
+  ds.sort(function(a,b){ return a.d-b.d; });
+  if(maxDist!=null && Math.sqrt(ds[0].d)>maxDist) return null;
+  if(ds.length<3) return ds[0].p.z;
+  var p1=ds[0].p, p2=ds[1].p, p3=null, p3d=0;
+  for(var j=2;j<ds.length;j++){
+    var q=ds[j].p;
+    var cr=(p2.fx-p1.fx)*(q.fy-p1.fy)-(p2.fy-p1.fy)*(q.fx-p1.fx);
+    if(Math.abs(cr)>1e-6){ p3=q; p3d=Math.sqrt(ds[j].d); break; }
+  }
+  if(!p3) return p1.z;
+  if(maxDist!=null && p3d>maxDist) return null;
+  var ux=p2.fx-p1.fx, uy=p2.fy-p1.fy, uz=p2.z-p1.z;
+  var vx=p3.fx-p1.fx, vy=p3.fy-p1.fy, vz=p3.z-p1.z;
+  var nz=ux*vy-uy*vx;
+  if(Math.abs(nz)<1e-9) return p1.z;
+  var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz;
+  return p1.z - (nx*(fx-p1.fx)+ny*(fy-p1.fy))/nz;
+}
+function supportRadius(pts, cellDiag){
+  /* how far from data a surface value is still honest: three times the
+     typical shot spacing, and at least a couple of grid cells */
+  var n=pts.length, step=n>800 ? Math.ceil(n/800) : 1, nn=[];
+  for(var i=0;i<n;i+=step){
+    var best=Infinity;
+    for(var j=0;j<n;j++){
+      if(j===i) continue;
+      var dx=pts[j].fx-pts[i].fx, dy=pts[j].fy-pts[i].fy, d=dx*dx+dy*dy;
+      if(d<best) best=d;
+    }
+    if(isFinite(best)) nn.push(Math.sqrt(best));
+  }
+  nn.sort(function(a,b){ return a-b; });
+  var med=nn.length ? nn[Math.floor(nn.length/2)] : 0;
+  return Math.max(3*med, 2*cellDiag, 1);
+}
+var QTY_MSG="";
+function computeQuantities(){
+  var ex=S.points, pr=S.propPoints;
+  S.quantities=null; QTY_MSG="";
+  if(ex.length<3 || pr.length<3){
+    QTY_MSG="Needs at least 3 existing shots and 3 proposed points — right now there are "+ex.length+" existing and "+pr.length+" proposed.";
+    renderPropPanel(); return null;
+  }
+  convertPropPoints();
+  function bnds(pts){
+    var b={minx:Infinity,maxx:-Infinity,miny:Infinity,maxy:-Infinity};
+    pts.forEach(function(p){
+      if(p.fx<b.minx)b.minx=p.fx; if(p.fx>b.maxx)b.maxx=p.fx;
+      if(p.fy<b.miny)b.miny=p.fy; if(p.fy>b.maxy)b.maxy=p.fy;
+    });
+    return b;
+  }
+  var be=bnds(ex), bp=bnds(pr);
+  var x0=Math.max(be.minx,bp.minx), x1=Math.min(be.maxx,bp.maxx);
+  var y0=Math.max(be.miny,bp.miny), y1=Math.min(be.maxy,bp.maxy);
+  if(!(x1>x0) || !(y1>y0)){
+    QTY_MSG="The existing and proposed shots don't overlap on the ground, so there's no shared area to difference.";
+    renderPropPanel(); return null;
+  }
+  var nx=80, ny=80;
+  var cw=(x1-x0)/nx, ch=(y1-y0)/ny, cellArea=cw*ch, cellDiag=Math.sqrt(cw*cw+ch*ch);
+  var supEx=supportRadius(ex, cellDiag), supPr=supportRadius(pr, cellDiag);
+  var cut=0, fill=0, cells=0;
+  for(var j=0;j<ny;j++){
+    var cy=y0+(j+0.5)*ch;
+    for(var i=0;i<nx;i++){
+      var cx=x0+(i+0.5)*cw;
+      var ze=surfaceZAt(ex, cx, cy, supEx), zp=surfaceZAt(pr, cx, cy, supPr);
+      if(ze==null || zp==null) continue;
+      cells++;
+      var d=ze-zp;                 /* existing above design = cut */
+      if(d>0) cut+=d*cellArea; else fill+=-d*cellArea;
+    }
+  }
+  if(!cells){
+    QTY_MSG="No spot inside the overlap has both surfaces supported by nearby shots — the two sets may be too sparse or too far apart.";
+    renderPropPanel(); return null;
+  }
+  S.quantities={ cutFt3:cut, fillFt3:fill, netFt3:cut-fill,
+    areaFt2:cells*cellArea, cells:cells, cellFt:Math.sqrt(cellArea),
+    exN:ex.length, prN:pr.length };
+  renderPropPanel();
+  return S.quantities;
+}
+function qtySummaryLines(){
+  var q=S.quantities; if(!q) return [];
+  var cy=function(ft3){ return fmt(ft3/27, 1); }, m3=function(ft3){ return fmt(ft3*0.028316846592, 1); };
+  return [
+    "Cut: "+cy(q.cutFt3)+" CY ("+m3(q.cutFt3)+" m³)",
+    "Fill: "+cy(q.fillFt3)+" CY ("+m3(q.fillFt3)+" m³)",
+    "Net: "+(q.netFt3>=0 ? cy(q.netFt3)+" CY cut (export)" : cy(-q.netFt3)+" CY fill (import)")+" · "+m3(Math.abs(q.netFt3))+" m³",
+    "Compared over "+fmt(q.areaFt2,0)+" ft² ("+fmt(q.areaFt2/43560,3)+" ac) where both surfaces have shots nearby — "+q.exN+" existing shots vs "+q.prN+" proposed points."
+  ];
+}
+/* ================= slope tool ================= */
+function slopePicksFeet(){
+  return (S.slopePick||[]).map(function(pk){ var f=origToFeet(pk.ox, pk.oy); return { fx:f.fx, fy:f.fy, z:pk.z }; });
+}
+function slopeResult(){
+  var pk=slopePicksFeet();
+  if(pk.length<2) return null;
+  var dx=pk[1].fx-pk[0].fx, dy=pk[1].fy-pk[0].fy;
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(!(dist>0)) return null;
+  var rise=pk[1].z-pk[0].z;
+  return { distFt:dist, rise:rise, pct:rise/dist*100, ratio: rise!==0 ? dist/Math.abs(rise) : Infinity, z1:pk[0].z, z2:pk[1].z };
+}
+function syncSlopeUI(){
+  var el=$("slopeInfo"); if(!el) return;
+  var pk=S.slopePick||[];
+  if(!pk.length){ el.textContent="No slope measured yet — turn the slope tool on and click two spots on a plan sheet."; return; }
+  if(pk.length===1){ el.textContent="First spot picked at elevation "+fmt(pk[0].z,2)+" ft — click the second spot."; return; }
+  var r=slopeResult();
+  if(!r){ el.textContent="Those two spots are on top of each other — pick two different spots."; return; }
+  el.innerHTML="Distance <strong>"+fmt(r.distFt,2)+" ft</strong> ("+fmt(r.distFt/jobUnitFt(),2)+" "+jobUnitSuffix().toLowerCase()+") · rise <strong>"+fmt(r.rise,2)+" ft</strong> ("+fmt(r.z1,2)+" → "+fmt(r.z2,2)+") · grade <strong>"+fmt(Math.abs(r.pct),2)+"%</strong> "+(r.rise<0?"falling":(r.rise>0?"rising":"dead flat"))+(isFinite(r.ratio)?" · <strong>1 : "+fmt(r.ratio,1)+"</strong> (vertical : horizontal)":"");
+}
+function slopeClick(fx, fy){
+  if(S.points.length<1){ toast("Load shots first — the slope tool reads elevations from the surface."); return; }
+  var z=surfaceZAt(S.points, fx, fy, S.points.length>=3 ? supportRadius(S.points, 10) : null);
+  if(z==null){ toast("No shots near that spot — a slope needs survey data under both clicks."); return; }
+  var o=feetToOrig(fx, fy);
+  if(!S.slopePick || S.slopePick.length>=2) S.slopePick=[];
+  S.slopePick.push({ ox:o.ox, oy:o.oy, z:z });
+  if(S.slopePick.length===2) setClickMode(null);
+  syncSlopeUI(); renderSheet(); scheduleAutosave();
+}
+function syncAlignUI(){
+  var info=$("alignInfo"); if(!info) return;
+  var sel=$("alignCadSel");
+  if(sel){
+    var cur=sel.value;
+    sel.innerHTML='<option value="">— pick a converted polyline —</option>';
+    S.imported.forEach(function(ent){
+      if(ent.kind==="poly" && ent.fpts.length>=2){
+        var o=document.createElement("option"); o.value=ent.uid;
+        o.textContent=(ent.name||ent.layer||"Polyline")+" ("+ent.fpts.length+" pts)";
+        sel.appendChild(o);
+      }
+    });
+    if(cur) sel.value=cur;
+  }
+  var pa=S.profileAlign;
+  if(!pa || !pa.verts || !pa.verts.length){
+    info.textContent="No alignment set.";
+  } else if(pa.verts.length===1){
+    info.textContent="One alignment point picked — click at least one more on the sheet.";
+  } else {
+    var al=alignFeet();
+    info.textContent=pa.verts.length+" points · length "+(al?fmt(al.length,1):"—")+" ft ("+(al?fmt(al.length/jobUnitFt(),1):"—")+" "+jobUnitSuffix().toLowerCase()+") · sections every "+fmt(pa.intervalFt||100,0)+" ft, ±"+fmt(pa.widthFt||50,0)+" ft each side.";
+  }
+  var iv=$("alignInterval"), wd=$("alignWidth");
+  if(iv && pa && document.activeElement!==iv) iv.value=pa.intervalFt||100;
+  if(wd && pa && document.activeElement!==wd) wd.value=pa.widthFt||50;
+}
+function alignClick(fx, fy){
+  var o=feetToOrig(fx, fy);
+  if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:Math.max(1,parseFloat(val("alignInterval"))||100), widthFt:Math.max(1,parseFloat(val("alignWidth"))||50) };
+  S.profileAlign.verts.push([o.ox, o.oy]);
+  syncAlignUI(); renderSheet(); scheduleAutosave();
+}
+
+/* ================= stakeout export =================
+   The points go back out the way a collector wants them: PNEZD in the
+   job's own coordinate system (the stored original coordinates — no
+   re-projection, so no precision is lost), or a plain lat/lon list.
+   Four decimals in feet or metres keeps the round trip well under a
+   millimetre. */
+function csvCell(v){
+  v=String(v==null?"":v);
+  return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+function downloadTextFile(name, text){
+  var blob=new Blob([text],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+function pointsPNEZDText(){
+  var lines=["Point,Northing,Easting,Elevation,Description"];
+  S.points.forEach(function(p){
+    var e, n;
+    if(S.coordMode==="local"){ e=p.ox; n=p.oy; }
+    else { e=(p.e!=null?p.e:p.ox); n=(p.n!=null?p.n:p.oy); }
+    lines.push([csvCell(p.id), fmt(n,4), fmt(e,4), fmt(p.z,4), csvCell(p.desc||"")].join(","));
+  });
+  return lines.join("\n")+"\n";
+}
+function pointsLatLonText(){
+  var lines=["Point,Latitude,Longitude,Elevation,Description"], used=0;
+  S.points.forEach(function(p){
+    if(p.lat==null || p.lon==null) return;
+    used++;
+    lines.push([csvCell(p.id), fmt(p.lat,8), fmt(p.lon,8), fmt(p.z,4), csvCell(p.desc||"")].join(","));
+  });
+  return used ? lines.join("\n")+"\n" : "";
+}
+function exportPoints(kind){
+  if(!S.points.length){ toast("No points to export yet."); return; }
+  var base=(val("jobName").trim().replace(/[^\w\- ]+/g,"")||"sitesheet").replace(/\s+/g,"_");
+  if(kind==="latlon"){
+    var t=pointsLatLonText();
+    if(!t){ toast("These points have no latitude/longitude — a local-grid job can't be exported as lat/lon. The PNEZD export carries the local X/Y instead."); return; }
+    downloadTextFile(base+"_points_latlon.csv", t);
+    toast("Lat/lon list downloaded — "+(t.split("\n").length-2)+" points.");
+    return;
+  }
+  downloadTextFile(base+"_points_PNEZD.csv", pointsPNEZDText());
+  toast("PNEZD downloaded — "+S.points.length+" points in "+(S.coordMode==="local" ? "the job's local X/Y" : S.crs.name+" (EPSG:"+crsEpsg()+")")+".");
+}
+
+function renderPropPanel(){
+  var info=$("propInfo"), res=$("qtyResults");
+  if(info){
+    info.textContent = S.propPoints.length
+      ? S.propPoints.length+" proposed points loaded — they share the job's coordinate system and origin with the existing shots."
+      : "No proposed points yet — import a design CSV and the earthwork quantities can be computed against the existing shots.";
+  }
+  if(res){
+    if(S.quantities){
+      res.innerHTML=qtySummaryLines().map(function(l){ return "<div>"+esc(l)+"</div>"; }).join("");
+    } else if(QTY_MSG){
+      res.innerHTML='<span class="hint warn">'+esc(QTY_MSG)+"</span>";
+    } else {
+      res.innerHTML='<span class="hint">Quantities clear whenever the points change — press “Compute earthwork quantities” for a fresh number.</span>';
+    }
+  }
 }
 
 /* ============================== satellite ============================== */
@@ -1946,6 +2355,25 @@ function contourOptions(){
     minL: val("contourMin")!=="" ? parseFloat(val("contourMin")) : null,
     maxL: val("contourMax")!=="" ? parseFloat(val("contourMax")) : null
   };
+}
+/* IDW surface grid over the shot bounds — same weighting as the
+   contour builder, shared by the drainage arrows */
+function surfaceGridZ(nx, ny){
+  if(!S.bounds || S.points.length<3) return null;
+  var b=S.bounds, xs=[], ys=[], G=[], i, j, k;
+  for(i=0;i<nx;i++) xs.push(b.minx+(b.maxx-b.minx)*i/(nx-1));
+  for(j=0;j<ny;j++) ys.push(b.miny+(b.maxy-b.miny)*j/(ny-1));
+  for(j=0;j<ny;j++){ G.push([]); for(i=0;i<nx;i++){
+    var num=0, den=0;
+    for(k=0;k<S.points.length;k++){
+      var dx=S.points[k].fx-xs[i], dy=S.points[k].fy-ys[j];
+      var d2=dx*dx+dy*dy; if(d2<1) d2=1;
+      var w=1/Math.pow(d2,1.5); if(!isFinite(w)) w=1e9;
+      num+=w*S.points[k].z; den+=w;
+    }
+    G[j].push(num/den);
+  }}
+  return { xs:xs, ys:ys, G:G, nx:nx, ny:ny };
 }
 function buildContours(interval, opts){
   opts=opts||contourOptions();
@@ -2162,6 +2590,32 @@ function buildPlanSVG(){
       S.contourIntUsed=ci;
     }
 
+    /* drainage arrows — flow direction from the surface gradient */
+    if($("optDrainage").checked && S.points.length>=4){
+      var sg=surfaceGridZ(60,44);
+      if(sg){
+        var cellFx=(sg.xs[1]-sg.xs[0]), cellFy=(sg.ys[1]-sg.ys[0]);
+        var dOut=[];
+        for(var dj=5; dj<sg.ny-5; dj+=5){
+          for(var di=5; di<sg.nx-5; di+=5){
+            var gx=(sg.G[dj][di+1]-sg.G[dj][di-1])/(2*cellFx);
+            var gy=(sg.G[dj+1][di]-sg.G[dj-1][di])/(2*cellFy);
+            var mag=Math.sqrt(gx*gx+gy*gy);
+            if(!(mag>0.002)) continue;   /* under ~0.2% grade — no honest direction */
+            var ux=-gx/mag, uy=-gy/mag;  /* downhill */
+            var cFx=sg.xs[di], cFy=sg.ys[dj];
+            var lenFt=Math.min(26, Math.max(9, mag*260));
+            var ax1=SX(cFx-ux*lenFt/2), ay1=SY(cFy-uy*lenFt/2);
+            var ax2=SX(cFx+ux*lenFt/2), ay2=SY(cFy+uy*lenFt/2);
+            if(ax2<dx0||ax2>dx1||ay2<dy0||ay2>dy1) continue;
+            var ang=Math.atan2(ay2-ay1, ax2-ax1), hl=0.055;
+            dOut.push('<path d="M'+ax1.toFixed(2)+' '+ay1.toFixed(2)+'L'+ax2.toFixed(2)+' '+ay2.toFixed(2)+'M'+ax2.toFixed(2)+' '+ay2.toFixed(2)+'L'+(ax2-hl*Math.cos(ang-0.42)).toFixed(2)+' '+(ay2-hl*Math.sin(ang-0.42)).toFixed(2)+'M'+ax2.toFixed(2)+' '+ay2.toFixed(2)+'L'+(ax2-hl*Math.cos(ang+0.42)).toFixed(2)+' '+(ay2-hl*Math.sin(ang+0.42)).toFixed(2)+'" stroke="'+(blueprint?"#9be3ff":"#0e7c86")+'" stroke-width="0.014" fill="none" opacity="0.8"/>');
+          }
+        }
+        out.push(dOut.join(""));
+      }
+    }
+
     /* converted CAD / GIS geometry — under the shots, over the imagery */
     if(S.imported.length){
       var impOut=[], impText=[];
@@ -2201,6 +2655,64 @@ function buildPlanSVG(){
       });
       out.push(impOut.join(""));
       out.push(impText.join(""));
+    }
+
+    /* profile alignment — drawn only when the job has one */
+    var _al=alignFeet();
+    if(_al){
+      var alCol = blueprint ? "#ffd166" : "#0b5fa5";
+      var ad="";
+      _al.pts.forEach(function(fp,fi){ ad+=(fi?"L":"M")+SX(fp[0]).toFixed(2)+" "+SY(fp[1]).toFixed(2); });
+      out.push('<path d="'+ad+'" fill="none" stroke="'+alCol+'" stroke-width="0.02" stroke-dasharray="0.12 0.06" opacity="0.85"/>');
+      _al.pts.forEach(function(fp,fi){
+        var AX=SX(fp[0]), AY=SY(fp[1]);
+        out.push('<circle cx="'+AX.toFixed(2)+'" cy="'+AY.toFixed(2)+'" r="0.045" fill="'+alCol+'" stroke="#fff" stroke-width="0.012"/>');
+        out.push('<text x="'+(AX+0.07).toFixed(2)+'" y="'+(AY-0.06).toFixed(2)+'" font-size="0.095" font-weight="700" fill="'+alCol+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.03">STA '+fmtStation(_al.cum[fi])+'</text>');
+      });
+    }
+
+    /* slope tool picks — drawn only when picks exist */
+    if(S.slopePick && S.slopePick.length){
+      var spk=slopePicksFeet(), sOut=[];
+      spk.forEach(function(p2){
+        sOut.push('<circle cx="'+SX(p2.fx).toFixed(2)+'" cy="'+SY(p2.fy).toFixed(2)+'" r="0.05" fill="none" stroke="#b3541e" stroke-width="0.02"/>');
+      });
+      if(spk.length===2){
+        var sr2=slopeResult();
+        sOut.push('<line x1="'+SX(spk[0].fx).toFixed(2)+'" y1="'+SY(spk[0].fy).toFixed(2)+'" x2="'+SX(spk[1].fx).toFixed(2)+'" y2="'+SY(spk[1].fy).toFixed(2)+'" stroke="#b3541e" stroke-width="0.016" stroke-dasharray="0.07 0.04"/>');
+        if(sr2) sOut.push('<text x="'+((SX(spk[0].fx)+SX(spk[1].fx))/2).toFixed(2)+'" y="'+((SY(spk[0].fy)+SY(spk[1].fy))/2-0.07).toFixed(2)+'" text-anchor="middle" font-size="0.1" font-weight="700" fill="#b3541e" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="rgba(255,255,255,.92)" stroke-width="0.03">'+fmt(Math.abs(sr2.pct),2)+'% · '+fmt(sr2.distFt,1)+' FT</text>');
+      }
+      out.push(sOut.join(""));
+    }
+
+    /* photo point markers — only when the sheet option is on */
+    if($("optPhotos").checked && S.photos && S.photos.length){
+      var phOut=[];
+      S.photos.forEach(function(ph){
+        if(ph.ox==null) return;
+        var pf=origToFeet(ph.ox, ph.oy), X=SX(pf.fx), Y=SY(pf.fy);
+        if(X<dx0||X>dx1||Y<dy0||Y>dy1) return;
+        phOut.push('<circle cx="'+X.toFixed(2)+'" cy="'+Y.toFixed(2)+'" r="0.085" fill="#7c3aed" stroke="#fff" stroke-width="0.018"/><text x="'+X.toFixed(2)+'" y="'+(Y+0.032).toFixed(2)+'" text-anchor="middle" font-size="0.085" font-weight="700" fill="#fff" font-family="IBM Plex Mono, monospace">'+ph.num+'</text>');
+      });
+      out.push(phOut.join(""));
+    }
+
+    /* revision clouds */
+    if(S.revClouds && S.revClouds.length){
+      S.revClouds.forEach(function(cl){
+        var pin=cl.pts.map(function(fp){ return [SX(fp[0]), SY(fp[1])]; });
+        out.push('<path d="'+revCloudPath(pin)+'" fill="none" stroke="#c22f2f" stroke-width="0.02"/>');
+        var tx=pin[0][0], ty=pin[0][1];
+        out.push('<path d="M'+tx.toFixed(2)+' '+(ty-0.17).toFixed(2)+' L'+(tx+0.1).toFixed(2)+' '+ty.toFixed(2)+' L'+(tx-0.1).toFixed(2)+' '+ty.toFixed(2)+' Z" fill="#c22f2f"/>');
+        out.push('<text x="'+(tx+0.15).toFixed(2)+'" y="'+(ty-0.03).toFixed(2)+'" font-size="0.11" font-weight="700" fill="#c22f2f" font-family="IBM Plex Mono, monospace">REV '+cl.revNo+'</text>');
+      });
+    }
+    if(S.cloudMode && S.cloudPts && S.cloudPts.length){
+      var cp=S.cloudPts.map(function(fp){ return [SX(fp[0]), SY(fp[1])]; });
+      var cd="";
+      cp.forEach(function(p, i){ cd+=(i?"L":"M")+p[0].toFixed(2)+" "+p[1].toFixed(2); });
+      out.push('<path d="'+cd+'" fill="none" stroke="#c22f2f" stroke-width="0.016" stroke-dasharray="0.06 0.04"/>');
+      cp.forEach(function(p){ out.push('<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="0.03" fill="#c22f2f"/>'); });
     }
 
     /* points */
@@ -2426,6 +2938,10 @@ function buildPlanSVG(){
       lg.push('<line x1="'+(nx+0.06)+'" y1="'+yy+'" x2="'+(nx+0.28)+'" y2="'+yy+'" stroke="'+(blueprint?"rgba(255,255,255,.7)":"#c08b5a")+'" stroke-width="0.01"/>');
       lg.push('<text x="'+(nx+0.34)+'" y="'+(yy+0.03)+'" font-size="0.09" fill="'+ink+'">Intermediate contour</text>'); yy+=0.2;
     }
+    if(hasPts && $("optDrainage").checked){
+      lg.push('<path d="M'+(nx+0.06)+' '+yy+'L'+(nx+0.26)+' '+yy+'M'+(nx+0.26)+' '+yy+'L'+(nx+0.205)+' '+(yy-0.032)+'M'+(nx+0.26)+' '+yy+'L'+(nx+0.205)+' '+(yy+0.032)+'" stroke="'+(blueprint?"#9be3ff":"#0e7c86")+'" stroke-width="0.016" fill="none"/>');
+      lg.push('<text x="'+(nx+0.34)+'" y="'+(yy+0.03)+'" font-size="0.09" fill="'+ink+'">Drainage arrow — surface flow direction</text>'); yy+=0.2;
+    }
     structTypesUsed.forEach(function(tp){
       var meta=STRUCT_TYPES[tp]||STRUCT_TYPES.generic;
       lg.push('<g transform="translate('+(nx+0.17)+','+(yy-0.03)+') scale(0.55)">'+structSymbolSVG(tp,0,0,0.16, blueprint?"#ffe08a":"#0b5fa5", blueprint?"#17457c":"#ffffff")+'</g>');
@@ -2479,7 +2995,7 @@ function buildPlanSVG(){
   var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "";
   var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr||"—"],
              ["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],
-             ["SCALE", hasPts? '1" = '+S.scale+"'" : "—"],["SHEET", val("sheetNo").trim()||"T-1"]];
+             ["SCALE", hasPts? '1" = '+S.scale+"'" : "—"],["SHEET", (val("sheetNo").trim()||"T-1")+revSuffix()]];
   cells.forEach(function(c,idx){
     var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
     out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+labFs*0.88+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
@@ -2522,7 +3038,7 @@ function titleBlockSVG(sh, W, H, m, tbH, scaleText){
   for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
   out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
   var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "—";
-  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr],["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],["SCALE", scaleText||"—"],["SHEET", sh.no||"—"]];
+  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr],["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],["SCALE", scaleText||"—"],["SHEET", (sh.no||"—")+revSuffix()]];
   cells.forEach(function(c,idx){
     var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
     out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+(labFs*0.88)+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
@@ -2583,6 +3099,20 @@ function buildCoverSVG(sh){
       o.push('<text x="'+ix1+'" y="'+iy+'" text-anchor="end" font-size="0.16" fill="'+faint+'">'+esc(sheetTypeMeta(s2.type).name)+'</text>');
       iy+=0.31;
     });
+    if(S.revisions && S.revisions.length){
+      iy+=0.4;
+      if(iy < H-m-tbH-1.05){
+        o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.3" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.08">REVISIONS</text>'); iy+=0.2;
+        o.push('<line x1="'+ix0+'" y1="'+iy+'" x2="'+ix1+'" y2="'+iy+'" stroke="'+ink+'" stroke-width="0.02"/>'); iy+=0.34;
+        S.revisions.slice().sort(function(a,b){ return a.no-b.no; }).forEach(function(r){
+          if(iy > H-m-tbH-0.35) return;
+          o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.19" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">REV '+r.no+'</text>');
+          o.push('<text x="'+(ix0+1.0)+'" y="'+iy+'" font-size="0.19" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(r.date||"")+'</text>');
+          o.push('<text x="'+(ix0+2.3)+'" y="'+iy+'" font-size="0.19" fill="'+ink+'">'+esc(r.desc)+'</text>');
+          iy+=0.3;
+        });
+      }
+    }
     return o.join("");
   });
 }
@@ -2602,13 +3132,19 @@ function buildNotesSVG(sh){
     var dx0=m+0.35, dy0=m+0.35, dx1=W-m-0.35, dy1=H-m-tbH-0.3;
     var o=['<text x="'+dx0+'" y="'+(dy0+0.34)+'" font-size="0.34" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+'</text>'];
     var abText=isAsBuilt() ? val("asBuiltNotes").trim() : "";
-    if(!abText && !(sh.notes||"").trim()){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
+    if(!abText && !(sh.notes||"").trim() && !(S.qtyPrint && S.quantities)){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
     var fs=0.155, lh=0.27, colW=(dx1-dx0-0.55)/2;
     var maxCh=Math.max(20, Math.floor(colW/(fs*0.52)));
     var lines=[];
     if(abText){
       lines.push({t:"AS-BUILT NOTES — CHANGES FROM THE PLANS", head:true});
       wrapText(abText, maxCh).forEach(function(l){ lines.push({t:l}); });
+      lines.push({t:""});
+    }
+    if(S.qtyPrint && S.quantities){
+      lines.push({t:"EARTHWORK QUANTITIES — EXISTING vs PROPOSED", head:true});
+      qtySummaryLines().forEach(function(l){ wrapText(l, maxCh).forEach(function(w){ lines.push({t:w}); }); });
+      lines.push({t:"Volumes are computed from the two shot surfaces — verify against the design model before bidding."});
       lines.push({t:""});
     }
     if((sh.notes||"").trim()) wrapText(sh.notes, maxCh).forEach(function(l){ lines.push({t:l}); });
@@ -2622,6 +3158,34 @@ function buildNotesSVG(sh){
     });
     return o.join("");
   });
+}
+function pipeRunsSVG(x0, y0, tw, ink, faint, blue){
+  var runs=pipeRuns();
+  if(!runs.length) return "";
+  var o=[];
+  var minTxt=(S.pipeMinSlope!=null && S.pipeMinSlope>0) ? " · JOB MINIMUM "+fmt(S.pipeMinSlope,2)+"%" : "";
+  o.push('<text x="'+x0+'" y="'+(y0+0.05)+'" font-size="0.17" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">PIPE RUNS — LENGTHS FROM STRUCTURE COORDINATES · SLOPES FROM INVERTS'+minTxt+'</text>');
+  var cols=[0.15,0.15,0.19,0.24,0.27], xs=[x0];
+  cols.forEach(function(f){ xs.push(xs[xs.length-1]+f*tw); });
+  var y=y0+0.22, hh=0.24, rh=0.19;
+  o.push('<rect x="'+x0+'" y="'+y+'" width="'+tw+'" height="'+hh+'" fill="'+(blue?"rgba(255,255,255,.14)":"#e8edf2")+'"/>');
+  ["FROM","TO","LENGTH (FT)","SLOPE","FLAG"].forEach(function(hd,ci){ o.push('<text x="'+(xs[ci]+0.07)+'" y="'+(y+0.16)+'" font-size="0.105" font-weight="700" fill="'+ink+'" letter-spacing="0.04">'+hd+'</text>'); });
+  y+=hh;
+  runs.forEach(function(r,ri){
+    if(ri%2) o.push('<rect x="'+x0+'" y="'+y+'" width="'+tw+'" height="'+rh+'" fill="'+(blue?"rgba(255,255,255,.07)":"#f4f6f8")+'"/>');
+    var cells=[ r.from, r.to,
+      r.lenFt!=null ? fmt(r.lenFt,1) : "— NO COORDS",
+      r.slopePct!=null ? fmt(r.slopePct,2)+"%" : (r.lenFt!=null ? "— NO INVERTS" : "—"),
+      r.flag ? "⚠ BELOW JOB MINIMUM" : "" ];
+    cells.forEach(function(cell,ci){
+      o.push('<text x="'+(xs[ci]+0.07)+'" y="'+(y+0.13)+'" font-size="0.105" fill="'+(ci===4&&r.flag?(blue?"#ff9d94":"#b3261e"):ink)+'" font-family="IBM Plex Mono, monospace">'+esc(cell)+'</text>');
+    });
+    y+=rh;
+  });
+  var yT=y0+0.22;
+  xs.forEach(function(x){ o.push('<line x1="'+x+'" y1="'+yT+'" x2="'+x+'" y2="'+y+'" stroke="'+(blue?"rgba(255,255,255,.35)":"#a9b5c1")+'" stroke-width="0.008"/>'); });
+  o.push('<rect x="'+x0+'" y="'+yT+'" width="'+tw+'" height="'+(y-yT)+'" fill="none" stroke="'+ink+'" stroke-width="0.012"/>');
+  return o.join("");
 }
 function buildTableSVGs(sh, kind){
   var isPts = kind==="points", rows=[];
@@ -2673,13 +3237,430 @@ function buildTableSVGs(sh, kind){
         var foot=rows.length+(isPts?" points":" structures")+" total";
         if(sh.notes) foot+=" · "+sh.notes.split("\n")[0];
         o.push('<text x="'+dx0+'" y="'+(yEnd+0.32)+'" font-size="0.125" fill="'+faint+'">'+esc(foot)+'</text>');
+        if(!isPts && pg===pages-1){
+          var runsHere=pipeRuns();
+          var needH=0.22+0.24+runsHere.length*0.19+0.15;
+          if(runsHere.some(function(r){ return r.slopePct!=null; }) && (yEnd+0.55+needH)<=(H2-mm-tbH2-0.1))
+            o.push(pipeRunsSVG(dx0, yEnd+0.55, tw, ink, faint, sh.bgType==="blue"));
+        }
+        return o.join("");
+      }));
+    })(pg);
+  }
+  if(!isPts){
+    /* runs that did not fit under the last schedule page get their own */
+    var runsAll=pipeRuns();
+    if(runsAll.some(function(r){ return r.slopePct!=null; })){
+      var lastChunk=rows.length ? (rows.length%per || per) : 0;
+      var lastYEnd=m+0.3+0.75+0.3+lastChunk*0.21;
+      var needH2=0.22+0.24+runsAll.length*0.19+0.15;
+      var fits=rows.length>0 && ((H-m-tbH-0.25)-(lastYEnd+0.55))>=needH2;
+      if(!fits){
+        svgs.push(sheetFrame(sh, "—", function(W2,H2,mm,tbH2,ink){
+          var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+          var o=['<text x="'+(mm+0.3)+'" y="'+(mm+0.64)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+'</text>'];
+          o.push(pipeRunsSVG(mm+0.3, mm+1.0, W2-2*mm-0.6, ink, faint, sh.bgType==="blue"));
+          return o.join("");
+        }));
+      }
+    }
+  }
+  return svgs;
+}
+/* ================= profiles & cross sections =================
+   A job can carry one alignment (picked on the sheet, or taken from a
+   converted CAD polyline). The Profile sheet then profiles the shot
+   surface along it — existing ground, plus the proposed surface when
+   design points are loaded — and Cross Sections sheets cut the same
+   surfaces across it. Stations are in the job's horizontal unit;
+   elevations stay in feet, the app's vertical convention. */
+function jobUnitFt(){ return S.coordMode==="stateplane" ? crsUnitFt() : 1; }  /* plot feet per job horizontal unit */
+function jobUnitSuffix(){ return S.coordMode==="stateplane" ? (S.crs.unitM===1 ? "M" : (S.crs.unit==="US survey foot" ? "US FT" : "FT")) : "FT"; }
+function fmtStation(sFt){
+  var u=sFt/jobUnitFt();
+  if(jobUnitSuffix()==="M") return fmt(u,0);
+  var whole=Math.floor(u/100), rem=u-whole*100;
+  return whole+"+"+(rem<9.5?"0":"")+fmt(rem,0);
+}
+function alignFeet(){
+  var pa=S.profileAlign;
+  if(!pa || !pa.verts || pa.verts.length<2 || !S.origin) return null;
+  var pts=pa.verts.map(function(v){ var f=origToFeet(v[0], v[1]); return [f.fx, f.fy]; });
+  var cum=[0];
+  for(var i=1;i<pts.length;i++){
+    var dx=pts[i][0]-pts[i-1][0], dy=pts[i][1]-pts[i-1][1];
+    cum.push(cum[i-1]+Math.sqrt(dx*dx+dy*dy));
+  }
+  if(!(cum[cum.length-1]>0)) return null;
+  return { pts:pts, cum:cum, length:cum[cum.length-1] };
+}
+function stationPoint(al, sFt){
+  var pts=al.pts, cum=al.cum;
+  sFt=Math.max(0, Math.min(al.length, sFt));
+  var i=1;
+  while(i<cum.length-1 && cum[i]<sFt) i++;
+  var segLen=(cum[i]-cum[i-1])||1, t=(sFt-cum[i-1])/segLen;
+  var fx=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t;
+  var fy=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t;
+  var dx=(pts[i][0]-pts[i-1][0])/segLen, dy=(pts[i][1]-pts[i-1][1])/segLen;
+  return { fx:fx, fy:fy, dx:dx, dy:dy };
+}
+function profileSamples(){
+  var al=alignFeet();
+  if(!al || S.points.length<3) return null;
+  var sup=supportRadius(S.points, 10);
+  var supPr=S.propPoints.length>=3 ? supportRadius(S.propPoints, 10) : 0;
+  var n=Math.max(24, Math.min(400, Math.round(al.length/2)));
+  var sta=[], ex=[], de=[];
+  for(var i=0;i<=n;i++){
+    var s=al.length*i/n, sp=stationPoint(al, s);
+    sta.push(s);
+    ex.push(surfaceZAt(S.points, sp.fx, sp.fy, sup));
+    de.push(S.propPoints.length>=3 ? surfaceZAt(S.propPoints, sp.fx, sp.fy, supPr) : null);
+  }
+  return { al:al, sta:sta, exist:ex, design:de };
+}
+function sectionStations(){
+  var al=alignFeet(); if(!al) return null;
+  var iv=(S.profileAlign && S.profileAlign.intervalFt>0) ? S.profileAlign.intervalFt : 100;
+  var out=[];
+  for(var s=0; s<al.length-1e-9; s+=iv) out.push(s);
+  if(!out.length || Math.abs(out[out.length-1]-al.length)>1e-6) out.push(al.length);
+  return { al:al, stations:out };
+}
+function sectionSamples(){
+  var ss=sectionStations(); if(!ss || S.points.length<3) return null;
+  var w=(S.profileAlign && S.profileAlign.widthFt>0) ? S.profileAlign.widthFt : 50;
+  var sup=supportRadius(S.points, 10);
+  var supPr=S.propPoints.length>=3 ? supportRadius(S.propPoints, 10) : 0;
+  var nOff=20;
+  return ss.stations.map(function(s){
+    var sp=stationPoint(ss.al, s);
+    var offs=[], ex=[], de=[];
+    for(var i=0;i<=nOff;i++){
+      var o=-w + 2*w*i/nOff;
+      var fx=sp.fx + (-sp.dy)*o, fy=sp.fy + (sp.dx)*o;   /* perpendicular */
+      offs.push(o);
+      ex.push(surfaceZAt(S.points, fx, fy, sup));
+      de.push(S.propPoints.length>=3 ? surfaceZAt(S.propPoints, fx, fy, supPr) : null);
+    }
+    return { sta:s, offs:offs, exist:ex, design:de };
+  });
+}
+function buildProfileSVG(sh){
+  var al=alignFeet();
+  if(!al) return buildProfileLegacySVG(sh);
+  return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
+    var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+    var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+' — PROFILE ALONG ALIGNMENT</text>'];
+    var smp=profileSamples();
+    if(!smp){ o.push('<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">The alignment is set, but the profile needs at least three topo shots near it.</text>'); return o.join(""); }
+    var minZ=Infinity, maxZ=-Infinity;
+    smp.exist.concat(smp.design).forEach(function(z){ if(z!=null){ if(z<minZ)minZ=z; if(z>maxZ)maxZ=z; } });
+    if(!isFinite(minZ)){ o.push('<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No shots fall near this alignment — move it over the shots or widen the survey.</text>'); return o.join(""); }
+    var pad=Math.max(0.5,(maxZ-minZ)*0.18); minZ-=pad; maxZ+=pad; if(maxZ-minZ<1) maxZ=minZ+1;
+    var L=al.length;
+    var dx0=m+0.95, dx1=W-m-0.45, dy0=m+1.0, dy1=H-m-tbH-0.85;
+    var PX=function(s){ return dx0+(s/L)*(dx1-dx0); };
+    var PY=function(z){ return dy1-(z-minZ)/(maxZ-minZ)*(dy1-dy0); };
+    var vSteps=[0.25,0.5,1,2,5,10], vStep=vSteps[vSteps.length-1], vi;
+    for(vi=0;vi<vSteps.length;vi++){ if((maxZ-minZ)/vSteps[vi]<=8){ vStep=vSteps[vi]; break; } }
+    for(var z=Math.ceil(minZ/vStep)*vStep; z<=maxZ+1e-9; z+=vStep){
+      var Y=PY(z);
+      o.push('<line x1="'+dx0+'" y1="'+Y.toFixed(2)+'" x2="'+dx1+'" y2="'+Y.toFixed(2)+'" stroke="rgba(127,127,127,.25)" stroke-width="0.008"/><text x="'+(dx0-0.08)+'" y="'+(Y+0.04).toFixed(2)+'" text-anchor="end" font-size="0.11" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(z, vStep<1?2:1)+'</text>');
+    }
+    var stepOpts=[10,25,50,100,200,500,1000], hStep=stepOpts[stepOpts.length-1], hi2;
+    var stepFtOpts=stepOpts.map(function(v){ return v*jobUnitFt(); });
+    for(hi2=0;hi2<stepFtOpts.length;hi2++){ if(L/stepFtOpts[hi2]<=14){ hStep=stepFtOpts[hi2]; break; } }
+    for(var s2=0; s2<=L+1e-9; s2+=hStep){
+      var X=PX(s2);
+      o.push('<line x1="'+X.toFixed(2)+'" y1="'+dy0+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="rgba(127,127,127,.25)" stroke-width="0.008"/><text x="'+X.toFixed(2)+'" y="'+(dy1+0.22)+'" text-anchor="middle" font-size="0.11" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmtStation(s2)+'</text>');
+    }
+    o.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+(dx1-dx0)+'" height="'+(dy1-dy0)+'" fill="none" stroke="'+ink+'" stroke-width="0.014"/>');
+    function lineFor(vals, color, width, dash){
+      var d="", pen=false;
+      vals.forEach(function(zv, i){
+        if(zv==null){ pen=false; return; }
+        d+=(pen?"L":"M")+PX(smp.sta[i]).toFixed(2)+" "+PY(zv).toFixed(2); pen=true;
+      });
+      return d ? '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="0.09 0.05"':'')+'/>' : "";
+    }
+    o.push(lineFor(smp.exist, "#a05a2c", 0.022, false));
+    if(smp.design.some(function(z){ return z!=null; })) o.push(lineFor(smp.design, "#0b5fa5", 0.018, true));
+    al.cum.forEach(function(cs, i){
+      if(i===0 || i===al.cum.length-1) return;
+      var X=PX(cs);
+      o.push('<line x1="'+X.toFixed(2)+'" y1="'+(dy1-0.16)+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="'+ink+'" stroke-width="0.014"/><text x="'+X.toFixed(2)+'" y="'+(dy1-0.22)+'" text-anchor="middle" font-size="0.1" fill="'+ink+'" font-family="IBM Plex Mono, monospace">PI '+fmtStation(cs)+'</text>');
+    });
+    var ex2=(L/(dx1-dx0))/((maxZ-minZ)/(dy1-dy0));
+    o.push('<text x="'+((dx0+dx1)/2)+'" y="'+(dy1+0.52)+'" text-anchor="middle" font-size="0.12" fill="'+ink+'" letter-spacing="0.05">STATION ('+jobUnitSuffix()+') · ELEVATION (FT) · VERTICAL EXAGGERATION ≈ '+Math.max(1,Math.round(ex2))+'× · EXISTING GROUND SOLID, PROPOSED DASHED</text>');
+    return o.join("");
+  });
+}
+function buildSectionSVGs(sh){
+  var secs=sectionSamples();
+  if(!secs || !secs.length){
+    return [sheetFrame(sh, "SEE SECTIONS", function(W,H,m,tbH,ink){
+      var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+      return '<text x="'+(W/2)+'" y="'+(H/2-0.2)+'" text-anchor="middle" font-size="0.24" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">NO ALIGNMENT YET</text>'
+        +'<text x="'+(W/2)+'" y="'+(H/2+0.18)+'" text-anchor="middle" font-size="0.15" fill="'+faint+'">Cross sections are cut along the profile alignment — pick one on a plan sheet (or take a CAD polyline) in the Earthwork &amp; Site Tools panel, then this sheet fills itself.</text>';
+    })];
+  }
+  var w=(S.profileAlign && S.profileAlign.widthFt>0) ? S.profileAlign.widthFt : 50;
+  var minZ=Infinity, maxZ=-Infinity;
+  secs.forEach(function(sc){ sc.exist.concat(sc.design).forEach(function(z){ if(z!=null){ if(z<minZ)minZ=z; if(z>maxZ)maxZ=z; } }); });
+  if(!isFinite(minZ)) minZ=0, maxZ=1;
+  var padZ=Math.max(0.5,(maxZ-minZ)*0.12); minZ-=padZ; maxZ+=padZ; if(maxZ-minZ<2) maxZ=minZ+2;
+  var perPage=6, pages=Math.max(1, Math.ceil(secs.length/perPage)), svgs=[];
+  for(var pg=0; pg<pages; pg++){
+    (function(pg){
+      var chunk=secs.slice(pg*perPage, (pg+1)*perPage);
+      svgs.push(sheetFrame(sh, "SEE SECTIONS", function(W,H,m,tbH,ink){
+        var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+        var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+(pages>1?' <tspan font-size="0.19" fill="'+faint+'">PAGE '+(pg+1)+' OF '+pages+'</tspan>':'')+'</text>'];
+        var gx0=m+0.35, gy0=m+1.0, gx1=W-m-0.35, gy1=H-m-tbH-0.35;
+        var cols=2, rows=3, cw=(gx1-gx0)/cols, ch=(gy1-gy0)/rows;
+        chunk.forEach(function(sc, idx){
+          var cx0=gx0+(idx%cols)*cw, cy0=gy0+Math.floor(idx/cols)*ch;
+          var px0=cx0+0.55, px1=cx0+cw-0.25, py0=cy0+0.42, py1=cy0+ch-0.42;
+          var scFt=Math.min((px1-px0)/(2*w), (py1-py0)/(maxZ-minZ));   /* same scale both axes */
+          var midX=(px0+px1)/2, baseY=(py0+py1)/2;
+          var PX=function(off){ return midX+off*scFt; };
+          var PY=function(z){ return baseY-(z-(minZ+maxZ)/2)*scFt; };
+          o.push('<text x="'+cx0+'" y="'+(cy0+0.24)+'" font-size="0.17" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">STA '+fmtStation(sc.sta)+'</text>');
+          o.push('<text x="'+(cx0+cw-0.05)+'" y="'+(cy0+0.24)+'" text-anchor="end" font-size="0.1" fill="'+faint+'" font-family="IBM Plex Mono, monospace">1″ = '+fmt(1/scFt,0)+' FT · H = V</text>');
+          o.push('<line x1="'+PX(-w).toFixed(2)+'" y1="'+PY(minZ).toFixed(2)+'" x2="'+PX(w).toFixed(2)+'" y2="'+PY(minZ).toFixed(2)+'" stroke="rgba(127,127,127,.4)" stroke-width="0.008"/>');
+          o.push('<line x1="'+PX(0).toFixed(2)+'" y1="'+py0+'" x2="'+PX(0).toFixed(2)+'" y2="'+py1+'" stroke="rgba(127,127,127,.35)" stroke-width="0.008" stroke-dasharray="0.05 0.04"/>');
+          [-w, 0, w].forEach(function(off){
+            o.push('<text x="'+PX(off).toFixed(2)+'" y="'+(PY(minZ)+0.17)+'" text-anchor="middle" font-size="0.09" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(off/jobUnitFt(),0)+'</text>');
+          });
+          [minZ, (minZ+maxZ)/2, maxZ].forEach(function(z){
+            o.push('<text x="'+(px0-0.07)+'" y="'+(PY(z)+0.035).toFixed(2)+'" text-anchor="end" font-size="0.09" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(z,1)+'</text>');
+          });
+          function secLine(vals, color, width, dash){
+            var d="", pen=false;
+            vals.forEach(function(zv, i){
+              if(zv==null){ pen=false; return; }
+              d+=(pen?"L":"M")+PX(sc.offs[i]).toFixed(2)+" "+PY(zv).toFixed(2); pen=true;
+            });
+            return d ? '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="0.07 0.045"':'')+'/>' : "";
+          }
+          o.push(secLine(sc.exist, "#a05a2c", 0.018, false));
+          if(sc.design.some(function(z){ return z!=null; })) o.push(secLine(sc.design, "#0b5fa5", 0.015, true));
+          o.push('<rect x="'+cx0+'" y="'+cy0+'" width="'+cw+'" height="'+ch+'" fill="none" stroke="rgba(127,127,127,.3)" stroke-width="0.008"/>');
+        });
         return o.join("");
       }));
     })(pg);
   }
   return svgs;
 }
-function buildProfileSVG(sh){
+/* ================= photo points =================
+   Photos live inside the job (browser-local storage), so they are
+   downscaled on the way in: longest edge at most 1024 px, JPEG at
+   0.82 quality — roughly 150–350 KB each. Numbers are assigned once
+   and never reused, so a printed set and the plan markers always
+   agree even after a photo is deleted. */
+var PHOTO_MAX_EDGE=1024;
+function processPhotoFile(file, done){
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    var w=img.naturalWidth||1, h=img.naturalHeight||1;
+    var sc=Math.min(1, PHOTO_MAX_EDGE/Math.max(w,h));
+    var cw=Math.max(1,Math.round(w*sc)), ch=Math.max(1,Math.round(h*sc));
+    var cv=document.createElement("canvas"); cv.width=cw; cv.height=ch;
+    cv.getContext("2d").drawImage(img,0,0,cw,ch);
+    URL.revokeObjectURL(url);
+    done({ img: cv.toDataURL("image/jpeg",0.82), w:cw, h:ch });
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); done(null); };
+  img.src=url;
+}
+function photoLocText(ph){
+  if(ph.ptId) return "POINT "+ph.ptId;
+  if(ph.ox!=null) return fmt(ph.ox, S.coordMode==="latlon"?6:2)+", "+fmt(ph.oy, S.coordMode==="latlon"?6:2);
+  return "LOCATION NOT SET";
+}
+function renderPhotoList(){
+  var list=$("photoList"); if(!list) return;
+  if(!S.photos.length){ list.innerHTML='<p class="hint">No photos on this job yet.</p>'; return; }
+  var ptsOpts='<option value="">— attach to a topo point —</option>'+S.points.map(function(p){ return '<option value="'+esc(String(p.id))+'">Point '+esc(String(p.id))+'</option>'; }).join("");
+  list.innerHTML=S.photos.map(function(ph){
+    return '<div class="photorow">'
+      +(ph.img ? '<img src="'+ph.img+'" alt="Photo '+ph.num+'" />' : '<span class="noimg">NO IMAGE<br />STORED</span>')
+      +'<div class="pinfo"><strong>PHOTO '+ph.num+'</strong> · <span class="meta">'+esc(photoLocText(ph))+'</span><br />'
+      +'<input type="text" data-pnote="'+esc(ph.uid)+'" value="'+esc(ph.note||"")+'" placeholder="Note for this photo (prints on the photo sheet)" />'
+      +'<div class="prow"><select data-ppt="'+esc(ph.uid)+'">'+ptsOpts+'</select>'
+      +'<button class="btn small" type="button" data-pplace="'+esc(ph.uid)+'">'+(S.photoPlaceUid===ph.uid&&S.photoMode?"Click the sheet…":"Place on sheet")+'</button>'
+      +'<button class="btn small danger" type="button" data-pdel="'+esc(ph.uid)+'">Delete</button></div>'
+      +'</div></div>';
+  }).join("");
+  list.querySelectorAll("[data-ppt]").forEach(function(sel){
+    sel.value=(S.photos.filter(function(p){ return p.uid===sel.getAttribute("data-ppt"); })[0]||{}).ptId||"";
+    sel.addEventListener("change",function(){
+      var ph=null; S.photos.forEach(function(p){ if(p.uid===sel.getAttribute("data-ppt")) ph=p; });
+      if(!ph) return;
+      var pid=sel.value;
+      if(!pid){ ph.ptId=null; renderAll(); scheduleAutosave(); return; }
+      var pt=null; S.points.forEach(function(p){ if(String(p.id)===pid) pt=p; });
+      if(!pt){ toast("That point is no longer on the job."); return; }
+      ph.ox=pt.ox; ph.oy=pt.oy; ph.ptId=String(pt.id);
+      renderAll(); scheduleAutosave();
+      toast("Photo "+ph.num+" attached to point "+pid+".");
+    });
+  });
+  list.querySelectorAll("[data-pnote]").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var ph=null; S.photos.forEach(function(p){ if(p.uid===inp.getAttribute("data-pnote")) ph=p; });
+      if(ph){ ph.note=inp.value; renderSheet(); scheduleAutosave(); }
+    });
+  });
+  list.querySelectorAll("[data-pplace]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var uid=btn.getAttribute("data-pplace");
+      if(S.photoPlaceUid===uid && S.photoMode){ setClickMode(null); S.photoPlaceUid=null; }
+      else { setClickMode("photo"); S.photoPlaceUid=uid; toast("Click the plan sheet where photo "+((S.photos.filter(function(p){ return p.uid===uid; })[0]||{}).num||"")+" was taken."); }
+      renderPhotoList();
+    });
+  });
+  list.querySelectorAll("[data-pdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var uid=btn.getAttribute("data-pdel");
+      S.photos=S.photos.filter(function(p){ return p.uid!==uid; });
+      if(S.photoPlaceUid===uid){ S.photoPlaceUid=null; setClickMode(null); }
+      renderAll(); scheduleAutosave();
+    });
+  });
+}
+function photoClick(fx, fy){
+  var ph=null; S.photos.forEach(function(p){ if(p.uid===S.photoPlaceUid) ph=p; });
+  if(!ph){ setClickMode(null); return; }
+  var o=feetToOrig(fx, fy);
+  ph.ox=o.ox; ph.oy=o.oy; ph.ptId=null;
+  S.photoPlaceUid=null; setClickMode(null);
+  renderAll(); scheduleAutosave();
+  toast("Photo "+ph.num+" placed.");
+}
+function buildPhotoSVGs(sh){
+  var photos=(S.photos||[]).slice().sort(function(a,b){ return a.num-b.num; });
+  if(!photos.length){
+    return [sheetFrame(sh, "SEE PHOTOS", function(W,H,m,tbH,ink){
+      var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+      return '<text x="'+(W/2)+'" y="'+(H/2-0.2)+'" text-anchor="middle" font-size="0.24" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">NO PHOTOS YET</text>'
+        +'<text x="'+(W/2)+'" y="'+(H/2+0.18)+'" text-anchor="middle" font-size="0.15" fill="'+faint+'">Add photos in the Photo Points panel and they print here, numbered to match the markers on the plan sheets.</text>';
+    })];
+  }
+  var perPage=4, pages=Math.ceil(photos.length/perPage), svgs=[];
+  for(var pg=0; pg<pages; pg++){
+    (function(pg){
+      var chunk=photos.slice(pg*perPage,(pg+1)*perPage);
+      svgs.push(sheetFrame(sh, "SEE PHOTOS", function(W,H,m,tbH,ink){
+        var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+        var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+(pages>1?' <tspan font-size="0.19" fill="'+faint+'">PAGE '+(pg+1)+' OF '+pages+'</tspan>':'')+'</text>'];
+        var gx0=m+0.35, gy0=m+1.0, gx1=W-m-0.35, gy1=H-m-tbH-0.35;
+        var cw=(gx1-gx0-0.3)/2, ch=(gy1-gy0-0.3)/2;
+        chunk.forEach(function(ph, idx){
+          var cx=gx0+(idx%2)*(cw+0.3), cy=gy0+Math.floor(idx/2)*(ch+0.3);
+          var ih=ch-0.62;
+          o.push('<rect x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+ch+'" fill="none" stroke="rgba(127,127,127,.4)" stroke-width="0.01"/>');
+          if(ph.img){
+            o.push('<image href="'+ph.img+'" x="'+(cx+0.06)+'" y="'+(cy+0.06)+'" width="'+(cw-0.12)+'" height="'+(ih-0.06)+'" preserveAspectRatio="xMidYMid meet"/>');
+          } else {
+            o.push('<text x="'+(cx+cw/2)+'" y="'+(cy+ih/2)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">IMAGE NOT STORED IN THIS COPY — the saved job hit the browser storage limit.</text>');
+            o.push('<text x="'+(cx+cw/2)+'" y="'+(cy+ih/2+0.2)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Re-attach the photo to print it.</text>');
+          }
+          o.push('<text x="'+(cx+0.08)+'" y="'+(cy+ih+0.24)+'" font-size="0.15" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">PHOTO '+ph.num+' · '+esc(photoLocText(ph))+'</text>');
+          if(ph.note) o.push('<text x="'+(cx+0.08)+'" y="'+(cy+ih+0.46)+'" font-size="0.12" fill="'+ink+'">'+esc(ph.note.length>90?ph.note.slice(0,90)+"…":ph.note)+'</text>');
+        });
+        return o.join("");
+      }));
+    })(pg);
+  }
+  return svgs;
+}
+/* ================= revisions ================= */
+function currentRevNo(){
+  if(!S.revisions || !S.revisions.length) return null;
+  return Math.max.apply(null, S.revisions.map(function(r){ return r.no; }));
+}
+function revSuffix(){
+  var n=currentRevNo();
+  return n==null ? "" : " · REV "+n;
+}
+function revCloudPath(ptsIn){
+  /* scalloped closed outline through points given in sheet inches;
+     bumps always face away from the centroid, either winding works */
+  var cx=0, cy=0;
+  ptsIn.forEach(function(p){ cx+=p[0]; cy+=p[1]; });
+  cx/=ptsIn.length; cy/=ptsIn.length;
+  var d="";
+  for(var i=0;i<ptsIn.length;i++){
+    var A=ptsIn[i], B=ptsIn[(i+1)%ptsIn.length];
+    var dx=B[0]-A[0], dy=B[1]-A[1], len=Math.sqrt(dx*dx+dy*dy);
+    if(len<1e-6) continue;
+    var n=Math.max(1, Math.round(len/0.11));
+    for(var j=0;j<n;j++){
+      var t0=j/n, t1=(j+1)/n;
+      var x0=A[0]+dx*t0, y0=A[1]+dy*t0, x1=A[0]+dx*t1, y1=A[1]+dy*t1;
+      var mx=(x0+x1)/2, my=(y0+y1)/2;
+      var nx=-(y1-y0), ny=(x1-x0), nl=Math.sqrt(nx*nx+ny*ny)||1;
+      nx/=nl; ny/=nl;
+      if((mx-cx)*nx+(my-cy)*ny<0){ nx=-nx; ny=-ny; }
+      var bump=(len/n)*0.3;
+      d+=(i===0&&j===0?"M":"L")+x0.toFixed(2)+" "+y0.toFixed(2)+" Q"+(mx+nx*bump).toFixed(2)+" "+(my+ny*bump).toFixed(2)+" "+x1.toFixed(2)+" "+y1.toFixed(2);
+    }
+  }
+  return d+"Z";
+}
+function syncRevUI(){
+  var list=$("revList"); if(!list) return;
+  var rd=$("revDate");
+  if(rd && !rd.value){ var now=new Date(); rd.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"); }
+  var next=1; S.revisions.forEach(function(r){ if(r.no>=next) next=r.no+1; });
+  var nb=$("revNextNo"); if(nb) nb.textContent="REV "+next;
+  list.innerHTML = S.revisions.length ? S.revisions.slice().sort(function(a,b){ return a.no-b.no; }).map(function(r){
+    return '<div class="structrow" style="grid-template-columns:3.4rem 1fr 2rem"><span class="sym">R'+r.no+'</span><span><strong>REV '+r.no+'</strong> · '+esc(r.date||"")+'<br /><span class="meta">'+esc(r.desc)+'</span></span><button class="del" data-rdel="'+r.no+'" aria-label="Delete revision '+r.no+'">×</button></div>';
+  }).join("") : '<p class="hint">No revisions yet — the set is at its first issue.</p>';
+  list.querySelectorAll("[data-rdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var no=parseInt(btn.getAttribute("data-rdel"),10);
+      S.revisions=S.revisions.filter(function(r){ return r.no!==no; });
+      renderAll(); scheduleAutosave();
+    });
+  });
+  var cl=$("cloudList");
+  if(cl){
+    cl.innerHTML = S.revClouds.length ? S.revClouds.map(function(c, i){
+      return '<div class="structrow" style="grid-template-columns:3.4rem 1fr 2rem"><span class="sym">R'+c.revNo+'</span><span><strong>REV '+c.revNo+' cloud</strong><br /><span class="meta">'+c.pts.length+' points</span></span><button class="del" data-cdel="'+i+'" aria-label="Delete this revision cloud">×</button></div>';
+    }).join("") : "";
+    cl.querySelectorAll("[data-cdel]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        S.revClouds.splice(parseInt(btn.getAttribute("data-cdel"),10),1);
+        renderAll(); scheduleAutosave();
+      });
+    });
+  }
+  var bm=$("btnCloudMode");
+  if(bm){ bm.textContent="Draw revision cloud: "+(S.cloudMode?"ON":"OFF"); bm.classList.toggle("active",S.cloudMode); bm.setAttribute("aria-pressed", S.cloudMode?"true":"false"); }
+  var ch=$("cloudHint"); if(ch) ch.classList.toggle("on",S.cloudMode);
+}
+function cloudClick(fx, fy){
+  if(!S.cloudPts) S.cloudPts=[];
+  S.cloudPts.push([fx, fy]);
+  renderSheet();
+}
+function finishCloud(){
+  if(!S.cloudPts || S.cloudPts.length<3){ toast("A revision cloud needs at least three clicks — keep clicking, or cancel."); return; }
+  var revNo=currentRevNo();
+  if(revNo==null){ toast("Add the revision to the list first — the cloud is tagged with its number."); return; }
+  if(!S.revClouds) S.revClouds=[];
+  S.revClouds.push({ revNo:revNo, pts:S.cloudPts.slice() });
+  S.cloudPts=[]; setClickMode(null);
+  renderAll(); scheduleAutosave();
+  toast("Revision cloud added for REV "+revNo+".");
+}
+function buildProfileLegacySVG(sh){
   return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
     var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
     var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+' — SHOT ELEVATIONS ACROSS THE SITE</text>'];
@@ -2749,6 +3730,8 @@ function buildPagesForSheet(sh){
   if(sh.type==="pttable") return buildTableSVGs(sh,"points");
   if(sh.type==="structtable") return buildTableSVGs(sh,"structs");
   if(sh.type==="profile") return [buildProfileSVG(sh)];
+  if(sh.type==="section") return buildSectionSVGs(sh);
+  if(sh.type==="photos") return buildPhotoSVGs(sh);
   if(sh.type==="image") return [buildImageSVG(sh)];
   if(sh.type==="blank") return [buildBlankSVG(sh)];
   if(sh.type==="detail"){
@@ -2950,18 +3933,39 @@ function renderTable(){
   });
   renderStructList();
 }
+/* pipe runs: consecutive structures in schedule order. Length comes
+   from the structure coordinates, slope from the invert drop — nothing
+   is estimated, and a run missing data says so instead of guessing. */
+function pipeRuns(){
+  var runs=[];
+  for(var i=0;i<S.structures.length-1;i++){
+    var a=S.structures[i], b=S.structures[i+1];
+    var len=null, slope=null;
+    if(a.fx!=null && b.fx!=null){
+      var dx=b.fx-a.fx, dy=b.fy-a.fy;
+      len=Math.sqrt(dx*dx+dy*dy);
+      if(a.invert!=null && a.invert!=="" && b.invert!=null && b.invert!=="" && len>0)
+        slope=(parseFloat(a.invert)-parseFloat(b.invert))/len*100;
+    }
+    runs.push({ from:a.label, to:b.label, lenFt:len, slopePct:slope,
+      flag: slope!=null && S.pipeMinSlope!=null && S.pipeMinSlope>0 && slope<S.pipeMinSlope });
+  }
+  return runs;
+}
 function renderStructList(){
   var list=$("structList"); if(!list) return;
-  if(!S.structures.length){ list.style.display="none"; list.innerHTML=""; return; }
+  var info=$("pipeRunsInfo");
+  if(!S.structures.length){ list.style.display="none"; list.innerHTML=""; if(info) info.textContent=""; return; }
   list.style.display="block";
   var html="";
   S.structures.forEach(function(st){
     var meta=STRUCT_TYPES[st.type]||STRUCT_TYPES.generic;
     var detail=fmt(st.ox, S.coordMode==="latlon"?6:2)+", "+fmt(st.oy, S.coordMode==="latlon"?6:2)
-      + (st.rim!=null&&st.rim!=="" ? " · RIM "+fmt(st.rim,2) : "")
-      + (st.invert!=null&&st.invert!=="" ? " · INV "+fmt(st.invert,2) : "")
       + (st.size ? " · "+esc(st.size) : "");
-    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><strong>'+esc(st.label)+'</strong> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span></span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
+    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><strong>'+esc(st.label)+'</strong> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span><br />'
+      +'<label class="stInp">Rim <input type="number" step="any" data-srim="'+esc(st.uid)+'" value="'+(st.rim!=null&&st.rim!==""?fmt(st.rim,2):"")+'" placeholder="—" /></label>'
+      +'<label class="stInp">Invert <input type="number" step="any" data-sinv="'+esc(st.uid)+'" value="'+(st.invert!=null&&st.invert!==""?fmt(st.invert,2):"")+'" placeholder="—" /></label>'
+      +'</span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
   });
   list.innerHTML=html;
   list.querySelectorAll("[data-sdel]").forEach(function(btn){
@@ -2971,6 +3975,26 @@ function renderStructList(){
       renderAll(); toast("Structure removed.");
     });
   });
+  list.querySelectorAll("[data-srim],[data-sinv]").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var uid=inp.getAttribute("data-srim")||inp.getAttribute("data-sinv");
+      var st=null; S.structures.forEach(function(x){ if(x.uid===uid) st=x; });
+      if(!st) return;
+      var v=inp.value.trim()==="" ? null : parseFloat(inp.value);
+      if(inp.hasAttribute("data-srim")) st.rim=(v!=null&&isFinite(v))?v:null;
+      else st.invert=(v!=null&&isFinite(v))?v:null;
+      renderAll(); scheduleAutosave();
+    });
+  });
+  if(info){
+    var runs=pipeRuns();
+    info.innerHTML = runs.length ? runs.map(function(r){
+      return "<strong>"+esc(r.from)+" → "+esc(r.to)+"</strong>: "
+        +(r.lenFt!=null ? fmt(r.lenFt,1)+" ft" : "no coordinates")
+        +(r.slopePct!=null ? " · slope "+fmt(r.slopePct,2)+"%" : (r.lenFt!=null ? " · set both inverts for a slope" : ""))
+        +(r.flag ? ' · <span style="color:#b3261e;font-weight:700">below job minimum</span>' : "");
+    }).join("<br />") : "";
+  }
 }
 function updateContourInfo(){
   var el=$("contourInfo"); if(!el) return;
@@ -3006,6 +4030,7 @@ function setViewZoom(z){
 function renderAll(){
   var keep=captureScroll();
   ensureImportOrigin(); syncImported(); refreshBounds();
+  convertPropPoints(); renderPropPanel(); syncAlignUI(); syncSlopeUI(); renderPhotoList(); syncRevUI();
   updateSatellite();
   renderSheet();
   renderTable();
@@ -3052,6 +4077,27 @@ $("btnSample").addEventListener("click",function(){ makeSample(); toast("Sample 
 $("btnClearPts").addEventListener("click",function(){
   S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.sampleLoaded=false; $("mapWrap").style.display="none"; renderAll(); toast("Points cleared.");
 });
+/* proposed points + earthwork */
+$("propCsvFile").addEventListener("change",function(e){
+  var f=e.target.files[0]; e.target.value="";
+  if(f) readFileAsText(f,function(t){ loadPropCSVText(t, f.name); });
+});
+$("btnClearProp").addEventListener("click",function(){
+  if(!S.propPoints.length){ toast("No proposed points to clear."); return; }
+  S.propPoints=[]; S.quantities=null; QTY_MSG=""; renderAll(); toast("Proposed points cleared.");
+});
+$("btnComputeQty").addEventListener("click",function(){
+  var q=computeQuantities();
+  renderSheet();
+  if(q) toast("Quantities computed — cut "+fmt(q.cutFt3/27,1)+" CY, fill "+fmt(q.fillFt3/27,1)+" CY over "+fmt(q.areaFt2,0)+" ft².");
+});
+$("qtyPrint").addEventListener("change",function(){
+  S.qtyPrint=$("qtyPrint").checked;
+  renderSheet(); scheduleAutosave();
+});
+/* stakeout export */
+$("btnExpPnezd").addEventListener("click",function(){ exportPoints("pnezd"); });
+$("btnExpLatLon").addEventListener("click",function(){ exportPoints("latlon"); });
 /* multi-select delete */
 $("ptSelectAll").addEventListener("change",function(){
   var on=$("ptSelectAll").checked;
@@ -3115,16 +4161,111 @@ $("btnAddStructPt").addEventListener("click",function(){
   if(val("structRim")==="") $("structRim").value=fmt(p.z,2); /* the shot on a structure is usually its rim */
   addStructure(p.ox,p.oy,false,p.id);
 });
-$("btnPlaceMode").addEventListener("click",function(){
-  S.placeMode=!S.placeMode;
-  var b=$("btnPlaceMode");
-  b.textContent="Place on sheet: "+(S.placeMode?"ON":"OFF");
-  b.classList.toggle("active",S.placeMode);
-  b.setAttribute("aria-pressed", S.placeMode?"true":"false");
+/* sheet click modes — structure placement and alignment picking share
+   the sheet; only one is armed at a time */
+function syncClickModeUI(){
+  var bp=$("btnPlaceMode"), ba=$("btnAlignMode"), bs=$("btnSlopeMode");
+  if(bp){ bp.textContent="Place on sheet: "+(S.placeMode?"ON":"OFF"); bp.classList.toggle("active",S.placeMode); bp.setAttribute("aria-pressed", S.placeMode?"true":"false"); }
+  if(ba){ ba.textContent="Pick alignment on sheet: "+(S.alignMode?"ON":"OFF"); ba.classList.toggle("active",S.alignMode); ba.setAttribute("aria-pressed", S.alignMode?"true":"false"); }
+  if(bs){ bs.textContent="Slope tool: "+(S.slopeMode?"ON":"OFF"); bs.classList.toggle("active",S.slopeMode); bs.setAttribute("aria-pressed", S.slopeMode?"true":"false"); }
   $("placeHint").classList.toggle("on",S.placeMode);
-  $("sheetViewport").classList.toggle("placeMode",S.placeMode);
-  if(S.placeMode && !val("structLabel").trim()) $("structLabel").value=nextStructLabel(val("structType"));
-  if(S.placeMode) toast("Place mode on — click the sheet where the "+(STRUCT_TYPES[val("structType")]||{}).name+" goes.");
+  var ah=$("alignHint"); if(ah) ah.classList.toggle("on",S.alignMode);
+  var sh2=$("slopeHint"); if(sh2) sh2.classList.toggle("on",S.slopeMode);
+  $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode||S.slopeMode||S.photoMode||S.cloudMode));
+}
+function setClickMode(mode){
+  S.placeMode = mode==="place";
+  S.alignMode = mode==="align";
+  S.slopeMode = mode==="slope";
+  S.photoMode = mode==="photo";
+  S.cloudMode = mode==="cloud";
+  if(mode!=="photo") S.photoPlaceUid=null;
+  if(mode!=="cloud") S.cloudPts=[];
+  syncClickModeUI();
+  syncRevUI();
+}
+$("btnSlopeMode").addEventListener("click",function(){
+  var on=!S.slopeMode;
+  setClickMode(on?"slope":null);
+  if(on) toast("Slope tool on — click two spots on a plan sheet.");
+});
+$("btnSlopeClear").addEventListener("click",function(){
+  S.slopePick=[]; syncSlopeUI(); renderSheet(); scheduleAutosave();
+});
+$("pipeMinSlope").addEventListener("change",function(){
+  var v=parseFloat(val("pipeMinSlope"));
+  S.pipeMinSlope=(isFinite(v)&&v>0)?v:null;
+  renderAll(); scheduleAutosave();
+});
+$("btnAddRev").addEventListener("click",function(){
+  var desc=val("revDesc").trim();
+  if(!desc){ toast("Give the revision a short description first."); return; }
+  var no=1; S.revisions.forEach(function(r){ if(r.no>=no) no=r.no+1; });
+  S.revisions.push({ no:no, date:val("revDate")||"", desc:desc });
+  $("revDesc").value="";
+  renderAll(); scheduleAutosave();
+  toast("Revision "+no+" added — title blocks now carry REV "+no+".");
+});
+$("btnCloudMode").addEventListener("click",function(){
+  var on=!S.cloudMode;
+  setClickMode(on?"cloud":null);
+  if(on) toast("Cloud drawing on — click around the changed area on a plan sheet, then Finish cloud.");
+});
+$("btnCloudFinish").addEventListener("click",finishCloud);
+$("btnCloudCancel").addEventListener("click",function(){
+  S.cloudPts=[]; setClickMode(null); renderSheet();
+});
+$("photoFile").addEventListener("change",function(){
+  var files=Array.prototype.slice.call(this.files||[]);
+  this.value="";
+  if(!files.length) return;
+  var pending=files.length, added=0;
+  files.forEach(function(f){
+    processPhotoFile(f, function(res){
+      pending--;
+      if(res){
+        var num=1; S.photos.forEach(function(p){ if(p.num>=num) num=p.num+1; });
+        S.photos.push({ uid:nextUid(), num:num, ox:null, oy:null, ptId:null, note:"", img:res.img, w:res.w, h:res.h });
+        added++;
+      } else {
+        toast("One photo could not be read — it was skipped; the rest were added.");
+      }
+      if(pending===0 && added){ renderAll(); scheduleAutosave(); toast(added+" photo"+(added===1?"":"s")+" added — place each one on the sheet or attach it to a point."); }
+    });
+  });
+});
+$("btnPlaceMode").addEventListener("click",function(){
+  var on=!S.placeMode;
+  setClickMode(on?"place":null);
+  if(on && !val("structLabel").trim()) $("structLabel").value=nextStructLabel(val("structType"));
+  if(on) toast("Place mode on — click the sheet where the "+(STRUCT_TYPES[val("structType")]||{}).name+" goes.");
+});
+$("btnAlignMode").addEventListener("click",function(){
+  var on=!S.alignMode;
+  setClickMode(on?"align":null);
+  if(on) toast("Alignment picking on — click along the route on a plan sheet. The Profile and Cross Sections sheets build from it.");
+});
+$("btnAlignClear").addEventListener("click",function(){
+  if(!S.profileAlign){ toast("No alignment to clear."); return; }
+  S.profileAlign=null; setClickMode(null); syncAlignUI(); renderAll();
+  toast("Alignment cleared — the Profile sheet falls back to ordering the shots across the site.");
+});
+$("alignCadSel").addEventListener("change",function(){
+  var uid=val("alignCadSel"); if(!uid) return;
+  var ent=null; S.imported.forEach(function(e2){ if(e2.uid===uid) ent=e2; });
+  if(!ent || ent.fpts.length<2){ toast("That entity has no line to follow."); return; }
+  if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:Math.max(1,parseFloat(val("alignInterval"))||100), widthFt:Math.max(1,parseFloat(val("alignWidth"))||50) };
+  S.profileAlign.verts=ent.fpts.map(function(fp){ var o=feetToOrig(fp[0],fp[1]); return [o.ox,o.oy]; });
+  syncAlignUI(); renderAll(); scheduleAutosave();
+  toast("Alignment set from the converted polyline — "+S.profileAlign.verts.length+" points.");
+});
+["alignInterval","alignWidth"].forEach(function(id){
+  $(id).addEventListener("change",function(){
+    if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:100, widthFt:50 };
+    S.profileAlign.intervalFt=Math.max(1, parseFloat(val("alignInterval"))||100);
+    S.profileAlign.widthFt=Math.max(1, parseFloat(val("alignWidth"))||50);
+    syncAlignUI(); renderSheet(); scheduleAutosave();
+  });
 });
 $("btnClearStructs").addEventListener("click",function(){
   if(!S.structures.length){ toast("No structures to clear."); return; }
@@ -3132,21 +4273,25 @@ $("btnClearStructs").addEventListener("click",function(){
 });
 /* click-to-place on the sheet + drag-to-pan when zoomed */
 $("sheetHost").addEventListener("click",function(e){
-  if(!S.placeMode) return;
-  if(!S._geom || !S.bounds){ toast("Load points first so placed structures land to scale."); return; }
+  if(!S.placeMode && !S.alignMode && !S.slopeMode && !S.photoMode && !S.cloudMode) return;
+  if(!S._geom || !S.bounds){ toast("Load points first so clicks land to scale."); return; }
   var svg=$("sheetSvg"); if(!svg) return;
   var r=svg.getBoundingClientRect(), g=S._geom;
   var vx=(e.clientX-r.left)/r.width*g.W, vy=(e.clientY-r.top)/r.height*g.H;
   if(vx<g.dx0||vx>g.dx1||vy<g.dy0||vy>g.dy1){ toast("That click was outside the drawing area — click inside the sheet border."); return; }
   var fx=g.cxF + (vx-(g.dx0+g.drawW/2))*g.scale;
   var fy=g.cyF - (vy-(g.dy0+g.drawH/2))*g.scale;
+  if(S.alignMode){ alignClick(fx,fy); return; }
+  if(S.slopeMode){ slopeClick(fx,fy); return; }
+  if(S.photoMode){ photoClick(fx,fy); return; }
+  if(S.cloudMode){ cloudClick(fx,fy); return; }
   var o=feetToOrig(fx,fy);
   addStructure(o.ox,o.oy,true);
 });
 (function(){
   var vp=$("sheetViewport"), drag=null;
   vp.addEventListener("pointerdown",function(e){
-    if(S.placeMode || S.viewZoom==null || S.viewZoom<=1) return;
+    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode || S.viewZoom==null || S.viewZoom<=1) return;
     drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
     vp.classList.add("panning");
   });
@@ -3292,7 +4437,7 @@ $("setType").addEventListener("change",function(){ syncAsBuiltUI(); renderSheet(
 ["paperSize","orient","scaleMode","scaleManual","elevDec","labelSize","structSymSize"].forEach(function(id){
   $(id).addEventListener("change",renderSheet);
 });
-["optPtNum","optElev","optDesc","optGrid","optContours","optLegend","optContourLabels","optStructures","optStructLabels"].forEach(function(id){
+["optPtNum","optElev","optDesc","optGrid","optContours","optLegend","optContourLabels","optStructures","optStructLabels","optDrainage","optPhotos"].forEach(function(id){
   $(id).addEventListener("change",renderSheet);
 });
 
@@ -3424,7 +4569,7 @@ function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
   "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
   "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord","crsCode","crsAuto","cadCrsCode","setType","asBuiltNotes"];
-var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill"];
+var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill","optDrainage","optPhotos"];
 function collectJobData(){
   syncFromControls();
   var f={};
@@ -3436,6 +4581,13 @@ function collectJobData(){
     activeSheetUid:S.activeSheetUid,
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
+    propPoints:S.propPoints.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc}; }),
+    quantities:S.quantities, qtyPrint:!!S.qtyPrint,
+    profileAlign:S.profileAlign ? {verts:S.profileAlign.verts, intervalFt:S.profileAlign.intervalFt, widthFt:S.profileAlign.widthFt} : null,
+    slopePick:S.slopePick||[],
+    pipeMinSlope:S.pipeMinSlope,
+    photos:S.photos||[],
+    revisions:S.revisions||[], revClouds:S.revClouds||[],
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
@@ -3446,7 +4598,7 @@ function stripSavedImages(o){
   if(Array.isArray(o)){ o.forEach(stripSavedImages); return; }
   if(o && typeof o==="object"){
     Object.keys(o).forEach(function(k){
-      if((k==="logo"||k==="customBg"||k==="sheetImg") && typeof o[k]==="string") o[k]="";
+      if((k==="logo"||k==="customBg"||k==="sheetImg"||k==="img") && typeof o[k]==="string") o[k]="";
       else stripSavedImages(o[k]);
     });
   }
@@ -3542,6 +4694,25 @@ function applyJobData(d){
     return {uid:nextUid(), type:st.type, label:st.label, ox:st.ox, oy:st.oy, fx:0, fy:0,
       rim:(st.rim==null?null:st.rim), invert:(st.invert==null?null:st.invert), size:st.size||""};
   });
+  S.propPoints=(Array.isArray(d.propPoints)?d.propPoints:[]).map(function(p){
+    return {_uid:nextUid(), _row:null, id:String(p.id), ox:p.ox, oy:p.oy, z:p.z, desc:p.desc||"", fx:0, fy:0};
+  });
+  convertPropPoints();
+  S.quantities=(d.quantities && typeof d.quantities==="object") ? d.quantities : null;
+  S.qtyPrint=!!d.qtyPrint;
+  var qp=$("qtyPrint"); if(qp) qp.checked=S.qtyPrint;
+  S.profileAlign=(d.profileAlign && Array.isArray(d.profileAlign.verts) && d.profileAlign.verts.length)
+    ? { verts:d.profileAlign.verts, intervalFt:d.profileAlign.intervalFt||100, widthFt:d.profileAlign.widthFt||50 } : null;
+  S.alignMode=false;
+  S.slopePick=Array.isArray(d.slopePick) ? d.slopePick : [];
+  S.slopeMode=false;
+  S.pipeMinSlope=(typeof d.pipeMinSlope==="number" && d.pipeMinSlope>0) ? d.pipeMinSlope : null;
+  var pms=$("pipeMinSlope"); if(pms) pms.value=S.pipeMinSlope!=null?S.pipeMinSlope:"";
+  S.photos=Array.isArray(d.photos) ? d.photos : [];
+  S.photoMode=false; S.photoPlaceUid=null;
+  S.revisions=Array.isArray(d.revisions) ? d.revisions : [];
+  S.revClouds=Array.isArray(d.revClouds) ? d.revClouds : [];
+  S.cloudMode=false; S.cloudPts=[];
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
     return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
@@ -3571,7 +4742,7 @@ function applyJobData(d){
     mig.paperSize=d.fields.paperSize||mig.paperSize; mig.orient=d.fields.orient||mig.orient;
     mig.scaleMode=d.fields.scaleMode||mig.scaleMode; mig.scaleManual=d.fields.scaleManual||mig.scaleManual;
     mig.bgType=d.fields.bgType||mig.bgType; mig.notes=(d.fields.notes!=null?d.fields.notes:mig.notes);
-    mig.opts={ ptNum:d.fields.optPtNum!==false, elev:d.fields.optElev!==false, desc:d.fields.optDesc!==false, grid:d.fields.optGrid!==false, legend:d.fields.optLegend!==false, contours:d.fields.optContours!==false, contourLabels:d.fields.optContourLabels!==false, structures:d.fields.optStructures!==false, structLabels:d.fields.optStructLabels!==false, importLabels:d.fields.optImportLabels!==false, importFill:d.fields.optImportFill!==false };
+    mig.opts={ ptNum:d.fields.optPtNum!==false, elev:d.fields.optElev!==false, desc:d.fields.optDesc!==false, grid:d.fields.optGrid!==false, legend:d.fields.optLegend!==false, contours:d.fields.optContours!==false, contourLabels:d.fields.optContourLabels!==false, structures:d.fields.optStructures!==false, structLabels:d.fields.optStructLabels!==false, importLabels:d.fields.optImportLabels!==false, importFill:d.fields.optImportFill!==false, drainage:!!d.fields.optDrainage, photos:!!d.fields.optPhotos };
     S.sheets.push(mig); S.activeSheetUid=mig.uid;
   }
   var _actSh=activeSheet(); if(_actSh) loadSheetIntoControls(_actSh);
@@ -3668,6 +4839,11 @@ $("btnSaveJob").addEventListener("click",function(){
     clearTimeout(timer); armed=false; btn.textContent="New job (clear sheet)";
     S._loading=true;
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
+    S.propPoints=[]; S.quantities=null; S.qtyPrint=false; QTY_MSG=""; var _qp=$("qtyPrint"); if(_qp) _qp.checked=false;
+    S.profileAlign=null; S.alignMode=false; S.slopePick=[]; S.slopeMode=false; setClickMode(null);
+    S.pipeMinSlope=null; var _pms=$("pipeMinSlope"); if(_pms) _pms.value="";
+    S.photos=[]; S.photoMode=false; S.photoPlaceUid=null;
+    S.revisions=[]; S.revClouds=[]; S.cloudMode=false; S.cloudPts=[];
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
