@@ -47,11 +47,15 @@ the config blanks in `index.html` are empty and
    Admin accounts keep full access permanently — no subscription
    needed, and the webhook never clears their plan. The same email is
    in `ADMIN_EMAILS` in index.html as a second layer.
-2. **Stripe product + payment links** — in the GLS Stripe account,
-   create the "SiteSheets Pro" product with two prices: **$19/month**
-   and **$190/year**, each with a **30-day free trial**. Create one
-   payment link per price. After checkout, send buyers back to
-   `https://sitesheets.greatlakessitelogic.com`.
+2. **Stripe product + payment links — DONE Dec 5, 2026.** "SiteSheets
+   Pro" (prod_Vl1EuWk5InHjfq) with $19/month
+   (price_1UjVCEFfgUPsBHmolPz1BcL5) and $190/year
+   (price_1UjVCvFfgUPsBHmoBArCybKb), each with a 30-day free trial.
+   Payment links are wired into index.html (STRIPE_LINK_MONTHLY /
+   STRIPE_LINK_YEARLY) and collect name + email. They use the default
+   confirmation page; the subscribe buttons in the app pass the
+   signed-in user's id + email to checkout so the webhook can match
+   payment to account.
 3. **Stripe webhook** — in Stripe → Developers → Webhooks, add the
    endpoint `https://sitesheets.greatlakessitelogic.com/api/stripe-webhook`
    with these events: `checkout.session.completed`,
