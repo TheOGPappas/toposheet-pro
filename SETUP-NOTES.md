@@ -36,14 +36,18 @@ the config blanks in `index.html` are empty and
 
 ### Dashboard steps (Boss Man)
 
-1. **Supabase project** — create a project at supabase.com (a separate
-   one from FieldSight). In the SQL editor, run `supabase/schema.sql`
-   from this repo. From Project Settings → API, copy the **project
-   URL** and the **anon public key** (the service role key is step 4 —
-   keep it out of the web page).
+1. **Supabase — shared project (owner's call, Dec 5, 2026)** — SiteSheets
+   accounts live inside the existing **fieldsight-cloud** project, in a
+   dedicated `sitesheets` schema (the free plan's 2-project limit left
+   no room for a separate project). Run `supabase/schema.sql` in that
+   project's SQL editor, and under Settings → API make sure
+   `sitesheets` is in the exposed schemas alongside `public`. The app
+   and webhook both read/write with the `sitesheets` schema selected.
+   Project URL + anon key go in index.html; the service role key is
+   step 4 — keep it out of the web page.
 1b. **Flag the owner account as admin** — sign up in the app with
    justin@greatlakessitelogic.com, then in the SQL editor run:
-   `update public.profiles set is_admin = true, pro = true where email = 'justin@greatlakessitelogic.com';`
+   `update sitesheets.profiles set is_admin = true, pro = true where email = 'justin@greatlakessitelogic.com';`
    Admin accounts keep full access permanently — no subscription
    needed, and the webhook never clears their plan. The same email is
    in `ADMIN_EMAILS` in index.html as a second layer.

@@ -3228,7 +3228,7 @@ function initAccounts(){
     if(sbClient) sbClient.auth.signOut().then(function(){ toast("Signed out."); });
   });
   if(!accountsReady()) return;
-  try{ sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+  try{ sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: "sitesheets" } }); }
   catch(e){ sbClient = null; return; }
   sbClient.auth.getSession().then(function(res){
     AUTH.user = (res.data && res.data.session) ? res.data.session.user : null;
