@@ -11,6 +11,7 @@ create table if not exists public.profiles (
   id                    uuid primary key references auth.users (id) on delete cascade,
   email                 text,
   pro                   boolean not null default false,
+  is_admin              boolean not null default false,  -- owner/admin: permanent full access, no subscription; set by hand in the dashboard only, the webhook never clears an admin's plan
   pro_status            text,           -- last Stripe subscription status: trialing / active / past_due / canceled
   stripe_customer_id    text,
   stripe_subscription_id text,

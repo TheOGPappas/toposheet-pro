@@ -605,6 +605,10 @@ var SUPABASE_ANON_KEY = "";       /* anon public key from the same project */
 var STRIPE_LINK_MONTHLY = "";     /* Stripe payment link — Pro monthly $19, 30-day trial */
 var STRIPE_LINK_YEARLY = "";      /* Stripe payment link — Pro yearly $190, 30-day trial */
 var PRO_GATING_ENABLED = false;   /* flip to true on launch day (2027-03-05) */
+/* Owner/admin accounts: permanent full access, never need a subscription.
+   Matched against the signed-in email; the same accounts are flagged
+   is_admin in the profiles table, and the webhook never touches their plan. */
+var ADMIN_EMAILS = ["justin@greatlakessitelogic.com"];
 var PRO_LAUNCH_LABEL = "March 5, 2027";
 /* The capabilities Pro unlocks. Everything NOT listed here stays free.
    Gate checks all go through requirePro() below — never test the plan
@@ -3126,8 +3130,14 @@ $("btnSaveJob").addEventListener("click",function(){
 var sbClient = null;
 var AUTH = { user: null, profile: null };
 function accountsReady(){ return !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient); }
+function isAdmin(){
+  if(AUTH.profile && AUTH.profile.is_admin) return true;
+  var em = AUTH.user && AUTH.user.email ? String(AUTH.user.email).toLowerCase() : "";
+  return !!em && ADMIN_EMAILS.indexOf(em) >= 0;
+}
 function isPro(){
   if(!PRO_GATING_ENABLED) return true;   /* free launch period: everyone has everything */
+  if(isAdmin()) return true;             /* owner/admin: always full access */
   return !!(AUTH.profile && AUTH.profile.pro);
 }
 function requirePro(featureKey){

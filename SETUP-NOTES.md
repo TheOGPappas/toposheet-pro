@@ -41,6 +41,12 @@ the config blanks in `index.html` are empty and
    from this repo. From Project Settings → API, copy the **project
    URL** and the **anon public key** (the service role key is step 4 —
    keep it out of the web page).
+1b. **Flag the owner account as admin** — sign up in the app with
+   justin@greatlakessitelogic.com, then in the SQL editor run:
+   `update public.profiles set is_admin = true, pro = true where email = 'justin@greatlakessitelogic.com';`
+   Admin accounts keep full access permanently — no subscription
+   needed, and the webhook never clears their plan. The same email is
+   in `ADMIN_EMAILS` in index.html as a second layer.
 2. **Stripe product + payment links** — in the GLS Stripe account,
    create the "SiteSheets Pro" product with two prices: **$19/month**
    and **$190/year**, each with a **30-day free trial**. Create one

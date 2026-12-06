@@ -65,6 +65,16 @@ async function applySubscription(supabase, sub, knownUserId) {
     console.error("stripe-webhook: no profile matches subscription " + sub.id + " (customer " + sub.customer + ")");
     return;
   }
+  if (profile.is_admin) {
+    /* Owner/admin accounts keep full access no matter what a subscription
+       does — record the ids, never touch the plan. */
+    const { error } = await supabase
+      .from("profiles")
+      .update({ stripe_customer_id: sub.customer, stripe_subscription_id: sub.id })
+      .eq("id", profile.id);
+    if (error) throw error;
+    return;
+  }
   const live = sub.status === "trialing" || sub.status === "active";
   const { error } = await supabase
     .from("profiles")
@@ -119,7 +129,7 @@ module.exports = async (req, res) => {
       case "customer.subscription.deleted": {
         const sub = event.data.object;
         const profile = await findProfile(supabase, { customerId: sub.customer, subscriptionId: sub.id });
-        if (profile) {
+        if (profile && !profile.is_admin) {
           const { error } = await supabase
             .from("profiles")
             .update({ pro: false, pro_status: "canceled" })
