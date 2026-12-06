@@ -4917,7 +4917,7 @@ function renderAccountUI(){
 }
 function loadProfile(){
   if(!sbClient || !AUTH.user) { renderAccountUI(); return; }
-  sbClient.from("profiles").select("pro, pro_status, current_period_end").eq("id", AUTH.user.id).single()
+  sbClient.from("profiles").select("pro, pro_status, current_period_end, is_admin").eq("id", AUTH.user.id).single()
     .then(function(res){
       AUTH.profile = (!res.error && res.data) ? res.data : null;
       renderAccountUI();
