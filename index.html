@@ -4897,7 +4897,7 @@ function renderAccountUI(){
   if(AUTH.user){
     out.style.display = "none"; inn.style.display = "block";
     $("acctWho").textContent = AUTH.user.email || "";
-    var pro = !!(AUTH.profile && AUTH.profile.pro);
+    var pro = isPro();
     var badge = $("acctPlan");
     badge.textContent = pro ? "Pro" : "Free";
     badge.className = "planbadge" + (pro ? " pro" : "");
