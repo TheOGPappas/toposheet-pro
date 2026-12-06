@@ -580,6 +580,15 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <div id="qtyResults" style="font-size:.88rem;line-height:1.5"></div>
         <label class="checkrow"><input type="checkbox" id="qtyPrint" /><span>Print the quantities block on the notes sheet</span></label>
       </div>
+
+      <div class="subpanel" id="stakePanel">
+        <h3>Stakeout Export</h3>
+        <p class="hint">Send the job's points back to the collector: PNEZD in the job's coordinate system (the original coordinates, unmodified — nothing is re-projected), or a plain latitude/longitude list.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small primary" id="btnExpPnezd" type="button">Download PNEZD (job system)</button>
+          <button class="btn small" id="btnExpLatLon" type="button">Download Lat/Lon CSV</button>
+        </div>
+      </div>
     </section>
 
   </aside>
@@ -1905,6 +1914,57 @@ function qtySummaryLines(){
     "Compared over "+fmt(q.areaFt2,0)+" ft² ("+fmt(q.areaFt2/43560,3)+" ac) where both surfaces have shots nearby — "+q.exN+" existing shots vs "+q.prN+" proposed points."
   ];
 }
+/* ================= stakeout export =================
+   The points go back out the way a collector wants them: PNEZD in the
+   job's own coordinate system (the stored original coordinates — no
+   re-projection, so no precision is lost), or a plain lat/lon list.
+   Four decimals in feet or metres keeps the round trip well under a
+   millimetre. */
+function csvCell(v){
+  v=String(v==null?"":v);
+  return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+function downloadTextFile(name, text){
+  var blob=new Blob([text],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+function pointsPNEZDText(){
+  var lines=["Point,Northing,Easting,Elevation,Description"];
+  S.points.forEach(function(p){
+    var e, n;
+    if(S.coordMode==="local"){ e=p.ox; n=p.oy; }
+    else { e=(p.e!=null?p.e:p.ox); n=(p.n!=null?p.n:p.oy); }
+    lines.push([csvCell(p.id), fmt(n,4), fmt(e,4), fmt(p.z,4), csvCell(p.desc||"")].join(","));
+  });
+  return lines.join("\n")+"\n";
+}
+function pointsLatLonText(){
+  var lines=["Point,Latitude,Longitude,Elevation,Description"], used=0;
+  S.points.forEach(function(p){
+    if(p.lat==null || p.lon==null) return;
+    used++;
+    lines.push([csvCell(p.id), fmt(p.lat,8), fmt(p.lon,8), fmt(p.z,4), csvCell(p.desc||"")].join(","));
+  });
+  return used ? lines.join("\n")+"\n" : "";
+}
+function exportPoints(kind){
+  if(!S.points.length){ toast("No points to export yet."); return; }
+  var base=(val("jobName").trim().replace(/[^\w\- ]+/g,"")||"sitesheet").replace(/\s+/g,"_");
+  if(kind==="latlon"){
+    var t=pointsLatLonText();
+    if(!t){ toast("These points have no latitude/longitude — a local-grid job can't be exported as lat/lon. The PNEZD export carries the local X/Y instead."); return; }
+    downloadTextFile(base+"_points_latlon.csv", t);
+    toast("Lat/lon list downloaded — "+(t.split("\n").length-2)+" points.");
+    return;
+  }
+  downloadTextFile(base+"_points_PNEZD.csv", pointsPNEZDText());
+  toast("PNEZD downloaded — "+S.points.length+" points in "+(S.coordMode==="local" ? "the job's local X/Y" : S.crs.name+" (EPSG:"+crsEpsg()+")")+".");
+}
+
 function renderPropPanel(){
   var info=$("propInfo"), res=$("qtyResults");
   if(info){
@@ -3205,6 +3265,9 @@ $("qtyPrint").addEventListener("change",function(){
   S.qtyPrint=$("qtyPrint").checked;
   renderSheet(); scheduleAutosave();
 });
+/* stakeout export */
+$("btnExpPnezd").addEventListener("click",function(){ exportPoints("pnezd"); });
+$("btnExpLatLon").addEventListener("click",function(){ exportPoints("latlon"); });
 /* multi-select delete */
 $("ptSelectAll").addEventListener("change",function(){
   var on=$("ptSelectAll").checked;
