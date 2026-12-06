@@ -234,6 +234,7 @@
           <option value="site">Site / Dimension Plan</option>
           <option value="detail">Detail — Enlarged Area</option>
           <option value="profile">Profile / Section</option>
+          <option value="section">Cross Sections</option>
           <option value="pttable">Point Table</option>
           <option value="structtable">Structure Schedule</option>
           <option value="image">Photo / Detail Image</option>
@@ -589,6 +590,23 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
           <button class="btn small" id="btnExpLatLon" type="button">Download Lat/Lon CSV</button>
         </div>
       </div>
+
+      <div class="subpanel" id="alignPanel">
+        <h3>Profile &amp; Cross Sections</h3>
+        <p class="hint">One alignment drives both: the Profile sheet profiles the ground along it (with the proposed surface dashed in when design points are loaded), and Cross Sections sheets cut across it. Pick the route on a plan sheet, or take a converted CAD polyline.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small" id="btnAlignMode" type="button" aria-pressed="false">Pick alignment on sheet: OFF</button>
+          <button class="btn small danger" id="btnAlignClear" type="button">Clear alignment</button>
+        </div>
+        <div class="placeHint" id="alignHint">Alignment picking is ON — click along the route on a plan sheet (topo, grading…). Each click adds a point; stationing starts at the first click. Turn it off here when the route is complete.</div>
+        <div class="field"><label for="alignCadSel">…or take a converted CAD / GIS polyline</label>
+          <select id="alignCadSel"><option value="">— pick a converted polyline —</option></select></div>
+        <div class="grid2">
+          <div class="field"><label for="alignInterval">Section interval (ft)</label><input id="alignInterval" type="number" step="any" min="1" value="100" /></div>
+          <div class="field"><label for="alignWidth">Section width (ft each side)</label><input id="alignWidth" type="number" step="any" min="1" value="50" /></div>
+        </div>
+        <p class="hint" id="alignInfo">No alignment set.</p>
+      </div>
     </section>
 
   </aside>
@@ -633,6 +651,8 @@ var S = {
   propPoints: [],        // proposed/design shots — same shape, converted with the same origin as points
   quantities: null,      // last earthwork computation (existing vs proposed), see computeQuantities()
   qtyPrint: false,       // print the quantities block on the notes sheet
+  profileAlign: null,    // {verts:[[ox,oy]...], intervalFt, widthFt} — profile / section alignment, original coords
+  alignMode: false,      // click-on-sheet alignment picking is armed
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
   imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
   importHidden: {},      // layer name -> true when toggled off
@@ -684,6 +704,7 @@ var SHEET_TYPES = {
   site:{name:"Site / Dimension Plan", title:"SITE PLAN", prefix:"C"},
   detail:{name:"Detail — Enlarged Area", title:"DETAIL", prefix:"C"},
   profile:{name:"Profile / Section", title:"PROFILE", prefix:"C"},
+  section:{name:"Cross Sections", title:"CROSS SECTIONS", prefix:"C"},
   pttable:{name:"Point Table", title:"POINT TABLE", prefix:"C"},
   structtable:{name:"Structure Schedule", title:"STRUCTURE SCHEDULE", prefix:"C"},
   image:{name:"Photo / Detail Image", title:"DETAILS", prefix:"C"},
@@ -698,6 +719,7 @@ var SHEET_NOTES = {
   site:"All dimensions are in feet and decimals of a foot.\nVerify all dimensions and existing conditions in the field before layout.\nReport any conflict between this sheet and field conditions before proceeding.",
   detail:"Enlarged detail from the plan sheets — the scale in the title block governs this sheet.\nSee the overall plan sheets for context, notes and legend.",
   profile:"Profile is built from the topo shots, ordered across the site.\nHorizontal and vertical scales differ — see the title block and the axis labels.\nVerify critical elevations in the field.",
+  section:"Cross sections are cut from the shot surface along the profile alignment.\nExisting ground and, when loaded, the proposed surface are shown.\nVerify critical elevations in the field.",
   notes:"1. This set is an exhibit prepared from field shots and imported design files; it is not a boundary survey.\n2. Elevations are on the vertical datum named in the title block.\n3. Utility locations are approximate — call 811 before excavation.\n4. The contractor shall verify all dimensions, grades and existing conditions in the field and report conflicts before proceeding.\n5. Contour lines are interpolated between shots; verify critical grades in the field.",
   cover:"", pttable:"Coordinates are listed in the job coordinate system named in the title block.",
   structtable:"Rim and invert elevations are in feet. Verify in the field before fabrication or ordering.",
@@ -1914,6 +1936,41 @@ function qtySummaryLines(){
     "Compared over "+fmt(q.areaFt2,0)+" ft² ("+fmt(q.areaFt2/43560,3)+" ac) where both surfaces have shots nearby — "+q.exN+" existing shots vs "+q.prN+" proposed points."
   ];
 }
+function syncAlignUI(){
+  var info=$("alignInfo"); if(!info) return;
+  var sel=$("alignCadSel");
+  if(sel){
+    var cur=sel.value;
+    sel.innerHTML='<option value="">— pick a converted polyline —</option>';
+    S.imported.forEach(function(ent){
+      if(ent.kind==="poly" && ent.fpts.length>=2){
+        var o=document.createElement("option"); o.value=ent.uid;
+        o.textContent=(ent.name||ent.layer||"Polyline")+" ("+ent.fpts.length+" pts)";
+        sel.appendChild(o);
+      }
+    });
+    if(cur) sel.value=cur;
+  }
+  var pa=S.profileAlign;
+  if(!pa || !pa.verts || !pa.verts.length){
+    info.textContent="No alignment set.";
+  } else if(pa.verts.length===1){
+    info.textContent="One alignment point picked — click at least one more on the sheet.";
+  } else {
+    var al=alignFeet();
+    info.textContent=pa.verts.length+" points · length "+(al?fmt(al.length,1):"—")+" ft ("+(al?fmt(al.length/jobUnitFt(),1):"—")+" "+jobUnitSuffix().toLowerCase()+") · sections every "+fmt(pa.intervalFt||100,0)+" ft, ±"+fmt(pa.widthFt||50,0)+" ft each side.";
+  }
+  var iv=$("alignInterval"), wd=$("alignWidth");
+  if(iv && pa && document.activeElement!==iv) iv.value=pa.intervalFt||100;
+  if(wd && pa && document.activeElement!==wd) wd.value=pa.widthFt||50;
+}
+function alignClick(fx, fy){
+  var o=feetToOrig(fx, fy);
+  if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:Math.max(1,parseFloat(val("alignInterval"))||100), widthFt:Math.max(1,parseFloat(val("alignWidth"))||50) };
+  S.profileAlign.verts.push([o.ox, o.oy]);
+  syncAlignUI(); renderSheet(); scheduleAutosave();
+}
+
 /* ================= stakeout export =================
    The points go back out the way a collector wants them: PNEZD in the
    job's own coordinate system (the stored original coordinates — no
@@ -2389,6 +2446,20 @@ function buildPlanSVG(){
       });
       out.push(impOut.join(""));
       out.push(impText.join(""));
+    }
+
+    /* profile alignment — drawn only when the job has one */
+    var _al=alignFeet();
+    if(_al){
+      var alCol = blueprint ? "#ffd166" : "#0b5fa5";
+      var ad="";
+      _al.pts.forEach(function(fp,fi){ ad+=(fi?"L":"M")+SX(fp[0]).toFixed(2)+" "+SY(fp[1]).toFixed(2); });
+      out.push('<path d="'+ad+'" fill="none" stroke="'+alCol+'" stroke-width="0.02" stroke-dasharray="0.12 0.06" opacity="0.85"/>');
+      _al.pts.forEach(function(fp,fi){
+        var AX=SX(fp[0]), AY=SY(fp[1]);
+        out.push('<circle cx="'+AX.toFixed(2)+'" cy="'+AY.toFixed(2)+'" r="0.045" fill="'+alCol+'" stroke="#fff" stroke-width="0.012"/>');
+        out.push('<text x="'+(AX+0.07).toFixed(2)+'" y="'+(AY-0.06).toFixed(2)+'" font-size="0.095" font-weight="700" fill="'+alCol+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.03">STA '+fmtStation(_al.cum[fi])+'</text>');
+      });
     }
 
     /* points */
@@ -2873,7 +2944,195 @@ function buildTableSVGs(sh, kind){
   }
   return svgs;
 }
+/* ================= profiles & cross sections =================
+   A job can carry one alignment (picked on the sheet, or taken from a
+   converted CAD polyline). The Profile sheet then profiles the shot
+   surface along it — existing ground, plus the proposed surface when
+   design points are loaded — and Cross Sections sheets cut the same
+   surfaces across it. Stations are in the job's horizontal unit;
+   elevations stay in feet, the app's vertical convention. */
+function jobUnitFt(){ return S.coordMode==="stateplane" ? crsUnitFt() : 1; }  /* plot feet per job horizontal unit */
+function jobUnitSuffix(){ return S.coordMode==="stateplane" ? (S.crs.unitM===1 ? "M" : (S.crs.unit==="US survey foot" ? "US FT" : "FT")) : "FT"; }
+function fmtStation(sFt){
+  var u=sFt/jobUnitFt();
+  if(jobUnitSuffix()==="M") return fmt(u,0);
+  var whole=Math.floor(u/100), rem=u-whole*100;
+  return whole+"+"+(rem<9.5?"0":"")+fmt(rem,0);
+}
+function alignFeet(){
+  var pa=S.profileAlign;
+  if(!pa || !pa.verts || pa.verts.length<2 || !S.origin) return null;
+  var pts=pa.verts.map(function(v){ var f=origToFeet(v[0], v[1]); return [f.fx, f.fy]; });
+  var cum=[0];
+  for(var i=1;i<pts.length;i++){
+    var dx=pts[i][0]-pts[i-1][0], dy=pts[i][1]-pts[i-1][1];
+    cum.push(cum[i-1]+Math.sqrt(dx*dx+dy*dy));
+  }
+  if(!(cum[cum.length-1]>0)) return null;
+  return { pts:pts, cum:cum, length:cum[cum.length-1] };
+}
+function stationPoint(al, sFt){
+  var pts=al.pts, cum=al.cum;
+  sFt=Math.max(0, Math.min(al.length, sFt));
+  var i=1;
+  while(i<cum.length-1 && cum[i]<sFt) i++;
+  var segLen=(cum[i]-cum[i-1])||1, t=(sFt-cum[i-1])/segLen;
+  var fx=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t;
+  var fy=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t;
+  var dx=(pts[i][0]-pts[i-1][0])/segLen, dy=(pts[i][1]-pts[i-1][1])/segLen;
+  return { fx:fx, fy:fy, dx:dx, dy:dy };
+}
+function profileSamples(){
+  var al=alignFeet();
+  if(!al || S.points.length<3) return null;
+  var sup=supportRadius(S.points, 10);
+  var supPr=S.propPoints.length>=3 ? supportRadius(S.propPoints, 10) : 0;
+  var n=Math.max(24, Math.min(400, Math.round(al.length/2)));
+  var sta=[], ex=[], de=[];
+  for(var i=0;i<=n;i++){
+    var s=al.length*i/n, sp=stationPoint(al, s);
+    sta.push(s);
+    ex.push(surfaceZAt(S.points, sp.fx, sp.fy, sup));
+    de.push(S.propPoints.length>=3 ? surfaceZAt(S.propPoints, sp.fx, sp.fy, supPr) : null);
+  }
+  return { al:al, sta:sta, exist:ex, design:de };
+}
+function sectionStations(){
+  var al=alignFeet(); if(!al) return null;
+  var iv=(S.profileAlign && S.profileAlign.intervalFt>0) ? S.profileAlign.intervalFt : 100;
+  var out=[];
+  for(var s=0; s<al.length-1e-9; s+=iv) out.push(s);
+  if(!out.length || Math.abs(out[out.length-1]-al.length)>1e-6) out.push(al.length);
+  return { al:al, stations:out };
+}
+function sectionSamples(){
+  var ss=sectionStations(); if(!ss || S.points.length<3) return null;
+  var w=(S.profileAlign && S.profileAlign.widthFt>0) ? S.profileAlign.widthFt : 50;
+  var sup=supportRadius(S.points, 10);
+  var supPr=S.propPoints.length>=3 ? supportRadius(S.propPoints, 10) : 0;
+  var nOff=20;
+  return ss.stations.map(function(s){
+    var sp=stationPoint(ss.al, s);
+    var offs=[], ex=[], de=[];
+    for(var i=0;i<=nOff;i++){
+      var o=-w + 2*w*i/nOff;
+      var fx=sp.fx + (-sp.dy)*o, fy=sp.fy + (sp.dx)*o;   /* perpendicular */
+      offs.push(o);
+      ex.push(surfaceZAt(S.points, fx, fy, sup));
+      de.push(S.propPoints.length>=3 ? surfaceZAt(S.propPoints, fx, fy, supPr) : null);
+    }
+    return { sta:s, offs:offs, exist:ex, design:de };
+  });
+}
 function buildProfileSVG(sh){
+  var al=alignFeet();
+  if(!al) return buildProfileLegacySVG(sh);
+  return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
+    var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+    var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+' — PROFILE ALONG ALIGNMENT</text>'];
+    var smp=profileSamples();
+    if(!smp){ o.push('<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">The alignment is set, but the profile needs at least three topo shots near it.</text>'); return o.join(""); }
+    var minZ=Infinity, maxZ=-Infinity;
+    smp.exist.concat(smp.design).forEach(function(z){ if(z!=null){ if(z<minZ)minZ=z; if(z>maxZ)maxZ=z; } });
+    if(!isFinite(minZ)){ o.push('<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No shots fall near this alignment — move it over the shots or widen the survey.</text>'); return o.join(""); }
+    var pad=Math.max(0.5,(maxZ-minZ)*0.18); minZ-=pad; maxZ+=pad; if(maxZ-minZ<1) maxZ=minZ+1;
+    var L=al.length;
+    var dx0=m+0.95, dx1=W-m-0.45, dy0=m+1.0, dy1=H-m-tbH-0.85;
+    var PX=function(s){ return dx0+(s/L)*(dx1-dx0); };
+    var PY=function(z){ return dy1-(z-minZ)/(maxZ-minZ)*(dy1-dy0); };
+    var vSteps=[0.25,0.5,1,2,5,10], vStep=vSteps[vSteps.length-1], vi;
+    for(vi=0;vi<vSteps.length;vi++){ if((maxZ-minZ)/vSteps[vi]<=8){ vStep=vSteps[vi]; break; } }
+    for(var z=Math.ceil(minZ/vStep)*vStep; z<=maxZ+1e-9; z+=vStep){
+      var Y=PY(z);
+      o.push('<line x1="'+dx0+'" y1="'+Y.toFixed(2)+'" x2="'+dx1+'" y2="'+Y.toFixed(2)+'" stroke="rgba(127,127,127,.25)" stroke-width="0.008"/><text x="'+(dx0-0.08)+'" y="'+(Y+0.04).toFixed(2)+'" text-anchor="end" font-size="0.11" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(z, vStep<1?2:1)+'</text>');
+    }
+    var stepOpts=[10,25,50,100,200,500,1000], hStep=stepOpts[stepOpts.length-1], hi2;
+    var stepFtOpts=stepOpts.map(function(v){ return v*jobUnitFt(); });
+    for(hi2=0;hi2<stepFtOpts.length;hi2++){ if(L/stepFtOpts[hi2]<=14){ hStep=stepFtOpts[hi2]; break; } }
+    for(var s2=0; s2<=L+1e-9; s2+=hStep){
+      var X=PX(s2);
+      o.push('<line x1="'+X.toFixed(2)+'" y1="'+dy0+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="rgba(127,127,127,.25)" stroke-width="0.008"/><text x="'+X.toFixed(2)+'" y="'+(dy1+0.22)+'" text-anchor="middle" font-size="0.11" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmtStation(s2)+'</text>');
+    }
+    o.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+(dx1-dx0)+'" height="'+(dy1-dy0)+'" fill="none" stroke="'+ink+'" stroke-width="0.014"/>');
+    function lineFor(vals, color, width, dash){
+      var d="", pen=false;
+      vals.forEach(function(zv, i){
+        if(zv==null){ pen=false; return; }
+        d+=(pen?"L":"M")+PX(smp.sta[i]).toFixed(2)+" "+PY(zv).toFixed(2); pen=true;
+      });
+      return d ? '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="0.09 0.05"':'')+'/>' : "";
+    }
+    o.push(lineFor(smp.exist, "#a05a2c", 0.022, false));
+    if(smp.design.some(function(z){ return z!=null; })) o.push(lineFor(smp.design, "#0b5fa5", 0.018, true));
+    al.cum.forEach(function(cs, i){
+      if(i===0 || i===al.cum.length-1) return;
+      var X=PX(cs);
+      o.push('<line x1="'+X.toFixed(2)+'" y1="'+(dy1-0.16)+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="'+ink+'" stroke-width="0.014"/><text x="'+X.toFixed(2)+'" y="'+(dy1-0.22)+'" text-anchor="middle" font-size="0.1" fill="'+ink+'" font-family="IBM Plex Mono, monospace">PI '+fmtStation(cs)+'</text>');
+    });
+    var ex2=(L/(dx1-dx0))/((maxZ-minZ)/(dy1-dy0));
+    o.push('<text x="'+((dx0+dx1)/2)+'" y="'+(dy1+0.52)+'" text-anchor="middle" font-size="0.12" fill="'+ink+'" letter-spacing="0.05">STATION ('+jobUnitSuffix()+') · ELEVATION (FT) · VERTICAL EXAGGERATION ≈ '+Math.max(1,Math.round(ex2))+'× · EXISTING GROUND SOLID, PROPOSED DASHED</text>');
+    return o.join("");
+  });
+}
+function buildSectionSVGs(sh){
+  var secs=sectionSamples();
+  if(!secs || !secs.length){
+    return [sheetFrame(sh, "SEE SECTIONS", function(W,H,m,tbH,ink){
+      var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+      return '<text x="'+(W/2)+'" y="'+(H/2-0.2)+'" text-anchor="middle" font-size="0.24" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">NO ALIGNMENT YET</text>'
+        +'<text x="'+(W/2)+'" y="'+(H/2+0.18)+'" text-anchor="middle" font-size="0.15" fill="'+faint+'">Cross sections are cut along the profile alignment — pick one on a plan sheet (or take a CAD polyline) in the Earthwork &amp; Site Tools panel, then this sheet fills itself.</text>';
+    })];
+  }
+  var w=(S.profileAlign && S.profileAlign.widthFt>0) ? S.profileAlign.widthFt : 50;
+  var minZ=Infinity, maxZ=-Infinity;
+  secs.forEach(function(sc){ sc.exist.concat(sc.design).forEach(function(z){ if(z!=null){ if(z<minZ)minZ=z; if(z>maxZ)maxZ=z; } }); });
+  if(!isFinite(minZ)) minZ=0, maxZ=1;
+  var padZ=Math.max(0.5,(maxZ-minZ)*0.12); minZ-=padZ; maxZ+=padZ; if(maxZ-minZ<2) maxZ=minZ+2;
+  var perPage=6, pages=Math.max(1, Math.ceil(secs.length/perPage)), svgs=[];
+  for(var pg=0; pg<pages; pg++){
+    (function(pg){
+      var chunk=secs.slice(pg*perPage, (pg+1)*perPage);
+      svgs.push(sheetFrame(sh, "SEE SECTIONS", function(W,H,m,tbH,ink){
+        var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+        var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+(pages>1?' <tspan font-size="0.19" fill="'+faint+'">PAGE '+(pg+1)+' OF '+pages+'</tspan>':'')+'</text>'];
+        var gx0=m+0.35, gy0=m+1.0, gx1=W-m-0.35, gy1=H-m-tbH-0.35;
+        var cols=2, rows=3, cw=(gx1-gx0)/cols, ch=(gy1-gy0)/rows;
+        chunk.forEach(function(sc, idx){
+          var cx0=gx0+(idx%cols)*cw, cy0=gy0+Math.floor(idx/cols)*ch;
+          var px0=cx0+0.55, px1=cx0+cw-0.25, py0=cy0+0.42, py1=cy0+ch-0.42;
+          var scFt=Math.min((px1-px0)/(2*w), (py1-py0)/(maxZ-minZ));   /* same scale both axes */
+          var midX=(px0+px1)/2, baseY=(py0+py1)/2;
+          var PX=function(off){ return midX+off*scFt; };
+          var PY=function(z){ return baseY-(z-(minZ+maxZ)/2)*scFt; };
+          o.push('<text x="'+cx0+'" y="'+(cy0+0.24)+'" font-size="0.17" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">STA '+fmtStation(sc.sta)+'</text>');
+          o.push('<text x="'+(cx0+cw-0.05)+'" y="'+(cy0+0.24)+'" text-anchor="end" font-size="0.1" fill="'+faint+'" font-family="IBM Plex Mono, monospace">1″ = '+fmt(1/scFt,0)+' FT · H = V</text>');
+          o.push('<line x1="'+PX(-w).toFixed(2)+'" y1="'+PY(minZ).toFixed(2)+'" x2="'+PX(w).toFixed(2)+'" y2="'+PY(minZ).toFixed(2)+'" stroke="rgba(127,127,127,.4)" stroke-width="0.008"/>');
+          o.push('<line x1="'+PX(0).toFixed(2)+'" y1="'+py0+'" x2="'+PX(0).toFixed(2)+'" y2="'+py1+'" stroke="rgba(127,127,127,.35)" stroke-width="0.008" stroke-dasharray="0.05 0.04"/>');
+          [-w, 0, w].forEach(function(off){
+            o.push('<text x="'+PX(off).toFixed(2)+'" y="'+(PY(minZ)+0.17)+'" text-anchor="middle" font-size="0.09" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(off/jobUnitFt(),0)+'</text>');
+          });
+          [minZ, (minZ+maxZ)/2, maxZ].forEach(function(z){
+            o.push('<text x="'+(px0-0.07)+'" y="'+(PY(z)+0.035).toFixed(2)+'" text-anchor="end" font-size="0.09" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+fmt(z,1)+'</text>');
+          });
+          function secLine(vals, color, width, dash){
+            var d="", pen=false;
+            vals.forEach(function(zv, i){
+              if(zv==null){ pen=false; return; }
+              d+=(pen?"L":"M")+PX(sc.offs[i]).toFixed(2)+" "+PY(zv).toFixed(2); pen=true;
+            });
+            return d ? '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="0.07 0.045"':'')+'/>' : "";
+          }
+          o.push(secLine(sc.exist, "#a05a2c", 0.018, false));
+          if(sc.design.some(function(z){ return z!=null; })) o.push(secLine(sc.design, "#0b5fa5", 0.015, true));
+          o.push('<rect x="'+cx0+'" y="'+cy0+'" width="'+cw+'" height="'+ch+'" fill="none" stroke="rgba(127,127,127,.3)" stroke-width="0.008"/>');
+        });
+        return o.join("");
+      }));
+    })(pg);
+  }
+  return svgs;
+}
+function buildProfileLegacySVG(sh){
   return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
     var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
     var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+' — SHOT ELEVATIONS ACROSS THE SITE</text>'];
@@ -2943,6 +3202,7 @@ function buildPagesForSheet(sh){
   if(sh.type==="pttable") return buildTableSVGs(sh,"points");
   if(sh.type==="structtable") return buildTableSVGs(sh,"structs");
   if(sh.type==="profile") return [buildProfileSVG(sh)];
+  if(sh.type==="section") return buildSectionSVGs(sh);
   if(sh.type==="image") return [buildImageSVG(sh)];
   if(sh.type==="blank") return [buildBlankSVG(sh)];
   if(sh.type==="detail"){
@@ -3200,7 +3460,7 @@ function setViewZoom(z){
 function renderAll(){
   var keep=captureScroll();
   ensureImportOrigin(); syncImported(); refreshBounds();
-  convertPropPoints(); renderPropPanel();
+  convertPropPoints(); renderPropPanel(); syncAlignUI();
   updateSatellite();
   renderSheet();
   renderTable();
@@ -3331,16 +3591,53 @@ $("btnAddStructPt").addEventListener("click",function(){
   if(val("structRim")==="") $("structRim").value=fmt(p.z,2); /* the shot on a structure is usually its rim */
   addStructure(p.ox,p.oy,false,p.id);
 });
-$("btnPlaceMode").addEventListener("click",function(){
-  S.placeMode=!S.placeMode;
-  var b=$("btnPlaceMode");
-  b.textContent="Place on sheet: "+(S.placeMode?"ON":"OFF");
-  b.classList.toggle("active",S.placeMode);
-  b.setAttribute("aria-pressed", S.placeMode?"true":"false");
+/* sheet click modes — structure placement and alignment picking share
+   the sheet; only one is armed at a time */
+function syncClickModeUI(){
+  var bp=$("btnPlaceMode"), ba=$("btnAlignMode");
+  if(bp){ bp.textContent="Place on sheet: "+(S.placeMode?"ON":"OFF"); bp.classList.toggle("active",S.placeMode); bp.setAttribute("aria-pressed", S.placeMode?"true":"false"); }
+  if(ba){ ba.textContent="Pick alignment on sheet: "+(S.alignMode?"ON":"OFF"); ba.classList.toggle("active",S.alignMode); ba.setAttribute("aria-pressed", S.alignMode?"true":"false"); }
   $("placeHint").classList.toggle("on",S.placeMode);
-  $("sheetViewport").classList.toggle("placeMode",S.placeMode);
-  if(S.placeMode && !val("structLabel").trim()) $("structLabel").value=nextStructLabel(val("structType"));
-  if(S.placeMode) toast("Place mode on — click the sheet where the "+(STRUCT_TYPES[val("structType")]||{}).name+" goes.");
+  var ah=$("alignHint"); if(ah) ah.classList.toggle("on",S.alignMode);
+  $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode));
+}
+function setClickMode(mode){
+  S.placeMode = mode==="place";
+  S.alignMode = mode==="align";
+  syncClickModeUI();
+}
+$("btnPlaceMode").addEventListener("click",function(){
+  var on=!S.placeMode;
+  setClickMode(on?"place":null);
+  if(on && !val("structLabel").trim()) $("structLabel").value=nextStructLabel(val("structType"));
+  if(on) toast("Place mode on — click the sheet where the "+(STRUCT_TYPES[val("structType")]||{}).name+" goes.");
+});
+$("btnAlignMode").addEventListener("click",function(){
+  var on=!S.alignMode;
+  setClickMode(on?"align":null);
+  if(on) toast("Alignment picking on — click along the route on a plan sheet. The Profile and Cross Sections sheets build from it.");
+});
+$("btnAlignClear").addEventListener("click",function(){
+  if(!S.profileAlign){ toast("No alignment to clear."); return; }
+  S.profileAlign=null; setClickMode(null); syncAlignUI(); renderAll();
+  toast("Alignment cleared — the Profile sheet falls back to ordering the shots across the site.");
+});
+$("alignCadSel").addEventListener("change",function(){
+  var uid=val("alignCadSel"); if(!uid) return;
+  var ent=null; S.imported.forEach(function(e2){ if(e2.uid===uid) ent=e2; });
+  if(!ent || ent.fpts.length<2){ toast("That entity has no line to follow."); return; }
+  if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:Math.max(1,parseFloat(val("alignInterval"))||100), widthFt:Math.max(1,parseFloat(val("alignWidth"))||50) };
+  S.profileAlign.verts=ent.fpts.map(function(fp){ var o=feetToOrig(fp[0],fp[1]); return [o.ox,o.oy]; });
+  syncAlignUI(); renderAll(); scheduleAutosave();
+  toast("Alignment set from the converted polyline — "+S.profileAlign.verts.length+" points.");
+});
+["alignInterval","alignWidth"].forEach(function(id){
+  $(id).addEventListener("change",function(){
+    if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:100, widthFt:50 };
+    S.profileAlign.intervalFt=Math.max(1, parseFloat(val("alignInterval"))||100);
+    S.profileAlign.widthFt=Math.max(1, parseFloat(val("alignWidth"))||50);
+    syncAlignUI(); renderSheet(); scheduleAutosave();
+  });
 });
 $("btnClearStructs").addEventListener("click",function(){
   if(!S.structures.length){ toast("No structures to clear."); return; }
@@ -3348,21 +3645,22 @@ $("btnClearStructs").addEventListener("click",function(){
 });
 /* click-to-place on the sheet + drag-to-pan when zoomed */
 $("sheetHost").addEventListener("click",function(e){
-  if(!S.placeMode) return;
-  if(!S._geom || !S.bounds){ toast("Load points first so placed structures land to scale."); return; }
+  if(!S.placeMode && !S.alignMode) return;
+  if(!S._geom || !S.bounds){ toast("Load points first so clicks land to scale."); return; }
   var svg=$("sheetSvg"); if(!svg) return;
   var r=svg.getBoundingClientRect(), g=S._geom;
   var vx=(e.clientX-r.left)/r.width*g.W, vy=(e.clientY-r.top)/r.height*g.H;
   if(vx<g.dx0||vx>g.dx1||vy<g.dy0||vy>g.dy1){ toast("That click was outside the drawing area — click inside the sheet border."); return; }
   var fx=g.cxF + (vx-(g.dx0+g.drawW/2))*g.scale;
   var fy=g.cyF - (vy-(g.dy0+g.drawH/2))*g.scale;
+  if(S.alignMode){ alignClick(fx,fy); return; }
   var o=feetToOrig(fx,fy);
   addStructure(o.ox,o.oy,true);
 });
 (function(){
   var vp=$("sheetViewport"), drag=null;
   vp.addEventListener("pointerdown",function(e){
-    if(S.placeMode || S.viewZoom==null || S.viewZoom<=1) return;
+    if(S.placeMode || S.alignMode || S.viewZoom==null || S.viewZoom<=1) return;
     drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
     vp.classList.add("panning");
   });
@@ -3653,6 +3951,7 @@ function collectJobData(){
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
     propPoints:S.propPoints.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc}; }),
     quantities:S.quantities, qtyPrint:!!S.qtyPrint,
+    profileAlign:S.profileAlign ? {verts:S.profileAlign.verts, intervalFt:S.profileAlign.intervalFt, widthFt:S.profileAlign.widthFt} : null,
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
@@ -3766,6 +4065,9 @@ function applyJobData(d){
   S.quantities=(d.quantities && typeof d.quantities==="object") ? d.quantities : null;
   S.qtyPrint=!!d.qtyPrint;
   var qp=$("qtyPrint"); if(qp) qp.checked=S.qtyPrint;
+  S.profileAlign=(d.profileAlign && Array.isArray(d.profileAlign.verts) && d.profileAlign.verts.length)
+    ? { verts:d.profileAlign.verts, intervalFt:d.profileAlign.intervalFt||100, widthFt:d.profileAlign.widthFt||50 } : null;
+  S.alignMode=false;
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
     return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
@@ -3893,6 +4195,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S._loading=true;
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
     S.propPoints=[]; S.quantities=null; S.qtyPrint=false; QTY_MSG=""; var _qp=$("qtyPrint"); if(_qp) _qp.checked=false;
+    S.profileAlign=null; S.alignMode=false; setClickMode(null);
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
