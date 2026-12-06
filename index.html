@@ -116,6 +116,14 @@
   .savedrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;line-height:1;min-height:2rem;min-width:2rem;border-radius:5px;flex:none}
   .savedrow .del:hover{background:var(--panel2)}
 
+  /* account + Pro */
+  .planbadge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    border:1px solid var(--line2);border-radius:999px;padding:.14rem .55rem;color:var(--ink2);vertical-align:middle}
+  .planbadge.pro{border-color:var(--accent);color:var(--accent)}
+  .pricerow{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem}
+  .pricerow .btn{flex:1;justify-content:center;text-align:center;text-decoration:none}
+  .acctemail{font-weight:600;word-break:break-all}
+
   /* sheet zoom / pan */
   .sheetTools{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
   .sheetTools .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
@@ -199,6 +207,37 @@
 
 <div class="layout">
   <aside class="sidebar">
+
+    <section class="block" id="accountBlock">
+      <h2>Account</h2>
+      <div id="acctSignedOut">
+        <div class="field"><label for="acctEmail">Email</label>
+          <input id="acctEmail" type="email" autocomplete="email" placeholder="you@company.com" /></div>
+        <div class="field"><label for="acctPass">Password</label>
+          <input id="acctPass" type="password" autocomplete="current-password" placeholder="Password" /></div>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+          <button class="btn small primary" id="btnSignIn" type="button">Sign in</button>
+          <button class="btn small" id="btnSignUp" type="button">Create account</button>
+        </div>
+        <p class="hint" id="acctHint">Accounts are free and optional for now — everything in SiteSheets is free until March 5, 2027. Signing in will carry your Pro plan once Pro launches.</p>
+      </div>
+      <div id="acctSignedIn" style="display:none">
+        <p style="margin:.1rem 0 .55rem">Signed in as <span class="acctemail" id="acctWho"></span><br/>
+          <span style="margin-top:.35rem;display:inline-block">Plan: <span class="planbadge" id="acctPlan">Free</span></span></p>
+        <button class="btn small" id="btnSignOut" type="button">Sign out</button>
+        <p class="hint" id="acctHintIn">Your jobs still save in this browser — your account carries your plan, not your sheets.</p>
+      </div>
+    </section>
+
+    <section class="block" id="proBlock">
+      <h2>SiteSheets Pro</h2>
+      <p class="hint" style="margin-top:0">Pro launches <strong>March 5, 2027</strong> — until then every feature is free for everyone. Pro unlocks the full print-set output and CAD/GIS conversion for <strong>$19/mo</strong> or <strong>$190/yr</strong> per user, with a <strong>30-day free trial</strong> and no card needed up front.</p>
+      <div class="pricerow">
+        <a class="btn primary" id="btnSubMonthly" href="#" target="_blank" rel="noopener">Pro monthly — $19/mo</a>
+        <a class="btn" id="btnSubYearly" href="#" target="_blank" rel="noopener">Pro yearly — $190/yr</a>
+      </div>
+      <p class="hint" id="proStatus">Current plan: Free — all features open during the free launch period.</p>
+    </section>
 
     <section class="block">
       <h2>Saved Jobs</h2>
@@ -552,8 +591,29 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
+/* ============================== accounts & Pro — config ==============================
+   SiteSheets is free for everyone until March 5, 2027. The account and Pro
+   plumbing is built ahead of that date so launch day is a settings flip,
+   not a rebuild. While PRO_GATING_ENABLED is false, NOTHING is locked:
+   signed in or not, every feature works exactly as it always has.
+   Fill the four blanks below at go-live (see SETUP-NOTES.md). */
+var SUPABASE_URL = "";            /* project URL, e.g. https://xxxx.supabase.co */
+var SUPABASE_ANON_KEY = "";       /* anon public key from the same project */
+var STRIPE_LINK_MONTHLY = "";     /* Stripe payment link — Pro monthly $19, 30-day trial */
+var STRIPE_LINK_YEARLY = "";      /* Stripe payment link — Pro yearly $190, 30-day trial */
+var PRO_GATING_ENABLED = false;   /* flip to true on launch day (2027-03-05) */
+var PRO_LAUNCH_LABEL = "March 5, 2027";
+/* The capabilities Pro unlocks. Everything NOT listed here stays free.
+   Gate checks all go through requirePro() below — never test the plan
+   anywhere else. Keys are used at the call sites. */
+var PRO_FEATURES = {
+  print_set:   "Full print sets — PDF / Plot output",
+  cad_convert: "CAD / GIS conversion — DXF, KML, KMZ, GeoJSON"
+};
+
 /* ============================== state ============================== */
 var S = {
   points: [],            // {id, ox, oy, z, desc, fx, fy, lat, lon}  ox/oy = original coords, fx/fy = plot feet rel. origin
@@ -1212,6 +1272,7 @@ function importEntities(fileName){
 }
 function handleCADFile(file){
   if(!file) return;
+  if(!requirePro("cad_convert")) return;
   var ext=(file.name.split(".").pop()||"").toLowerCase();
   IMP_SINK=[];
   if(ext==="kmz"){
@@ -2749,6 +2810,7 @@ $("btnPng").addEventListener("click",function(){
   img.src=url;
 });
 $("btnPrint").addEventListener("click",function(){
+  if(!requirePro("print_set")) return;
   renderSetStack();
   var dims=paperDims();
   var sizeName=$("paperSize").options[$("paperSize").selectedIndex].textContent;
@@ -3053,7 +3115,124 @@ $("btnSaveJob").addEventListener("click",function(){
   });
 })();
 
+/* ============================== accounts & Pro ==============================
+   Sign-in runs on Supabase Auth; the plan lives on the user's row in the
+   public.profiles table (see supabase/schema.sql). Stripe tells the
+   webhook (api/stripe-webhook.js) about subscriptions, and the webhook
+   is the only thing that flips profiles.pro — the browser never can.
+   Everything here is defensive: if the config blanks above are empty or
+   the library fails to load, the account panel says so and the rest of
+   the tool carries on untouched. */
+var sbClient = null;
+var AUTH = { user: null, profile: null };
+function accountsReady(){ return !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient); }
+function isPro(){
+  if(!PRO_GATING_ENABLED) return true;   /* free launch period: everyone has everything */
+  return !!(AUTH.profile && AUTH.profile.pro);
+}
+function requirePro(featureKey){
+  if(isPro()) return true;
+  var label = PRO_FEATURES[featureKey] || "That feature";
+  toast(label+" is part of SiteSheets Pro — see the Pro panel at the top of the sidebar.");
+  var pb = $("proBlock");
+  if(pb) pb.scrollIntoView({behavior:"smooth", block:"nearest"});
+  return false;
+}
+function renderAccountUI(){
+  var out = $("acctSignedOut"), inn = $("acctSignedIn");
+  if(!out || !inn) return;
+  if(AUTH.user){
+    out.style.display = "none"; inn.style.display = "block";
+    $("acctWho").textContent = AUTH.user.email || "";
+    var pro = !!(AUTH.profile && AUTH.profile.pro);
+    var badge = $("acctPlan");
+    badge.textContent = pro ? "Pro" : "Free";
+    badge.className = "planbadge" + (pro ? " pro" : "");
+    $("acctHintIn").textContent = pro
+      ? "Pro is active on this account — every feature is unlocked."
+      : "Your jobs still save in this browser — your account carries your plan, not your sheets.";
+  } else {
+    out.style.display = "block"; inn.style.display = "none";
+    if(!accountsReady()) $("acctHint").textContent = "Accounts aren't switched on yet — everything in SiteSheets is free until " + PRO_LAUNCH_LABEL + ", no sign-in needed.";
+  }
+  var ps = $("proStatus");
+  if(ps){
+    if(!PRO_GATING_ENABLED) ps.textContent = "Current plan: Free — all features open during the free launch period.";
+    else if(isPro()) ps.textContent = "Current plan: Pro — every feature is unlocked. Thanks for supporting SiteSheets.";
+    else ps.textContent = "Current plan: Free — basic sheets are free forever; Pro unlocks the features listed above.";
+  }
+}
+function loadProfile(){
+  if(!sbClient || !AUTH.user) { renderAccountUI(); return; }
+  sbClient.from("profiles").select("pro, pro_status, current_period_end").eq("id", AUTH.user.id).single()
+    .then(function(res){
+      AUTH.profile = (!res.error && res.data) ? res.data : null;
+      renderAccountUI();
+    }, function(){ AUTH.profile = null; renderAccountUI(); });
+}
+function subscribeHref(base){
+  if(!base) return "";
+  if(!AUTH.user) return base;
+  /* tag the checkout with the account so the webhook can find the user */
+  var sep = base.indexOf("?") >= 0 ? "&" : "?";
+  var href = base + sep + "client_reference_id=" + encodeURIComponent(AUTH.user.id);
+  if(AUTH.user.email) href += "&prefilled_email=" + encodeURIComponent(AUTH.user.email);
+  return href;
+}
+function wireSubscribe(anchorId, base){
+  var a = $(anchorId); if(!a) return;
+  a.addEventListener("click", function(e){
+    var href = subscribeHref(base);
+    if(!href){
+      e.preventDefault();
+      toast("Pro checkout opens " + PRO_LAUNCH_LABEL + " — everything is free until then.");
+      return;
+    }
+    a.setAttribute("href", href);
+  });
+}
+function initAccounts(){
+  renderAccountUI();
+  wireSubscribe("btnSubMonthly", STRIPE_LINK_MONTHLY);
+  wireSubscribe("btnSubYearly", STRIPE_LINK_YEARLY);
+  $("btnSignIn").addEventListener("click", function(){
+    if(!sbClient){ toast("Accounts aren't switched on yet — everything is free until " + PRO_LAUNCH_LABEL + "."); return; }
+    var email = val("acctEmail").trim(), pass = val("acctPass");
+    if(!email || !pass){ toast("Enter your email and password first."); return; }
+    sbClient.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
+      if(res.error) toast("Sign-in didn't go through: " + res.error.message);
+      else toast("Signed in — welcome back.");
+    });
+  });
+  $("btnSignUp").addEventListener("click", function(){
+    if(!sbClient){ toast("Accounts aren't switched on yet — everything is free until " + PRO_LAUNCH_LABEL + "."); return; }
+    var email = val("acctEmail").trim(), pass = val("acctPass");
+    if(!email || !pass){ toast("Enter an email and a password to create the account."); return; }
+    sbClient.auth.signUp({ email: email, password: pass }).then(function(res){
+      if(res.error) toast("Couldn't create the account: " + res.error.message);
+      else if(res.data && res.data.session) toast("Account created and signed in.");
+      else toast("Account created — check your email for the confirmation link, then sign in.");
+    });
+  });
+  $("btnSignOut").addEventListener("click", function(){
+    if(sbClient) sbClient.auth.signOut().then(function(){ toast("Signed out."); });
+  });
+  if(!accountsReady()) return;
+  try{ sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+  catch(e){ sbClient = null; return; }
+  sbClient.auth.getSession().then(function(res){
+    AUTH.user = (res.data && res.data.session) ? res.data.session.user : null;
+    loadProfile();
+  }, function(){ renderAccountUI(); });
+  sbClient.auth.onAuthStateChange(function(_event, session){
+    AUTH.user = session ? session.user : null;
+    if(!AUTH.user) AUTH.profile = null;
+    loadProfile();
+  });
+}
+
 /* init */
+try{ initAccounts(); }catch(e){ /* the account panel must never take the tool down with it */ }
 S._loading=true;
 $("jobDate").value=new Date().toISOString().slice(0,10);
 S.coordMode=val("coordMode");
