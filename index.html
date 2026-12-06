@@ -97,6 +97,8 @@
   .subpanel{border:1px solid var(--line);border-radius:8px;padding:.65rem .7rem .35rem;margin-top:.6rem;background:var(--panel2)}
   .subpanel h3{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 .55rem;color:var(--ink)}
   .structlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .structrow .stInp{display:inline-flex;align-items:center;gap:.22rem;font-size:.7rem;color:var(--muted);margin:.18rem .5rem 0 0}
+  .structrow .stInp input{width:4.3rem;padding:.13rem .3rem;font-size:.74rem}
   .structrow{display:grid;grid-template-columns:2rem 1fr auto 2rem;gap:.4rem;padding:.38rem .5rem;align-items:center;border-top:1px solid var(--line);font-size:.8rem;background:var(--panel)}
   .structrow:first-child{border-top:none}
   .structrow .sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.68rem;text-align:center;border:1.5px solid var(--accent);color:var(--accent);border-radius:5px;padding:.22rem 0}
@@ -558,6 +560,9 @@
         <div style="display:flex;gap:.45rem;margin-top:.55rem;flex-wrap:wrap">
           <button class="btn small danger" id="btnClearStructs" type="button">Clear all structures</button>
         </div>
+        <div class="field" style="margin-top:.55rem"><label for="pipeMinSlope">Minimum pipe slope (%) — runs under it flag on the schedule as "below job minimum"</label>
+          <input id="pipeMinSlope" type="number" step="any" min="0" placeholder="No minimum set" /></div>
+        <p class="hint" id="pipeRunsInfo"></p>
       </div>
 
       <div class="field" style="margin-top:.7rem"><label for="notes">Notes for the active sheet (one per line)</label>
@@ -667,6 +672,7 @@ var S = {
   alignMode: false,      // click-on-sheet alignment picking is armed
   slopePick: [],         // [{ox,oy,z}] — the two-point slope tool's picks
   slopeMode: false,      // click-on-sheet slope picking is armed
+  pipeMinSlope: null,    // job minimum pipe slope in % — runs under it flag on the schedule
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
   imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
   importHidden: {},      // layer name -> true when toggled off
@@ -2999,6 +3005,34 @@ function buildNotesSVG(sh){
     return o.join("");
   });
 }
+function pipeRunsSVG(x0, y0, tw, ink, faint, blue){
+  var runs=pipeRuns();
+  if(!runs.length) return "";
+  var o=[];
+  var minTxt=(S.pipeMinSlope!=null && S.pipeMinSlope>0) ? " · JOB MINIMUM "+fmt(S.pipeMinSlope,2)+"%" : "";
+  o.push('<text x="'+x0+'" y="'+(y0+0.05)+'" font-size="0.17" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">PIPE RUNS — LENGTHS FROM STRUCTURE COORDINATES · SLOPES FROM INVERTS'+minTxt+'</text>');
+  var cols=[0.15,0.15,0.19,0.24,0.27], xs=[x0];
+  cols.forEach(function(f){ xs.push(xs[xs.length-1]+f*tw); });
+  var y=y0+0.22, hh=0.24, rh=0.19;
+  o.push('<rect x="'+x0+'" y="'+y+'" width="'+tw+'" height="'+hh+'" fill="'+(blue?"rgba(255,255,255,.14)":"#e8edf2")+'"/>');
+  ["FROM","TO","LENGTH (FT)","SLOPE","FLAG"].forEach(function(hd,ci){ o.push('<text x="'+(xs[ci]+0.07)+'" y="'+(y+0.16)+'" font-size="0.105" font-weight="700" fill="'+ink+'" letter-spacing="0.04">'+hd+'</text>'); });
+  y+=hh;
+  runs.forEach(function(r,ri){
+    if(ri%2) o.push('<rect x="'+x0+'" y="'+y+'" width="'+tw+'" height="'+rh+'" fill="'+(blue?"rgba(255,255,255,.07)":"#f4f6f8")+'"/>');
+    var cells=[ r.from, r.to,
+      r.lenFt!=null ? fmt(r.lenFt,1) : "— NO COORDS",
+      r.slopePct!=null ? fmt(r.slopePct,2)+"%" : (r.lenFt!=null ? "— NO INVERTS" : "—"),
+      r.flag ? "⚠ BELOW JOB MINIMUM" : "" ];
+    cells.forEach(function(cell,ci){
+      o.push('<text x="'+(xs[ci]+0.07)+'" y="'+(y+0.13)+'" font-size="0.105" fill="'+(ci===4&&r.flag?(blue?"#ff9d94":"#b3261e"):ink)+'" font-family="IBM Plex Mono, monospace">'+esc(cell)+'</text>');
+    });
+    y+=rh;
+  });
+  var yT=y0+0.22;
+  xs.forEach(function(x){ o.push('<line x1="'+x+'" y1="'+yT+'" x2="'+x+'" y2="'+y+'" stroke="'+(blue?"rgba(255,255,255,.35)":"#a9b5c1")+'" stroke-width="0.008"/>'); });
+  o.push('<rect x="'+x0+'" y="'+yT+'" width="'+tw+'" height="'+(y-yT)+'" fill="none" stroke="'+ink+'" stroke-width="0.012"/>');
+  return o.join("");
+}
 function buildTableSVGs(sh, kind){
   var isPts = kind==="points", rows=[];
   if(isPts){
@@ -3049,9 +3083,33 @@ function buildTableSVGs(sh, kind){
         var foot=rows.length+(isPts?" points":" structures")+" total";
         if(sh.notes) foot+=" · "+sh.notes.split("\n")[0];
         o.push('<text x="'+dx0+'" y="'+(yEnd+0.32)+'" font-size="0.125" fill="'+faint+'">'+esc(foot)+'</text>');
+        if(!isPts && pg===pages-1){
+          var runsHere=pipeRuns();
+          var needH=0.22+0.24+runsHere.length*0.19+0.15;
+          if(runsHere.some(function(r){ return r.slopePct!=null; }) && (yEnd+0.55+needH)<=(H2-mm-tbH2-0.1))
+            o.push(pipeRunsSVG(dx0, yEnd+0.55, tw, ink, faint, sh.bgType==="blue"));
+        }
         return o.join("");
       }));
     })(pg);
+  }
+  if(!isPts){
+    /* runs that did not fit under the last schedule page get their own */
+    var runsAll=pipeRuns();
+    if(runsAll.some(function(r){ return r.slopePct!=null; })){
+      var lastChunk=rows.length ? (rows.length%per || per) : 0;
+      var lastYEnd=m+0.3+0.75+0.3+lastChunk*0.21;
+      var needH2=0.22+0.24+runsAll.length*0.19+0.15;
+      var fits=rows.length>0 && ((H-m-tbH-0.25)-(lastYEnd+0.55))>=needH2;
+      if(!fits){
+        svgs.push(sheetFrame(sh, "—", function(W2,H2,mm,tbH2,ink){
+          var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+          var o=['<text x="'+(mm+0.3)+'" y="'+(mm+0.64)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+'</text>'];
+          o.push(pipeRunsSVG(mm+0.3, mm+1.0, W2-2*mm-0.6, ink, faint, sh.bgType==="blue"));
+          return o.join("");
+        }));
+      }
+    }
   }
   return svgs;
 }
@@ -3515,18 +3573,39 @@ function renderTable(){
   });
   renderStructList();
 }
+/* pipe runs: consecutive structures in schedule order. Length comes
+   from the structure coordinates, slope from the invert drop — nothing
+   is estimated, and a run missing data says so instead of guessing. */
+function pipeRuns(){
+  var runs=[];
+  for(var i=0;i<S.structures.length-1;i++){
+    var a=S.structures[i], b=S.structures[i+1];
+    var len=null, slope=null;
+    if(a.fx!=null && b.fx!=null){
+      var dx=b.fx-a.fx, dy=b.fy-a.fy;
+      len=Math.sqrt(dx*dx+dy*dy);
+      if(a.invert!=null && a.invert!=="" && b.invert!=null && b.invert!=="" && len>0)
+        slope=(parseFloat(a.invert)-parseFloat(b.invert))/len*100;
+    }
+    runs.push({ from:a.label, to:b.label, lenFt:len, slopePct:slope,
+      flag: slope!=null && S.pipeMinSlope!=null && S.pipeMinSlope>0 && slope<S.pipeMinSlope });
+  }
+  return runs;
+}
 function renderStructList(){
   var list=$("structList"); if(!list) return;
-  if(!S.structures.length){ list.style.display="none"; list.innerHTML=""; return; }
+  var info=$("pipeRunsInfo");
+  if(!S.structures.length){ list.style.display="none"; list.innerHTML=""; if(info) info.textContent=""; return; }
   list.style.display="block";
   var html="";
   S.structures.forEach(function(st){
     var meta=STRUCT_TYPES[st.type]||STRUCT_TYPES.generic;
     var detail=fmt(st.ox, S.coordMode==="latlon"?6:2)+", "+fmt(st.oy, S.coordMode==="latlon"?6:2)
-      + (st.rim!=null&&st.rim!=="" ? " · RIM "+fmt(st.rim,2) : "")
-      + (st.invert!=null&&st.invert!=="" ? " · INV "+fmt(st.invert,2) : "")
       + (st.size ? " · "+esc(st.size) : "");
-    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><strong>'+esc(st.label)+'</strong> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span></span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
+    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><strong>'+esc(st.label)+'</strong> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span><br />'
+      +'<label class="stInp">Rim <input type="number" step="any" data-srim="'+esc(st.uid)+'" value="'+(st.rim!=null&&st.rim!==""?fmt(st.rim,2):"")+'" placeholder="—" /></label>'
+      +'<label class="stInp">Invert <input type="number" step="any" data-sinv="'+esc(st.uid)+'" value="'+(st.invert!=null&&st.invert!==""?fmt(st.invert,2):"")+'" placeholder="—" /></label>'
+      +'</span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
   });
   list.innerHTML=html;
   list.querySelectorAll("[data-sdel]").forEach(function(btn){
@@ -3536,6 +3615,26 @@ function renderStructList(){
       renderAll(); toast("Structure removed.");
     });
   });
+  list.querySelectorAll("[data-srim],[data-sinv]").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var uid=inp.getAttribute("data-srim")||inp.getAttribute("data-sinv");
+      var st=null; S.structures.forEach(function(x){ if(x.uid===uid) st=x; });
+      if(!st) return;
+      var v=inp.value.trim()==="" ? null : parseFloat(inp.value);
+      if(inp.hasAttribute("data-srim")) st.rim=(v!=null&&isFinite(v))?v:null;
+      else st.invert=(v!=null&&isFinite(v))?v:null;
+      renderAll(); scheduleAutosave();
+    });
+  });
+  if(info){
+    var runs=pipeRuns();
+    info.innerHTML = runs.length ? runs.map(function(r){
+      return "<strong>"+esc(r.from)+" → "+esc(r.to)+"</strong>: "
+        +(r.lenFt!=null ? fmt(r.lenFt,1)+" ft" : "no coordinates")
+        +(r.slopePct!=null ? " · slope "+fmt(r.slopePct,2)+"%" : (r.lenFt!=null ? " · set both inverts for a slope" : ""))
+        +(r.flag ? ' · <span style="color:#b3261e;font-weight:700">below job minimum</span>' : "");
+    }).join("<br />") : "";
+  }
 }
 function updateContourInfo(){
   var el=$("contourInfo"); if(!el) return;
@@ -3727,6 +3826,11 @@ $("btnSlopeMode").addEventListener("click",function(){
 });
 $("btnSlopeClear").addEventListener("click",function(){
   S.slopePick=[]; syncSlopeUI(); renderSheet(); scheduleAutosave();
+});
+$("pipeMinSlope").addEventListener("change",function(){
+  var v=parseFloat(val("pipeMinSlope"));
+  S.pipeMinSlope=(isFinite(v)&&v>0)?v:null;
+  renderAll(); scheduleAutosave();
 });
 $("btnPlaceMode").addEventListener("click",function(){
   var on=!S.placeMode;
@@ -4076,6 +4180,7 @@ function collectJobData(){
     quantities:S.quantities, qtyPrint:!!S.qtyPrint,
     profileAlign:S.profileAlign ? {verts:S.profileAlign.verts, intervalFt:S.profileAlign.intervalFt, widthFt:S.profileAlign.widthFt} : null,
     slopePick:S.slopePick||[],
+    pipeMinSlope:S.pipeMinSlope,
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
@@ -4194,6 +4299,8 @@ function applyJobData(d){
   S.alignMode=false;
   S.slopePick=Array.isArray(d.slopePick) ? d.slopePick : [];
   S.slopeMode=false;
+  S.pipeMinSlope=(typeof d.pipeMinSlope==="number" && d.pipeMinSlope>0) ? d.pipeMinSlope : null;
+  var pms=$("pipeMinSlope"); if(pms) pms.value=S.pipeMinSlope!=null?S.pipeMinSlope:"";
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
     return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
@@ -4322,6 +4429,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
     S.propPoints=[]; S.quantities=null; S.qtyPrint=false; QTY_MSG=""; var _qp=$("qtyPrint"); if(_qp) _qp.checked=false;
     S.profileAlign=null; S.alignMode=false; S.slopePick=[]; S.slopeMode=false; setClickMode(null);
+    S.pipeMinSlope=null; var _pms=$("pipeMinSlope"); if(_pms) _pms.value="";
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
