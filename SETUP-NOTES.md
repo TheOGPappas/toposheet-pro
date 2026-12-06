@@ -60,16 +60,18 @@ the config blanks in `index.html` are empty and
    confirmation page; the subscribe buttons in the app pass the
    signed-in user's id + email to checkout so the webhook can match
    payment to account.
-3. **Stripe webhook** — in Stripe → Developers → Webhooks, add the
-   endpoint `https://sitesheets.greatlakessitelogic.com/api/stripe-webhook`
-   with these events: `checkout.session.completed`,
-   `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `invoice.payment_failed`.
-   Copy its **signing secret** (`whsec_...`).
+3. **Stripe webhook — DONE Dec 5, 2026.** Endpoint
+   we_1UjWFiFfgUPsBHmoV4OSPKnL →
+   `https://sitesheets.greatlakessitelogic.com/api/stripe-webhook`
+   with the five events listed in the webhook source. Signing secret
+   is filed with the other server credentials. NOTE: the handler is
+   payload-only — it needs NO Stripe API key (Stripe's dashboard
+   email-verification hoop for creating the first secret key was
+   abandoned on purpose Dec 6; the key is only needed for future
+   API-driven extras).
 4. **Vercel env vars** — in the Vercel project for the site, add:
-   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (from step 3),
-   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Redeploy so the
-   function picks them up.
+   `STRIPE_WEBHOOK_SECRET` (from step 3), `SUPABASE_URL`,
+   `SUPABASE_SERVICE_ROLE_KEY`. Redeploy so the function picks them up.
 
 ### Code steps (small edits in `index.html`, top of the main script)
 

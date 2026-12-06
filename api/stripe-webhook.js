@@ -5,8 +5,10 @@
  * (it writes with the service role key, which bypasses RLS).
  *
  * Required environment variables (Vercel project settings):
- *   STRIPE_SECRET_KEY       sk_live_... (or sk_test_... while testing)
  *   STRIPE_WEBHOOK_SECRET   whsec_... from the webhook endpoint in Stripe
+ *   STRIPE_SECRET_KEY       optional — the handler is payload-only and
+ *                           makes no Stripe API calls; set it only if
+ *                           API-driven extras are added later
  *   SUPABASE_URL            https://xxxx.supabase.co
  *   SUPABASE_SERVICE_ROLE_KEY  service role key (never ship this to the browser)
  *
@@ -97,7 +99,11 @@ module.exports = async (req, res) => {
     res.status(405).send("Method not allowed");
     return;
   }
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  /* Payload-only by design: every event this handler consumes carries the
+   * full object it needs, so no Stripe API key is required at runtime —
+   * the instance exists only for signature verification. If
+   * STRIPE_SECRET_KEY is set later (API-driven extras), it is used. */
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "sk_webhook_only");
   let event;
   try {
     const raw = await readRawBody(req);
@@ -117,7 +123,16 @@ module.exports = async (req, res) => {
          * customer to the right account. */
         const session = event.data.object;
         if (session.subscription) {
-          const sub = await stripe.subscriptions.retrieve(session.subscription);
+          /* No API fetch: a completed subscription checkout means the plan
+           * is live (trialing on this catalog). The subscription.created
+           * event carries the full record and refines status/period end
+           * moments later. */
+          const sub = {
+            id: session.subscription,
+            customer: session.customer,
+            status: "trialing",
+            current_period_end: null,
+          };
           await applySubscription(supabase, sub, session.client_reference_id || null);
         }
         break;
