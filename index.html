@@ -147,6 +147,12 @@
   .sheetMeta{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center;margin:.7rem auto 0;max-width:900px;
     font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink2)}
   .dropActive{outline:3px dashed var(--accent);outline-offset:-6px}
+  .crswarn{display:none;margin:.55rem 0;padding:.55rem .65rem;border:1px solid #d8a13a;background:#fdf6e0;color:#5c430a;border-radius:.45rem;font-size:.86rem;line-height:1.45}
+  .crswarn.show{display:block}
+  .crswarn button{margin:.4rem .35rem 0 0}
+  .crscur{font-size:.92rem;margin:.1rem 0 .45rem}
+  .crsrow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.45rem}
+  .crsrow select,.crsrow input[type="text"]{flex:1;min-width:8.5rem}
   .toast{position:fixed;left:50%;bottom:1.1rem;transform:translateX(-50%) translateY(20px);background:#17222e;color:#fff;
     padding:.6rem 1rem;border-radius:8px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -290,10 +296,35 @@
       <div class="field"><label for="coordMode">Coordinate type in your file</label>
         <select id="coordMode">
           <option value="latlon">Latitude / Longitude (decimal degrees)</option>
-          <option value="stateplane" selected>State Plane — Easting / Northing (ft)</option>
+          <option value="stateplane" selected>Projected — Easting / Northing</option>
           <option value="local">Local X / Y (ft) — no satellite alignment</option>
         </select>
         <p class="hint" id="coordHint">Michigan South Zone (EPSG:2253, NAD83 ft) is used to line the points up on the satellite image.</p>
+      </div>
+      <div class="field" id="crsPanel">
+        <label>Coordinate system</label>
+        <div class="crscur" id="crsCurrent"></div>
+        <input id="crsSearch" type="text" placeholder="Search systems — try “Texas”, “Ontario”, “27700”…" autocomplete="off" />
+        <div class="crsrow">
+          <select id="crsPlace" aria-label="Browse systems by place"><option value="">Browse by place…</option></select>
+          <select id="crsPick" aria-label="Choose a coordinate system"><option value="">Choose a system…</option></select>
+        </div>
+        <div class="crsrow">
+          <span style="font-size:.86rem">UTM zone</span>
+          <select id="utmZone" aria-label="UTM zone" style="flex:0 1 5.2rem"></select>
+          <select id="utmHemi" aria-label="UTM hemisphere" style="flex:0 1 4.6rem"><option value="N">North</option><option value="S">South</option></select>
+          <button class="btn small" id="btnUtm" type="button">Use UTM</button>
+          <button class="btn small" id="btnUtmAuto" type="button">UTM — pick my zone</button>
+        </div>
+        <div class="crsrow">
+          <button class="btn small" id="btnCrsLocate" type="button">Detect from my location</button>
+          <label class="btn small" for="crsPrjFile" style="cursor:pointer">Use a .prj file…</label>
+          <input id="crsPrjFile" type="file" accept=".prj" style="display:none" />
+        </div>
+        <p class="hint" id="crsHint2">Every EPSG projected system that a browser can compute honestly is in the catalog — search it, browse by place, or drop a .prj file anywhere on the sheet. Systems that need grid-shift files are left out rather than approximated silently.</p>
+        <div class="crswarn" id="crsWarn"></div>
+        <input type="hidden" id="crsCode" value="2253" />
+        <input type="hidden" id="crsAuto" value="" />
       </div>
       <div class="field"><label for="colFormat">Column order in your file</label>
         <select id="colFormat">
@@ -358,12 +389,18 @@
       </div>
       <div class="field"><label for="cadCoord">Coordinates inside that file</label>
         <select id="cadCoord">
-          <option value="auto" selected>Auto — same system as the points above (State Plane ft for DXF, lat/lon for KML)</option>
-          <option value="stateplane">State Plane feet (EPSG:2253)</option>
+          <option value="auto" selected>Auto — same system as the points above (job system for DXF, lat/lon for KML)</option>
+          <option value="stateplane">The coordinate system picked above (job system)</option>
+          <option value="other">Projected — a different system…</option>
           <option value="latlon">Latitude / Longitude (WGS84)</option>
           <option value="local">Local X / Y feet</option>
         </select>
-        <p class="hint">DXF drawings are assumed to be in feet in the system picked here. KML/KMZ are always lat/lon by definition and are converted for you. If a converted file lands in the wrong place, re-import with a different system picked.</p>
+        <div class="crsrow" id="cadCrsRow" style="display:none">
+          <input id="cadCrsSearch" type="text" placeholder="Search systems for the CAD file…" autocomplete="off" />
+          <select id="cadCrsPick" aria-label="Choose the CAD file's coordinate system"><option value="">Choose a system…</option></select>
+          <input type="hidden" id="cadCrsCode" value="" />
+        </div>
+        <p class="hint">DXF drawings are drawn in the units of the system picked here. KML/KMZ are always lat/lon by definition and are converted for you. A GeoJSON that names its own system (a “crs” member) is honoured automatically. If a converted file lands in the wrong place, re-import with a different system picked.</p>
       </div>
       <label class="checkrow"><input type="checkbox" id="optImportLabels" checked /><span>Imported names &amp; text labels on the sheet</span></label>
       <label class="checkrow"><input type="checkbox" id="optImportFill" checked /><span>Light fill inside imported polygons</span></label>
@@ -552,6 +589,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 
 <div class="toast" id="toast"></div>
 
+<script src="proj4.js"></script>
 <script>
 "use strict";
 /* ============================== state ============================== */
@@ -782,8 +820,374 @@ var LCC = (function(){
   }
   return { fwd:fwd, inv:inv };
 })();
-function spToLatLon(e,n){ try{ return LCC.inv(e,n); }catch(err){ return null; } }
-function latLonToSP(lat,lon){ try{ return LCC.fwd(lat,lon); }catch(err){ return null; } }
+function spToLatLon(e,n){
+  if(S.crs && S.crs.code!==2253){
+    var P=crsProj(); if(!P) return null;
+    try{ var r=P.inverse([e,n]); if(!r||!isFinite(r[0])||!isFinite(r[1])) return null; return {lat:r[1], lon:r[0]}; }catch(err){ return null; }
+  }
+  try{ return LCC.inv(e,n); }catch(err){ return null; }
+}
+function latLonToSP(lat,lon){
+  if(S.crs && S.crs.code!==2253){
+    var P=crsProj(); if(!P) return null;
+    try{ var r=P.forward([lon,lat]); if(!r||!isFinite(r[0])||!isFinite(r[1])) return null; return {e:r[0], n:r[1]}; }catch(err){ return null; }
+  }
+  try{ return LCC.fwd(lat,lon); }catch(err){ return null; }
+}
+
+/* ================= coordinate systems (CRS engine) =================
+   S.crs is the job's projected coordinate system:
+   {code, name, unit, unitM, def} — code is an EPSG number, or the string
+   "UTM" with epsg/zone/south set for a UTM choice. Everything projected
+   routes through proj4 (vendored as proj4.js) using the EPSG catalog in
+   crs-data.js, loaded lazily the first time it is needed. EPSG:2253
+   keeps the hand-checked native LCC above so existing Michigan jobs
+   stay bit-for-bit identical and work before the catalog arrives.
+   The catalog only contains systems verified against reference values
+   (forward/inverse within 0.15 m over the home area, round-trips within
+   1 mm); systems that need grid-shift files are excluded, not fudged. */
+var CRS_FT_M = 0.3048; /* one international foot, in metres */
+S.crsAuto = "";
+S.crs = { code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null };
+var CRS_DATA = null, CRS_LOADING = false, CRS_WAITERS = [];
+var CRS_PROJ_CACHE = {};
+function crsIsUTM(){ return !!S.crs && S.crs.code==="UTM"; }
+function crsEpsg(){ return crsIsUTM() ? S.crs.epsg : (S.crs ? S.crs.code : 2253); }
+function crsUnitFt(){ return (S.crs ? S.crs.unitM : 0.3048) / CRS_FT_M; } /* plot feet per CRS unit */
+function crsUnitLabel(u){ u=(u==null?(S.crs?S.crs.unit:""):u); return u==="foot"?"feet":u==="US survey foot"?"US survey feet":u==="metre"?"meters":(u||"units"); }
+function niceStep(x){ /* nearest 1 / 2 / 2.5 / 5 x 10^n step — the app's foot steps survive unchanged */
+  if(!(x>0)) return 1;
+  var p=Math.pow(10, Math.floor(Math.log10(x))), best=null, bd=1e18;
+  [1,2,2.5,5,10].forEach(function(m){ var v=m*p, d=Math.abs(v-x); if(d<bd){ bd=d; best=v; } });
+  return best;
+}
+function crsTitleText(){
+  if(S.coordMode==="latlon") return "WGS84 LAT/LON";
+  if(S.coordMode==="local") return "LOCAL GRID";
+  return (S.crs.name||"").toUpperCase() + " · EPSG:" + crsEpsg();
+}
+function coordHintText(){
+  if(S.coordMode==="stateplane") return S.crs.name + " (EPSG:" + crsEpsg() + ") is used to line the points up on the satellite image.";
+  if(S.coordMode==="latlon") return "Decimal degrees (WGS84). Columns: Longitude = X, Latitude = Y.";
+  return "Plain X/Y feet. Satellite can't align to local coords — use your own background image, blueprint blue, or white.";
+}
+function crsProj(){
+  if(!window.proj4 || !S.crs || S.crs.code===2253) return null;
+  var key="EPSG:"+crsEpsg();
+  try{
+    if(CRS_PROJ_CACHE[key]) return CRS_PROJ_CACHE[key];
+    if(!proj4.defs(key) && S.crs.def) proj4.defs(key, S.crs.def);
+    var P=proj4(key); CRS_PROJ_CACHE[key]=P; return P;
+  }catch(e){ return null; }
+}
+/* catalog entry for any code: {name, def, unit, unitM, area:[w,s,e,n], areaName} */
+function crsEntry(code){
+  code=+code;
+  if(code===2253) return { name:"NAD83 / Michigan South (ft)", def:null, unit:"foot", unitM:0.3048, area:[-87.2,41.69,-82.13,44.22], areaName:"United States (USA) - Michigan" };
+  if(!CRS_DATA || !CRS_DATA.defs[code]) return null;
+  var d=CRS_DATA.defs[code];
+  return { name:d[0], def:d[1], unit:d[2], unitM:d[3], area:[d[5],d[6],d[7],d[8]], areaName:d[9]||"" };
+}
+function crsProjFor(code){
+  code=+code;
+  if(!window.proj4 || code===2253) return null;
+  var key="EPSG:"+code;
+  try{
+    if(CRS_PROJ_CACHE[key]) return CRS_PROJ_CACHE[key];
+    if(!proj4.defs(key)){
+      var ent=crsEntry(code), def=ent?ent.def:null;
+      if(!def && code>=32601 && code<=32660) def=utmDef(code-32600, false);
+      if(!def && code>=32701 && code<=32760) def=utmDef(code-32700, true);
+      if(!def) return null;
+      proj4.defs(key, def);
+    }
+    var P=proj4(key); CRS_PROJ_CACHE[key]=P; return P;
+  }catch(e){ return null; }
+}
+function crsInvWith(code, e, n){ /* inverse via any catalog system -> {lat,lon}|null */
+  code=+code;
+  if(code===crsEpsg()) return spToLatLon(e,n);
+  if(code===2253){ try{ return LCC.inv(e,n); }catch(err){ return null; } }
+  var P=crsProjFor(code); if(!P) return null;
+  try{ var r=P.inverse([e,n]); if(!r||!isFinite(r[0])||!isFinite(r[1])) return null; return {lat:r[1], lon:r[0]}; }catch(err){ return null; }
+}
+var CRS_LOAD_FAILED=false;
+function loadCrsData(cb, force){
+  if(CRS_DATA){ if(cb) cb(true); return; }
+  if(CRS_LOAD_FAILED && !force){ if(cb) cb(false); return; }
+  if(force) CRS_LOAD_FAILED=false;
+  if(cb) CRS_WAITERS.push(cb);
+  if(CRS_LOADING) return;
+  CRS_LOADING=true;
+  var sc=document.createElement("script");
+  sc.src="crs-data.js";
+  sc.onload=function(){ CRS_DATA=window.CRS_DATA||null; CRS_LOADING=false; var w=CRS_WAITERS; CRS_WAITERS=[]; w.forEach(function(f){ f(!!CRS_DATA); }); buildCrsPicker(); };
+  sc.onerror=function(){ CRS_LOADING=false; CRS_LOAD_FAILED=true; var w=CRS_WAITERS; CRS_WAITERS=[]; w.forEach(function(f){ f(false); }); };
+  document.head.appendChild(sc);
+}
+function utmZoneForLon(lon){ return Math.min(60, Math.max(1, Math.floor((lon+180)/6)+1)); }
+function utmDef(zone, south){ return "+proj=utm +zone="+zone+(south?" +south":"")+" +datum=WGS84 +units=m +no_defs"; }
+function applyCrsObject(c, keepData){
+  S.crs=c;
+  var cf=$("crsCode"); if(cf) cf.value=String(crsEpsg());
+  var ca=$("crsAuto"); if(ca) ca.value=S.crsAuto||"";
+  syncCrsUI();
+  if(!keepData){ S.sat={url:"",key:""}; S.satBounds=null; convertPoints(); syncImported(); renderAll(); }
+}
+function setUtm(zone, south, keepData){
+  zone=Math.min(60, Math.max(1, parseInt(zone,10)||17)); south=!!south;
+  S.crsAuto="";
+  applyCrsObject({ code:"UTM", epsg:(south?32700:32600)+zone, zone:zone, south:south,
+    name:"WGS 84 / UTM zone "+zone+(south?"S":"N"), unit:"metre", unitM:1, def:utmDef(zone, south) }, keepData);
+}
+function setCrs(code, opts){
+  opts=opts||{};
+  code=+code;
+  if(code===2253){ S.crsAuto=""; applyCrsObject({ code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null }, opts.keepData); return; }
+  var ent=crsEntry(code);
+  if(ent){ S.crsAuto=""; applyCrsObject({ code:code, name:ent.name, unit:ent.unit, unitM:ent.unitM, def:ent.def }, opts.keepData); return; }
+  /* not built in — pull the catalog, then apply */
+  S._crsPending=true;
+  loadCrsData(function(ok){
+    S._crsPending=false;
+    var e2=ok?crsEntry(code):null;
+    if(e2){ S.crsAuto=""; applyCrsObject({ code:code, name:e2.name, unit:e2.unit, unitM:e2.unitM, def:e2.def }, opts.keepData); }
+    else if(!opts.silent) toast("Couldn't load that coordinate system — check your connection and try again.");
+    crsCheckPoints();
+  });
+}
+function setUtmAuto(south){
+  /* zone from the best location context we have: the data itself, then
+     the current system's home area, then Michigan (the default home). */
+  var lon=null, i;
+  if(S.points.length){
+    var la=0, lo=0, n=0;
+    for(i=0;i<S.points.length;i++){ if(S.points[i].lat!=null){ la+=S.points[i].lat; lo+=S.points[i].lon; n++; } }
+    if(n) lon=lo/n;
+  }
+  if(lon==null){
+    var ent=crsEntry(crsEpsg());
+    if(ent && ent.area) lon=(ent.area[0]+ent.area[2])/2;
+    else lon=-84.3667;
+  }
+  setUtm(utmZoneForLon(lon), south);
+  toast("UTM zone "+S.crs.zone+(south?"S":"N")+" selected from your data's location — check the zone shown above if your site sits near a zone boundary.");
+}
+function syncCrsUI(){
+  var panel=$("crsPanel"); if(panel) panel.style.display = S.coordMode==="stateplane" ? "" : "none";
+  var cur=$("crsCurrent");
+  if(cur) cur.innerHTML="<strong>"+esc(S.crs.name)+"</strong> · EPSG:"+crsEpsg()+" · units: "+esc(crsUnitLabel());
+  if(crsIsUTM()){
+    var uz=$("utmZone"); if(uz) uz.value=String(S.crs.zone);
+    var uh=$("utmHemi"); if(uh) uh.value=S.crs.south?"S":"N";
+  }
+  var hint=$("coordHint"); if(hint) hint.textContent=coordHintText();
+}
+/* ---- CRS picker (search + browse by place + featured lists) ---- */
+function crsSearchMatches(q){
+  q=String(q||"").trim().toLowerCase(); if(!q || !CRS_DATA) return [];
+  var toks=q.split(/\s+/), out=[];
+  var codes=Object.keys(CRS_DATA.defs);
+  for(var i=0;i<codes.length;i++){
+    var d=CRS_DATA.defs[codes[i]];
+    var hay=(codes[i]+" "+d[0]+" "+(d[9]||"")+" "+d[4]).toLowerCase();
+    var ok=true; for(var t=0;t<toks.length;t++){ if(hay.indexOf(toks[t])<0){ ok=false; break; } }
+    if(ok){ out.push(+codes[i]); if(out.length>=90) break; }
+  }
+  out.sort(function(a,b){ return CRS_DATA.defs[a][0]<CRS_DATA.defs[b][0]?-1:1; });
+  return out;
+}
+function fillCrsPick(sel, codes, keepFirst){
+  if(!sel) return;
+  var html=keepFirst?'<option value="">Choose a system…</option>':"";
+  codes.forEach(function(c){
+    var ent=crsEntry(c); if(!ent) return;
+    html+='<option value="'+c+'">'+esc(ent.name)+' (EPSG:'+c+')</option>';
+  });
+  sel.innerHTML=html;
+}
+function buildCrsPicker(){
+  var placeSel=$("crsPlace"), pickSel=$("crsPick");
+  if(placeSel && CRS_DATA){
+    var places=Object.keys(CRS_DATA.places).sort();
+    placeSel.innerHTML='<option value="">Browse by place…</option>'+places.map(function(p){
+      return '<option value="'+esc(p)+'">'+esc(p)+' ('+CRS_DATA.places[p].length+')</option>';
+    }).join("");
+  }
+  if(pickSel && CRS_DATA){
+    var html='<option value="">Choose a system…</option>';
+    Object.keys(CRS_DATA.featured||{}).forEach(function(g){
+      html+='<optgroup label="'+esc(g)+'">';
+      CRS_DATA.featured[g].forEach(function(c){ var ent=crsEntry(c); if(ent) html+='<option value="'+c+'">'+esc(ent.name)+' (EPSG:'+c+')</option>'; });
+      html+='</optgroup>';
+    });
+    pickSel.innerHTML=html;
+  }
+  var zp=$("utmZone");
+  if(zp && !zp.options.length){
+    var zh=""; for(var z=1;z<=60;z++) zh+='<option value="'+z+'"'+(z===17?" selected":"")+'>'+z+'</option>';
+    zp.innerHTML=zh;
+  }
+}
+/* ---- honesty checks: never fail silently ---- */
+function hideCrsWarn(){ var w=$("crsWarn"); if(w){ w.className="crswarn"; w.innerHTML=""; } }
+function showCrsWarn(html, candidate){
+  var w=$("crsWarn"); if(!w) return;
+  w.innerHTML=html+(candidate?' <button class="btn small" id="crsWarnGo" type="button">Switch to '+esc(candidate.name)+'</button>':"")
+    +' <button class="btn small" id="crsWarnHide" type="button">Dismiss</button>';
+  w.className="crswarn show";
+  var go=$("crsWarnGo");
+  if(go && candidate) go.addEventListener("click",function(){ hideCrsWarn(); setCrs(candidate.code); toast("Coordinate system switched to "+candidate.name+"."); });
+  var hd=$("crsWarnHide"); if(hd) hd.addEventListener("click",hideCrsWarn);
+}
+function crsInsideArea(ll, area, shrink){
+  if(!ll || !area) return false;
+  var w=area[0], s=area[1], e=area[2], n=area[3];
+  var spanLon = e>=w ? (e-w) : (e+360-w);
+  var mx=spanLon*(shrink||0), my=(n-s)*(shrink||0);
+  var rel = ((ll.lon - w) % 360 + 360) % 360; /* longitude east of the west edge */
+  return rel>=mx && rel<=spanLon-mx && ll.lat>=s+my && ll.lat<=n-my;
+}
+function crsCheckPoints(){
+  if(S._crsPending) return;
+  if(S.coordMode!=="stateplane" || !S.points.length){ hideCrsWarn(); return; }
+  var bad=0;
+  S.points.forEach(function(p){ if(p.lat==null||p.lon==null) bad++; });
+  if(bad>0){
+    showCrsWarn("<strong>"+bad+" of "+S.points.length+" points couldn't be placed</strong> under "+esc(S.crs.name)+
+      " — they fall outside that system's reach. The file may use a different coordinate system; search above or drop its .prj file on the sheet.", null);
+    loadCrsData(function(){ scanCrsMismatch(); });
+    return;
+  }
+  /* Cheap home-area check for the systems whose area is known without
+     the catalog (the built-in and UTM), so a plain Michigan job never
+     has to download the catalog just to be checked. */
+  var area=null;
+  if(S.crs.code===2253) area=crsEntry(2253).area;
+  else if(crsIsUTM()) area=[(S.crs.zone-1)*6-180.5, S.crs.south?-80:0, (S.crs.zone-1)*6-173.5, S.crs.south?0:84];
+  if(area){
+    var la=0, lo=0;
+    S.points.forEach(function(p){ la+=p.lat; lo+=p.lon; });
+    var ll={lat:la/S.points.length, lon:lo/S.points.length};
+    if(!crsInsideArea(ll, area, 0)){
+      showCrsWarn("These points land outside <strong>"+esc(S.crs.name)+"</strong>'s home area — the file may use a different coordinate system.", null);
+      loadCrsData(function(ok){ if(ok) scanCrsMismatch(); });
+      return;
+    }
+    hideCrsWarn();
+    return;
+  }
+  if(CRS_DATA) scanCrsMismatch();
+  else hideCrsWarn();
+}
+function scanCrsMismatch(){
+  if(!CRS_DATA || !S.points.length || S.coordMode!=="stateplane") return;
+  var cx=0, cy=0, i, p;
+  S.points.forEach(function(pt){ cx+=pt.ox; cy+=pt.oy; });
+  cx/=S.points.length; cy/=S.points.length;
+  var far=S.points[0], fd=-1;
+  S.points.forEach(function(pt){ var d=(pt.ox-cx)*(pt.ox-cx)+(pt.oy-cy)*(pt.oy-cy); if(d>fd){ fd=d; far=pt; } });
+  var spreadFile=Math.sqrt(fd); /* in file units */
+  function fits(code, invFn){
+    var ent=crsEntry(code); if(!ent) return false;
+    var ll=invFn(cx,cy); if(!ll || !crsInsideArea(ll, ent.area, 0)) return false;
+    var ll2=invFn(far.ox, far.oy); if(!ll2 || !crsInsideArea(ll2, ent.area, 0)) return false;
+    /* spread consistency: the inverted ground spread must match the
+       file spread in this system's units — kills unit-flavour mixups */
+    var gm=Math.hypot((ll2.lon-ll.lon)*111319.49*Math.cos(ll.lat*Math.PI/180), (ll2.lat-ll.lat)*110574.9);
+    var fm=spreadFile*ent.unitM;
+    if(fm<1) return true;
+    return Math.abs(gm-fm) <= 0.3*Math.max(gm,fm);
+  }
+  if(fits(crsEpsg(), function(x,y){ return spToLatLon(x,y); })){ hideCrsWarn(); return; }
+  /* degrees in a projected file? */
+  var allDeg=true;
+  S.points.forEach(function(pt){ if(Math.abs(pt.ox)>180||Math.abs(pt.oy)>90) allDeg=false; });
+  if(allDeg){
+    showCrsWarn("These values look like <strong>latitude/longitude degrees</strong>, not projected coordinates. Switch the coordinate type above to “Latitude / Longitude”.", null);
+    return;
+  }
+  var best=null, bestScore=1e9;
+  /* region prior: a stray file almost always belongs to the region the
+     job is already in — same-family zones (every UTM zone "fits" a UTM
+     file) are told apart by distance from the current system's home. */
+  var curEnt=crsEntry(crsEpsg()), curCx=null, curCy=null, curArea=null;
+  if(curEnt && curEnt.area){ curCx=(curEnt.area[0]+curEnt.area[2])/2; curCy=(curEnt.area[1]+curEnt.area[3])/2; curArea=curEnt.area; }
+  function boxDist(lon, lat, a){
+    var dx=Math.max(a[0]-lon, 0, lon-a[2]), dy=Math.max(a[1]-lat, 0, lat-a[3]);
+    return Math.hypot(dx, dy);
+  }
+  Object.keys(CRS_DATA.defs).forEach(function(cs){
+    var code=+cs, ent=crsEntry(code); if(!ent) return;
+    var ll=crsInvWith(code, cx, cy); if(!ll || !crsInsideArea(ll, ent.area, 0)) return;
+    if(!fits(code, function(x,y){ return crsInvWith(code,x,y); })) return;
+    var clon=(ent.area[0]+ent.area[2])/2, clat=(ent.area[1]+ent.area[3])/2;
+    /* rank by plain distance from the inverted points to the area's
+       center, with hard penalties for the two ways garbage inversions
+       win by luck: postage-stamp offshore patches (an island roadstead
+       is never a job's working system) and continent/polar mapping
+       grids (longitude span over 60 degrees). */
+    var score=Math.abs(ll.lon-clon)+Math.abs(ll.lat-clat);
+    var offOnly=/offshore/i.test(ent.areaName||"") && !/onshore/i.test(ent.areaName||"");
+    if(offOnly && ((ent.area[2]-ent.area[0])<3 || (ent.area[3]-ent.area[1])<3)) score+=4;
+    else if(offOnly) score+=0.5;
+    if((ent.area[2]-ent.area[0])>60) score+=3;
+    if(curCx!=null) score+=0.01*Math.hypot(clon-curCx, clat-curCy);
+    /* strongest prior: how far the file lands, under this candidate,
+       from the region the job is already in */
+    if(curArea) score+=0.3*boxDist(ll.lon, ll.lat, curArea);
+    if(score<bestScore){ bestScore=score; best={code:code, name:ent.name, unit:ent.unit}; }
+  });
+  if(best){
+    showCrsWarn("These points don't land inside <strong>"+esc(S.crs.name)+"</strong>'s home area. This file looks like <strong>"+
+      esc(best.name)+"</strong> ("+esc(crsUnitLabel(best.unit))+").", best);
+  } else {
+    showCrsWarn("These points land outside <strong>"+esc(S.crs.name)+"</strong>'s home area, and no catalog system matched them. "+
+      "Double-check the system above — or drop the file's .prj on the sheet and I'll read it from there.", null);
+  }
+}
+function bestCrsForLatLon(lat, lon){
+  if(!CRS_DATA) return null;
+  var ll={lat:lat, lon:lon}, featCodes={};
+  Object.keys(CRS_DATA.featured||{}).forEach(function(g){ CRS_DATA.featured[g].forEach(function(c){ featCodes[c]=1; }); });
+  var bestFeat=null, bestAny=null, bestArea=1e18;
+  Object.keys(CRS_DATA.defs).forEach(function(cs){
+    var code=+cs, ent=crsEntry(code); if(!ent) return;
+    if(!crsInsideArea(ll, ent.area, 0)) return;
+    var a=Math.abs(ent.area[2]-ent.area[0])*Math.abs(ent.area[3]-ent.area[1]);
+    if(featCodes[code] && !bestFeat) bestFeat={code:code, name:ent.name};
+    if(a<bestArea){ bestArea=a; bestAny={code:code, name:ent.name}; }
+  });
+  return bestFeat || bestAny;
+}
+function applyPrjText(text){
+  var codes=text.match(/EPSG["\]]?\s*,\s*"?(\d{4,6})/gi);
+  function tryName(){
+    var m=text.match(/(?:PROJCS|PROJCRS|GEOGCS)\s*\[\s*"([^"]+)"/);
+    if(!m){ toast("Couldn't match that .prj to a known system — pick it from the list instead."); return; }
+    loadCrsData(function(ok){
+      if(!ok){ toast("Couldn't load the system catalog to read that .prj — pick the system from the list instead."); return; }
+      var want=m[1].replace(/[^a-z0-9]/gi,"").toLowerCase(), found=null;
+      Object.keys(CRS_DATA.defs).forEach(function(cs){
+        if(found) return;
+        var nm=CRS_DATA.defs[cs][0].replace(/[^a-z0-9]/gi,"").toLowerCase();
+        if(nm===want) found=+cs;
+      });
+      if(found){ setCrs(found); toast("Coordinate system set from the .prj file: "+crsEntry(found).name+"."); }
+      else toast("Couldn't match that .prj ("+m[1]+") to a catalog system — pick it from the list instead.");
+    });
+  }
+  if(codes && codes.length){
+    var code=+codes[codes.length-1].match(/(\d{4,6})/)[1];
+    if(code===2253 || crsEntry(code)){ setCrs(code); toast("Coordinate system set from the .prj file: "+S.crs.name+"."); return; }
+    loadCrsData(function(ok){
+      if(ok && crsEntry(code)){ setCrs(code); toast("Coordinate system set from the .prj file: "+S.crs.name+"."); }
+      else tryName();
+    });
+    return;
+  }
+  tryName();
+}
 
 /* ============================== CSV ============================== */
 function parseCSVText(text){
@@ -896,6 +1300,9 @@ function loadCSVText(text, sourceName){
    converts them into the same plot-feet space the topo points use, so CAD
    linework, KML overlays and CSV shots all share one sheet and one scale. */
 var IMP_SINK = [];
+var IMP_STAMP = null;   /* {forceSrc, crs} for the file currently being converted */
+var IMP_GEO_CRS = "";   /* EPSG code from a GeoJSON "crs" member, if it names one */
+var CAD_CRS = "";       /* system chosen in the CAD section's own picker ("other") */
 var ACI_COLORS = {1:"#d43a2f",2:"#b8860b",3:"#2e8b3a",4:"#1f8a8a",5:"#2456c8",6:"#b03ab0",7:"#2b2b2b",8:"#7a7a7a",9:"#a8a8a8"};
 var LAYER_PALETTE = ["#0f4c81","#b3541e","#1e7a3c","#7a3a8c","#a01c5e","#0e7c86","#8c6d1f","#54626e","#c22f4e","#3a6ea5"];
 function layerColor(name){
@@ -907,6 +1314,7 @@ function addEnt(kind, layer, color, src, pts, opts){
   opts=opts||{};
   if(!pts || !pts.length) return;
   IMP_SINK.push({uid:nextUid(), kind:kind, layer:String(layer||"0"), color:color||layerColor(layer), src:src,
+    crs:(src!=="latlon" && IMP_GEO_CRS) ? IMP_GEO_CRS : "",
     pts:pts, fpts:[], closed:!!opts.closed, text:opts.text||"", height:opts.height||0, name:opts.name||""});
 }
 
@@ -1067,6 +1475,11 @@ function unzipKML(buf){
 /* ---- GeoJSON ---- */
 function parseGeoJSON(text){
   var gj=JSON.parse(text);
+  IMP_GEO_CRS="";
+  if(gj.crs && gj.crs.properties && gj.crs.properties.name){
+    var gm=String(gj.crs.properties.name).match(/EPSG:{1,2}(\d+)/i);
+    if(gm && +gm[1]!==4326) IMP_GEO_CRS=gm[1];
+  }
   var feats = gj.type==="FeatureCollection" ? (gj.features||[]) : gj.type==="Feature" ? [gj] : [{geometry:gj, properties:{}}];
   feats.forEach(function(f){
     var props=f.properties||{}, layer=String(props.layer||props.Layer||props.name||"GeoJSON"), name=String(props.name||props.Name||"");
@@ -1085,29 +1498,44 @@ function parseGeoJSON(text){
   });
 }
 
-/* ---- coordinate plumbing for imported entities ---- */
+/* ---- coordinate plumbing for imported entities ----
+   Every imported entity is stamped with the system its coordinates live
+   in (ent.crs: an EPSG code, "local", or "" = the job system at import
+   time). Conversion to sheet feet routes through lat/lon whenever the
+   entity's system differs from the job's, so a DXF in one system can sit
+   on a job surveyed in another. */
+function entCrsKey(ent){
+  if(ent.crs) return ent.crs;
+  return crsEpsg();
+}
+function entLatLon(ent, pt){
+  if(ent.src==="latlon") return {lat:pt[1], lon:pt[0]};
+  var key=entCrsKey(ent);
+  if(key==="local") return null;
+  return crsInvWith(key, pt[0], pt[1]);
+}
 function ensureImportOrigin(){
   if(S.origin || !S.imported.length) return;
-  var latEnts=S.imported.filter(function(e){ return e.src==="latlon" && e.pts.length; });
-  var projEnts=S.imported.filter(function(e){ return e.src!=="latlon" && e.pts.length; });
-  var i, p;
-  if(latEnts.length){
-    var la=0, lo=0, n=0;
-    latEnts.forEach(function(e){ e.pts.forEach(function(pt){ lo+=pt[0]; la+=pt[1]; n++; }); });
+  var la=0, lo=0, n=0, cx=0, cy=0, m=0;
+  S.imported.forEach(function(e){
+    e.pts.forEach(function(pt){
+      cx+=pt[0]; cy+=pt[1]; m++;
+      var ll=entLatLon(e, pt);
+      if(ll){ la+=ll.lat; lo+=ll.lon; n++; }
+    });
+  });
+  if(!m) return;
+  cx/=m; cy/=m;
+  if(n){
     la/=n; lo/=n;
     if(S.coordMode==="latlon") S.origin={lat:la, lon:lo};
-    else if(S.coordMode==="stateplane"){ var sp=latLonToSP(la,lo); if(sp) S.origin={e:sp.e, n:sp.n}; }
-    else S.origin={x:0, y:0};
+    else if(S.coordMode==="stateplane"){ var sp=latLonToSP(la,lo); S.origin = sp ? {e:sp.e, n:sp.n} : {e:cx, n:cy}; }
+    else S.origin = S.imported.some(function(e){ return e.src==="latlon"; }) ? {x:0, y:0} : {x:cx, y:cy};
     return;
   }
-  if(projEnts.length){
-    var cx=0, cy=0, m=0;
-    projEnts.forEach(function(e){ e.pts.forEach(function(pt){ cx+=pt[0]; cy+=pt[1]; m++; }); });
-    cx/=m; cy/=m;
-    if(S.coordMode==="stateplane") S.origin={e:cx, n:cy};
-    else if(S.coordMode==="local") S.origin={x:cx, y:cy};
-    else { var ll=spToLatLon(cx,cy); if(ll) S.origin={lat:ll.lat, lon:ll.lon}; }
-  }
+  if(S.coordMode==="stateplane") S.origin={e:cx, n:cy};
+  else if(S.coordMode==="local") S.origin={x:cx, y:cy};
+  else { var ll2=spToLatLon(cx,cy); if(ll2) S.origin={lat:ll2.lat, lon:ll2.lon}; }
 }
 function syncImported(){
   if(!S.imported.length) return;
@@ -1131,10 +1559,14 @@ function syncImported(){
         f=latLonToFeet(pt[1], pt[0]);
         return f ? [f.fx, f.fy] : [0,0];
       }
+      /* projected entity */
+      if(S.coordMode==="local"){ f=origToFeet(pt[0], pt[1]); return [f.fx, f.fy]; }
+      var key=entCrsKey(ent);
+      if(S.coordMode==="stateplane" && +key===+crsEpsg()){ f=origToFeet(pt[0], pt[1]); return [f.fx, f.fy]; }
+      var ll=entLatLon(ent, pt);
+      if(ll){ f=latLonToFeet(ll.lat, ll.lon); if(f) return [f.fx, f.fy]; }
       if(S.coordMode==="latlon"){
         if(Math.abs(pt[0])<=180 && Math.abs(pt[1])<=90){ f=latLonToFeet(pt[1], pt[0]); return f ? [f.fx, f.fy] : [0,0]; }
-        var ll=spToLatLon(pt[0], pt[1]);
-        if(ll){ f=latLonToFeet(ll.lat, ll.lon); if(f) return [f.fx, f.fy]; }
         return [pt[0], pt[1]];
       }
       f=origToFeet(pt[0], pt[1]);
@@ -1195,8 +1627,24 @@ function renderImportPanel(){
     });
   });
 }
+function resolveCadStamp(ext){
+  if(ext==="kml"||ext==="kmz") return {forceSrc:"latlon", crs:""};
+  var cc=val("cadCoord");
+  if(cc==="latlon") return {forceSrc:"latlon", crs:""};
+  if(cc==="local") return {crs:"local"};
+  if(cc==="other") return {crs:CAD_CRS||""};
+  if(ext==="geojson"||ext==="json") return {crs:""}; /* per-entity: crs member, else the job system */
+  return {crs:String(crsEpsg())}; /* DXF: drawn in the job system */
+}
 function importEntities(fileName){
   var ents=IMP_SINK; IMP_SINK=[];
+  if(IMP_STAMP){
+    ents.forEach(function(ent){
+      if(IMP_STAMP.forceSrc) ent.src=IMP_STAMP.forceSrc;
+      if(ent.src!=="latlon" && !ent.crs) ent.crs=IMP_STAMP.crs||"";
+    });
+    IMP_STAMP=null;
+  }
   if(!ents.length){ toast("No drawable geometry found in "+fileName+" — lines, polylines, polygons, points and text convert; hatches and dimensions don't draw."); return; }
   if(S.sampleLoaded){
     /* the demo set steps aside so the sheet is purely the converted file */
@@ -1214,11 +1662,12 @@ function handleCADFile(file){
   if(!file) return;
   var ext=(file.name.split(".").pop()||"").toLowerCase();
   IMP_SINK=[];
+  IMP_STAMP=resolveCadStamp(ext);
   if(ext==="kmz"){
     file.arrayBuffer().then(function(buf){ return unzipKML(buf); }).then(function(text){
       try{ parseKML(text); }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); return; }
       importEntities(file.name);
-    }).catch(function(err){ toast("Couldn't read that KMZ — "+(err && err.message ? err.message : "unzip it and import the .kml inside")); });
+    }).catch(function(err){ IMP_STAMP=null; toast("Couldn't read that KMZ — "+(err && err.message ? err.message : "unzip it and import the .kml inside")); });
     return;
   }
   readFileAsText(file, function(t){
@@ -1226,7 +1675,7 @@ function handleCADFile(file){
       if(ext==="dxf") parseDXF(t);
       else if(ext==="kml") parseKML(t);
       else parseGeoJSON(t);
-    }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); IMP_SINK=[]; return; }
+    }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); IMP_SINK=[]; IMP_STAMP=null; return; }
     importEntities(file.name);
   });
 }
@@ -1248,12 +1697,11 @@ function convertPoints(){
     });
     S.origin={lat:lat0,lon:lon0};
   } else if(S.coordMode==="stateplane"){
-    var ex=Infinity,ny=Infinity;
-    S.points.forEach(function(p){ if(p.ox<ex)ex=p.ox; if(p.oy<ny)ny=p.oy; });
-    /* origin = rounded-down centroid-ish anchor so grid labels stay round */
+    /* origin = centroid anchor in CRS units; plot feet = CRS units x unit factor */
+    var kf=crsUnitFt();
     var cx=0, cy=0; S.points.forEach(function(p){cx+=p.ox;cy+=p.oy;}); cx/=S.points.length; cy/=S.points.length;
     S.points.forEach(function(p){
-      p.fx=p.ox-cx; p.fy=p.oy-cy; p.e=p.ox; p.n=p.oy;
+      p.fx=(p.ox-cx)*kf; p.fy=(p.oy-cy)*kf; p.e=p.ox; p.n=p.oy;
       var ll=spToLatLon(p.ox,p.oy); p.lat=ll?ll.lat:null; p.lon=ll?ll.lon:null;
     });
     S.origin={e:cx,n:cy};
@@ -1271,6 +1719,7 @@ function convertPoints(){
   if(maxx-minx<20){ var mx=(minx+maxx)/2; minx=mx-10; maxx=mx+10; }
   if(maxy-miny<20){ var my=(miny+maxy)/2; miny=my-10; maxy=my+10; }
   S.bounds={minx:minx,maxx:maxx,miny:miny,maxy:maxy,minz:minz,maxz:maxz};
+  crsCheckPoints();
 }
 
 /* ============================== satellite ============================== */
@@ -1306,8 +1755,8 @@ function updateSatellite(drawWpx){
   var lons=S.points.map(function(p){return p.lon;}).filter(function(v){return v!=null;});
   S.imported.forEach(function(ent){
     ent.pts.forEach(function(pt){
-      if(ent.src==="latlon"){ lats.push(pt[1]); lons.push(pt[0]); }
-      else if(S.coordMode==="stateplane"){ var ll=spToLatLon(pt[0],pt[1]); if(ll){ lats.push(ll.lat); lons.push(ll.lon); } }
+      var ll=entLatLon(ent, pt);
+      if(ll){ lats.push(ll.lat); lons.push(ll.lon); }
     });
   });
   if(!lats.length) return;
@@ -1381,18 +1830,19 @@ function latLonToFeet(lat,lon){
     return { fx:(lon-o.lon)*364567.2*cosL, fy:(lat-o.lat)*364567.2*1.0018 };
   }
   var sp=latLonToSP(lat,lon); if(!sp) return null;
-  return { fx:sp.e-S.origin.e, fy:sp.n-S.origin.n };
+  var kf=crsUnitFt();
+  return { fx:(sp.e-S.origin.e)*kf, fy:(sp.n-S.origin.n)*kf };
 }
 /* original coords <-> plot feet, for utility structures (shares the points origin) */
 function origToFeet(ox,oy){
   if(!S.origin) return {fx:0, fy:0};
   if(S.coordMode==="latlon") return latLonToFeet(oy,ox);
-  if(S.coordMode==="stateplane") return {fx:ox-S.origin.e, fy:oy-S.origin.n};
+  if(S.coordMode==="stateplane"){ var kf=crsUnitFt(); return {fx:(ox-S.origin.e)*kf, fy:(oy-S.origin.n)*kf}; }
   return {fx:ox-S.origin.x, fy:oy-S.origin.y};
 }
 function feetToOrig(fx,fy){
   if(!S.origin) return {ox:fx, oy:fy};
-  if(S.coordMode==="stateplane") return {ox:fx+S.origin.e, oy:fy+S.origin.n};
+  if(S.coordMode==="stateplane"){ var kf2=crsUnitFt(); return {ox:fx/kf2+S.origin.e, oy:fy/kf2+S.origin.n}; }
   if(S.coordMode==="local") return {ox:fx+S.origin.x, oy:fy+S.origin.y};
   /* latlon: invert the local tangent approximation used for points */
   var o=S.origin, cosL=Math.cos(o.lat*Math.PI/180);
@@ -1575,23 +2025,29 @@ function buildPlanSVG(){
       if(fade2>0) out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="#ffffff" opacity="'+fade2+'"/>');
     }
 
-    /* grid */
+    /* grid — lines fall on round values of the job's coordinate system;
+       the interval is the foot interval re-snapped in CRS units */
     if($("optGrid").checked){
-      var absOffX = S.coordMode==="stateplane" ? S.origin.e : 0;
-      var absOffY = S.coordMode==="stateplane" ? S.origin.n : 0;
-      var gStartX=Math.ceil((S.bounds.minx+absOffX)/gi)*gi-absOffX;
-      var gStartY=Math.ceil((S.bounds.miny+absOffY)/gi)*gi-absOffY;
+      var projG = S.coordMode==="stateplane";
+      var kfG = projG ? crsUnitFt() : 1;
+      var oE = projG ? S.origin.e : 0, oN = projG ? S.origin.n : 0;
+      var giC = projG ? niceStep(gi/kfG) : gi;
+      var unitSuf = projG && S.crs.unitM===1 ? " m" : "";
       var gl=[];
-      for(var gx=gStartX; gx<=S.bounds.maxx+ (drawW*scale)/2; gx+=gi){
+      var vX0=Math.ceil((S.bounds.minx/kfG + oE)/giC)*giC, vX1=(S.bounds.maxx + (drawW*scale)/2)/kfG + oE;
+      for(var vx=vX0, gd1=0; vx<=vX1 && gd1<500; vx+=giC, gd1++){
+        var gx=(vx-oE)*kfG;
         var X=SX(gx); if(X<dx0||X>dx1) continue;
         gl.push('<line x1="'+X.toFixed(2)+'" y1="'+dy0+'" x2="'+X.toFixed(2)+'" y2="'+dy1+'" stroke="'+(blueprint?"rgba(255,255,255,.28)":"rgba(30,70,110,.20)")+'" stroke-width="0.008"/>');
-        var lab = S.coordMode==="stateplane" ? ("E "+Math.round(gx+absOffX)) : (Math.round(gx)+" ft");
+        var lab = projG ? ("E "+Math.round(vx)+unitSuf) : (Math.round(gx)+" ft");
         gl.push('<text x="'+(X+0.03)+'" y="'+(dy1-0.05)+'" font-size="0.085" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+lab+'</text>');
       }
-      for(var gy=gStartY; gy<=S.bounds.maxy+(drawH*scale)/2; gy+=gi){
+      var vY0=Math.ceil((S.bounds.miny/kfG + oN)/giC)*giC, vY1=(S.bounds.maxy+(drawH*scale)/2)/kfG + oN;
+      for(var vy=vY0, gd2=0; vy<=vY1 && gd2<500; vy+=giC, gd2++){
+        var gy=(vy-oN)*kfG;
         var Y=SY(gy); if(Y<dy0||Y>dy1) continue;
         gl.push('<line x1="'+dx0+'" y1="'+Y.toFixed(2)+'" x2="'+dx1+'" y2="'+Y.toFixed(2)+'" stroke="'+(blueprint?"rgba(255,255,255,.28)":"rgba(30,70,110,.20)")+'" stroke-width="0.008"/>');
-        var lab2 = S.coordMode==="stateplane" ? ("N "+Math.round(gy+absOffY)) : (Math.round(gy)+" ft");
+        var lab2 = projG ? ("N "+Math.round(vy)+unitSuf) : (Math.round(gy)+" ft");
         gl.push('<text x="'+(dx0+0.04)+'" y="'+(Y-0.035)+'" font-size="0.085" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+lab2+'</text>');
       }
       out.push(gl.join(""));
@@ -1928,7 +2384,7 @@ function buildPlanSVG(){
   if(jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+tbH-0.14)+'" font-size="'+midFs*0.82+'" fill="'+ink+'">'+esc(jobAddr)+'</text>');
   /* middle cell: sheet title */
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(val("sheetTitle").trim()||"TOPOGRAPHIC SURVEY")+'</text>');
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">VERT. DATUM: '+esc(val("vertNote").trim()||"—")+' · '+(S.coordMode==="stateplane"?"MI SOUTH ZONE (EPSG:2253)":S.coordMode==="latlon"?"WGS84 LAT/LON":"LOCAL GRID")+'</text>');
+  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">VERT. DATUM: '+esc(val("vertNote").trim()||"—")+' · '+crsTitleText()+'</text>');
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+(hasPts? (S.points.length ? S.points.length+" SHOTS" : S.imported.length+" IMPORTED ENTITIES") : "—")+'</text>');
   /* right data grid: 3 rows x 2 cols */
   var cellW=gridW/2, cellH=tbH/3;
@@ -2080,7 +2536,8 @@ function buildTableSVGs(sh, kind){
   var rowH=0.21, headH=0.3, titleH=0.75;
   var per=Math.max(4, Math.floor((drawH-titleH-headH-0.35)/rowH));
   var pages=Math.max(1, Math.ceil(rows.length/per));
-  var heads = isPts ? ["POINT", S.coordMode==="latlon"?"LONGITUDE":(S.coordMode==="stateplane"?"EASTING":"X"), S.coordMode==="latlon"?"LATITUDE":(S.coordMode==="stateplane"?"NORTHING":"Y"), "ELEV (FT)", "DESCRIPTION"]
+  var uSuf = S.coordMode==="stateplane" ? (S.crs.unitM===1?" (M)":(S.crs.unit==="US survey foot"?" (US FT)":" (FT)")) : "";
+  var heads = isPts ? ["POINT", S.coordMode==="latlon"?"LONGITUDE":(S.coordMode==="stateplane"?"EASTING"+uSuf:"X"), S.coordMode==="latlon"?"LATITUDE":(S.coordMode==="stateplane"?"NORTHING"+uSuf:"Y"), "ELEV (FT)", "DESCRIPTION"]
                     : ["ID","TYPE","EASTING / X","NORTHING / Y","RIM","INVERT","SIZE"];
   var fr = isPts ? [0.09,0.24,0.24,0.15,0.28] : [0.11,0.2,0.17,0.17,0.11,0.11,0.13];
   var svgs=[];
@@ -2620,16 +3077,56 @@ $("colFormat").addEventListener("change",function(){
 });
 $("coordMode").addEventListener("change",function(){
   S.coordMode=val("coordMode");
-  $("coordHint").textContent = S.coordMode==="stateplane"
-    ? "Michigan South Zone (EPSG:2253, NAD83 ft) is used to line the points up on the satellite image."
-    : S.coordMode==="latlon"
-    ? "Decimal degrees (WGS84). Columns: Longitude = X, Latitude = Y."
-    : "Plain X/Y feet. Satellite can't align to local coords — use your own background image, blueprint blue, or white.";
+  syncCrsUI();
   S.sat={url:"",key:""}; S.satBounds=null;
   syncStructCoordLabels();
   if(S.rawRows.length){ var g=guessMapping(S.rawRows); S.mapping=g.mapping; fillMappingSelects(); applyRows(); }
   else { convertPoints(); renderAll(); }
 });
+$("crsSearch").addEventListener("focus",function(){ loadCrsData(null, true); });
+$("crsSearch").addEventListener("input",function(){
+  var q=val("crsSearch");
+  loadCrsData(function(ok){
+    if(!ok){ toast("Couldn't load the coordinate-system catalog — Michigan South, lat/lon and local still work."); return; }
+    fillCrsPick($("crsPick"), crsSearchMatches(q), true);
+  }, true);
+});
+$("crsPlace").addEventListener("change",function(){
+  var p=val("crsPlace"); if(!p || !CRS_DATA) return;
+  var codes=(CRS_DATA.places[p]||[]).slice().sort(function(a,b){ return CRS_DATA.defs[a][0]<CRS_DATA.defs[b][0]?-1:1; });
+  fillCrsPick($("crsPick"), codes, true);
+});
+$("crsPick").addEventListener("change",function(){
+  var v=val("crsPick"); if(!v) return;
+  hideCrsWarn(); setCrs(+v);
+});
+$("btnUtm").addEventListener("click",function(){ hideCrsWarn(); setUtm(parseInt(val("utmZone"),10)||17, val("utmHemi")==="S"); });
+$("btnUtmAuto").addEventListener("click",function(){ hideCrsWarn(); setUtmAuto(val("utmHemi")==="S"); });
+$("btnCrsLocate").addEventListener("click",function(){
+  if(!navigator.geolocation){ toast("This browser doesn't share location — search or browse for your system instead."); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    loadCrsData(function(ok){
+      if(!ok){ toast("Couldn't load the system catalog — Michigan South still works."); return; }
+      var cand=bestCrsForLatLon(pos.coords.latitude, pos.coords.longitude);
+      if(cand) showCrsWarn("Your location falls in <strong>"+esc(cand.name)+"</strong> territory.", {code:cand.code, name:cand.name});
+      else toast("No projected system covers your location — try the UTM buttons.");
+    }, true);
+  }, function(){ toast("Location wasn't available — search or browse for your system instead."); }, {timeout:10000});
+});
+$("crsPrjFile").addEventListener("change",function(e){
+  var f=e.target.files[0]; e.target.value="";
+  if(f) readFileAsText(f, applyPrjText);
+});
+$("cadCoord").addEventListener("change",function(){
+  $("cadCrsRow").style.display = val("cadCoord")==="other" ? "" : "none";
+  if(val("cadCoord")==="other") loadCrsData(null, true);
+});
+$("cadCrsSearch").addEventListener("focus",function(){ loadCrsData(null, true); });
+$("cadCrsSearch").addEventListener("input",function(){
+  var q=val("cadCrsSearch");
+  loadCrsData(function(ok){ if(ok) fillCrsPick($("cadCrsPick"), crsSearchMatches(q), true); }, true);
+});
+$("cadCrsPick").addEventListener("change",function(){ CAD_CRS=val("cadCrsPick"); var h=$("cadCrsCode"); if(h) h.value=CAD_CRS; });
 $("btnAddPt").addEventListener("click",function(){
   var x=parseFloat(val("addX")), y=parseFloat(val("addY")), z=parseFloat(val("addZ"));
   if(!isFinite(x)||!isFinite(y)||!isFinite(z)){ toast("Enter X, Y and elevation for the new point."); return; }
@@ -2708,18 +3205,27 @@ $("btnClearImport").addEventListener("click",function(){
   renderImportPanel(); renderAll(); toast("Converted files cleared from the sheet.");
 });
 
-/* drag & drop CSV or a CAD/GIS file onto the sheet */
+/* drag & drop CSV or a CAD/GIS file onto the sheet — a .prj dropped
+   alongside (or on its own) sets the coordinate system first */
 ["dragover","dragleave","drop"].forEach(function(ev){
   document.addEventListener(ev,function(e){
     e.preventDefault();
     $("sheetShadow").classList.toggle("dropActive", ev==="dragover");
     if(ev==="drop"){
       $("sheetShadow").classList.remove("dropActive");
-      var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if(!f) return;
-      var ext=(f.name.split(".").pop()||"").toLowerCase();
-      if(ext==="dxf"||ext==="kml"||ext==="kmz"||ext==="geojson"||ext==="json") handleCADFile(f);
-      else handleCSVFile(f);
+      var files=(e.dataTransfer && e.dataTransfer.files) ? Array.prototype.slice.call(e.dataTransfer.files) : [];
+      if(!files.length) return;
+      var prj=null, rest=[];
+      files.forEach(function(f){ if(/\.prj$/i.test(f.name)) prj=f; else rest.push(f); });
+      function go(){
+        rest.forEach(function(f){
+          var ext=(f.name.split(".").pop()||"").toLowerCase();
+          if(ext==="dxf"||ext==="kml"||ext==="kmz"||ext==="geojson"||ext==="json") handleCADFile(f);
+          else handleCSVFile(f);
+        });
+      }
+      if(prj) readFileAsText(prj, function(t){ applyPrjText(t); go(); });
+      else go();
     }
   });
 });
@@ -2810,7 +3316,7 @@ function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ ret
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
   "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
-  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord"];
+  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord","crsCode","crsAuto","cadCrsCode"];
 var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill"];
 function collectJobData(){
   syncFromControls();
@@ -2824,7 +3330,7 @@ function collectJobData(){
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
-    imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
+    imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
     logo:S.logo||"", customBg:S.customBg||""
   };
@@ -2872,6 +3378,24 @@ function setLogoPreview(){
     lp.innerHTML='<div class="none">No logo — the company name prints as text in the title block.</div>';
   }
 }
+function restoreSavedCrs(fields){
+  var raw = fields && fields.crsCode!=null ? String(fields.crsCode) : "2253";
+  if(raw==="2253" || raw==="" || !/^\d+$/.test(raw)){
+    S.crsAuto="";
+    applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true);
+    return;
+  }
+  var code=+raw;
+  if(code>=32601 && code<=32660){ setUtm(code-32600, false, true); return; }
+  if(code>=32701 && code<=32760){ setUtm(code-32700, true, true); return; }
+  S._crsPending=true;
+  loadCrsData(function(ok){
+    S._crsPending=false;
+    var ent=ok?crsEntry(code):null;
+    if(ent) applyCrsObject({code:code, name:ent.name, unit:ent.unit, unitM:ent.unitM, def:ent.def}, true);
+    convertPoints(); syncImported(); renderAll();
+  });
+}
 function applyJobData(d){
   if(!d || !d.fields) return false;
   S._loading=true;
@@ -2879,11 +3403,10 @@ function applyJobData(d){
   SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el && d.fields[id]!=null) el.checked=!!d.fields[id]; });
   S.coordMode=val("coordMode")||"stateplane";
   S.colFormat=val("colFormat")||"auto";
-  $("coordHint").textContent = S.coordMode==="stateplane"
-    ? "Michigan South Zone (EPSG:2253, NAD83 ft) is used to line the points up on the satellite image."
-    : S.coordMode==="latlon"
-    ? "Decimal degrees (WGS84). Columns: Longitude = X, Latitude = Y."
-    : "Plain X/Y feet. Satellite can't align to local coords — use your own background image, blueprint blue, or white.";
+  syncCrsUI();
+  restoreSavedCrs(d.fields);
+  CAD_CRS = d.fields.cadCrsCode || "";
+  $("cadCrsRow").style.display = val("cadCoord")==="other" ? "" : "none";
   $("customImgWrap").style.display = val("bgType")==="custom" ? "block" : "none";
   $("bgFadeVal").textContent=val("bgFade")+"%";
   var sv=parseInt(val("contourSmooth"),10)||0;
@@ -2912,7 +3435,7 @@ function applyJobData(d){
       rim:(st.rim==null?null:st.rim), invert:(st.invert==null?null:st.invert), size:st.size||""};
   });
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
-    return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj",
+    return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
   });
   S.importFiles=Array.isArray(d.importFiles)?d.importFiles:[];
@@ -3039,6 +3562,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
+    S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
     S.sheets=[]; S.activeSheetUid=null; addSheet("cover",false); addSheet("notes",false); var _nt=addSheet("topo",true); loadSheetIntoControls(_nt);
     $("mapWrap").style.display="none";
     ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName"].forEach(function(id){ $(id).value=""; });
@@ -3058,6 +3582,7 @@ S._loading=true;
 $("jobDate").value=new Date().toISOString().slice(0,10);
 S.coordMode=val("coordMode");
 S.colFormat=val("colFormat");
+buildCrsPicker(); syncCrsUI();
 syncStructCoordLabels();
 $("structLabel").value=nextStructLabel(val("structType"));
 var restoredAutosave=false;
