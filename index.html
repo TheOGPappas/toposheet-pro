@@ -641,6 +641,25 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
           <input id="photoFile" type="file" accept="image/*" multiple /></div>
         <div id="photoList"></div>
       </div>
+
+      <div class="subpanel" id="revPanel">
+        <h3>Revisions</h3>
+        <p class="hint">Each revision prints in a table on the cover sheet, and every title block carries the current revision number. Numbers are assigned in order and never reused.</p>
+        <div class="grid2">
+          <div class="field"><label for="revDate">Date</label><input id="revDate" type="date" /></div>
+          <div class="field"><label for="revDesc">Description</label><input id="revDesc" type="text" placeholder="e.g. Added inlet at Sta 3+25" /></div>
+        </div>
+        <button class="btn small primary" id="btnAddRev" type="button">Add revision <span id="revNextNo">REV 1</span></button>
+        <div class="structlist" id="revList" style="border:none"></div>
+        <p class="hint" style="margin-top:.6rem">Cloud a changed area on the plan sheets: turn cloud drawing on, click around the area (three clicks or more), then finish. The cloud is tagged with the current revision number.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small" id="btnCloudMode" type="button" aria-pressed="false">Draw revision cloud: OFF</button>
+          <button class="btn small primary" id="btnCloudFinish" type="button">Finish cloud</button>
+          <button class="btn small" id="btnCloudCancel" type="button">Cancel</button>
+        </div>
+        <div class="placeHint" id="cloudHint">Cloud drawing is ON — click around the changed area on a plan sheet, then Finish cloud.</div>
+        <div class="structlist" id="cloudList" style="border:none"></div>
+      </div>
     </section>
 
   </aside>
@@ -693,6 +712,10 @@ var S = {
   photos: [],            // [{uid,num,ox,oy,ptId,note,img,w,h}] — photo points; img is a downscaled JPEG data URL
   photoMode: false,      // click-on-sheet photo placement is armed
   photoPlaceUid: null,   // which photo the next sheet click places
+  revisions: [],         // [{no, date, desc}] — numbers assigned once, never reused
+  revClouds: [],         // [{revNo, pts:[[fx,fy]...]}] — revision clouds in plot feet
+  cloudMode: false,      // click-on-sheet cloud drawing is armed
+  cloudPts: [],          // in-progress cloud vertices, plot feet
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
   imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
   importHidden: {},      // layer name -> true when toggled off
@@ -2609,6 +2632,24 @@ function buildPlanSVG(){
       out.push(phOut.join(""));
     }
 
+    /* revision clouds */
+    if(S.revClouds && S.revClouds.length){
+      S.revClouds.forEach(function(cl){
+        var pin=cl.pts.map(function(fp){ return [SX(fp[0]), SY(fp[1])]; });
+        out.push('<path d="'+revCloudPath(pin)+'" fill="none" stroke="#c22f2f" stroke-width="0.02"/>');
+        var tx=pin[0][0], ty=pin[0][1];
+        out.push('<path d="M'+tx.toFixed(2)+' '+(ty-0.17).toFixed(2)+' L'+(tx+0.1).toFixed(2)+' '+ty.toFixed(2)+' L'+(tx-0.1).toFixed(2)+' '+ty.toFixed(2)+' Z" fill="#c22f2f"/>');
+        out.push('<text x="'+(tx+0.15).toFixed(2)+'" y="'+(ty-0.03).toFixed(2)+'" font-size="0.11" font-weight="700" fill="#c22f2f" font-family="IBM Plex Mono, monospace">REV '+cl.revNo+'</text>');
+      });
+    }
+    if(S.cloudMode && S.cloudPts && S.cloudPts.length){
+      var cp=S.cloudPts.map(function(fp){ return [SX(fp[0]), SY(fp[1])]; });
+      var cd="";
+      cp.forEach(function(p, i){ cd+=(i?"L":"M")+p[0].toFixed(2)+" "+p[1].toFixed(2); });
+      out.push('<path d="'+cd+'" fill="none" stroke="#c22f2f" stroke-width="0.016" stroke-dasharray="0.06 0.04"/>');
+      cp.forEach(function(p){ out.push('<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="0.03" fill="#c22f2f"/>'); });
+    }
+
     /* points */
     var dec=parseInt(val("elevDec"),10), ls=parseFloat(val("labelSize"));
     var fs=(0.105*ls), fsSmall=fs*0.82;
@@ -2889,7 +2930,7 @@ function buildPlanSVG(){
   var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "";
   var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr||"—"],
              ["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],
-             ["SCALE", hasPts? '1" = '+S.scale+"'" : "—"],["SHEET", val("sheetNo").trim()||"T-1"]];
+             ["SCALE", hasPts? '1" = '+S.scale+"'" : "—"],["SHEET", (val("sheetNo").trim()||"T-1")+revSuffix()]];
   cells.forEach(function(c,idx){
     var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
     out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+labFs*0.88+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
@@ -2932,7 +2973,7 @@ function titleBlockSVG(sh, W, H, m, tbH, scaleText){
   for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
   out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
   var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "—";
-  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr],["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],["SCALE", scaleText||"—"],["SHEET", sh.no||"—"]];
+  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr],["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],["SCALE", scaleText||"—"],["SHEET", (sh.no||"—")+revSuffix()]];
   cells.forEach(function(c,idx){
     var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
     out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+(labFs*0.88)+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
@@ -2993,6 +3034,20 @@ function buildCoverSVG(sh){
       o.push('<text x="'+ix1+'" y="'+iy+'" text-anchor="end" font-size="0.16" fill="'+faint+'">'+esc(sheetTypeMeta(s2.type).name)+'</text>');
       iy+=0.31;
     });
+    if(S.revisions && S.revisions.length){
+      iy+=0.4;
+      if(iy < H-m-tbH-1.05){
+        o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.3" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.08">REVISIONS</text>'); iy+=0.2;
+        o.push('<line x1="'+ix0+'" y1="'+iy+'" x2="'+ix1+'" y2="'+iy+'" stroke="'+ink+'" stroke-width="0.02"/>'); iy+=0.34;
+        S.revisions.slice().sort(function(a,b){ return a.no-b.no; }).forEach(function(r){
+          if(iy > H-m-tbH-0.35) return;
+          o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.19" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">REV '+r.no+'</text>');
+          o.push('<text x="'+(ix0+1.0)+'" y="'+iy+'" font-size="0.19" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(r.date||"")+'</text>');
+          o.push('<text x="'+(ix0+2.3)+'" y="'+iy+'" font-size="0.19" fill="'+ink+'">'+esc(r.desc)+'</text>');
+          iy+=0.3;
+        });
+      }
+    }
     return o.join("");
   });
 }
@@ -3459,6 +3514,87 @@ function buildPhotoSVGs(sh){
   }
   return svgs;
 }
+/* ================= revisions ================= */
+function currentRevNo(){
+  if(!S.revisions || !S.revisions.length) return null;
+  return Math.max.apply(null, S.revisions.map(function(r){ return r.no; }));
+}
+function revSuffix(){
+  var n=currentRevNo();
+  return n==null ? "" : " · REV "+n;
+}
+function revCloudPath(ptsIn){
+  /* scalloped closed outline through points given in sheet inches;
+     bumps always face away from the centroid, either winding works */
+  var cx=0, cy=0;
+  ptsIn.forEach(function(p){ cx+=p[0]; cy+=p[1]; });
+  cx/=ptsIn.length; cy/=ptsIn.length;
+  var d="";
+  for(var i=0;i<ptsIn.length;i++){
+    var A=ptsIn[i], B=ptsIn[(i+1)%ptsIn.length];
+    var dx=B[0]-A[0], dy=B[1]-A[1], len=Math.sqrt(dx*dx+dy*dy);
+    if(len<1e-6) continue;
+    var n=Math.max(1, Math.round(len/0.11));
+    for(var j=0;j<n;j++){
+      var t0=j/n, t1=(j+1)/n;
+      var x0=A[0]+dx*t0, y0=A[1]+dy*t0, x1=A[0]+dx*t1, y1=A[1]+dy*t1;
+      var mx=(x0+x1)/2, my=(y0+y1)/2;
+      var nx=-(y1-y0), ny=(x1-x0), nl=Math.sqrt(nx*nx+ny*ny)||1;
+      nx/=nl; ny/=nl;
+      if((mx-cx)*nx+(my-cy)*ny<0){ nx=-nx; ny=-ny; }
+      var bump=(len/n)*0.3;
+      d+=(i===0&&j===0?"M":"L")+x0.toFixed(2)+" "+y0.toFixed(2)+" Q"+(mx+nx*bump).toFixed(2)+" "+(my+ny*bump).toFixed(2)+" "+x1.toFixed(2)+" "+y1.toFixed(2);
+    }
+  }
+  return d+"Z";
+}
+function syncRevUI(){
+  var list=$("revList"); if(!list) return;
+  var rd=$("revDate");
+  if(rd && !rd.value){ var now=new Date(); rd.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"); }
+  var next=1; S.revisions.forEach(function(r){ if(r.no>=next) next=r.no+1; });
+  var nb=$("revNextNo"); if(nb) nb.textContent="REV "+next;
+  list.innerHTML = S.revisions.length ? S.revisions.slice().sort(function(a,b){ return a.no-b.no; }).map(function(r){
+    return '<div class="structrow" style="grid-template-columns:3.4rem 1fr 2rem"><span class="sym">R'+r.no+'</span><span><strong>REV '+r.no+'</strong> · '+esc(r.date||"")+'<br /><span class="meta">'+esc(r.desc)+'</span></span><button class="del" data-rdel="'+r.no+'" aria-label="Delete revision '+r.no+'">×</button></div>';
+  }).join("") : '<p class="hint">No revisions yet — the set is at its first issue.</p>';
+  list.querySelectorAll("[data-rdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var no=parseInt(btn.getAttribute("data-rdel"),10);
+      S.revisions=S.revisions.filter(function(r){ return r.no!==no; });
+      renderAll(); scheduleAutosave();
+    });
+  });
+  var cl=$("cloudList");
+  if(cl){
+    cl.innerHTML = S.revClouds.length ? S.revClouds.map(function(c, i){
+      return '<div class="structrow" style="grid-template-columns:3.4rem 1fr 2rem"><span class="sym">R'+c.revNo+'</span><span><strong>REV '+c.revNo+' cloud</strong><br /><span class="meta">'+c.pts.length+' points</span></span><button class="del" data-cdel="'+i+'" aria-label="Delete this revision cloud">×</button></div>';
+    }).join("") : "";
+    cl.querySelectorAll("[data-cdel]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        S.revClouds.splice(parseInt(btn.getAttribute("data-cdel"),10),1);
+        renderAll(); scheduleAutosave();
+      });
+    });
+  }
+  var bm=$("btnCloudMode");
+  if(bm){ bm.textContent="Draw revision cloud: "+(S.cloudMode?"ON":"OFF"); bm.classList.toggle("active",S.cloudMode); bm.setAttribute("aria-pressed", S.cloudMode?"true":"false"); }
+  var ch=$("cloudHint"); if(ch) ch.classList.toggle("on",S.cloudMode);
+}
+function cloudClick(fx, fy){
+  if(!S.cloudPts) S.cloudPts=[];
+  S.cloudPts.push([fx, fy]);
+  renderSheet();
+}
+function finishCloud(){
+  if(!S.cloudPts || S.cloudPts.length<3){ toast("A revision cloud needs at least three clicks — keep clicking, or cancel."); return; }
+  var revNo=currentRevNo();
+  if(revNo==null){ toast("Add the revision to the list first — the cloud is tagged with its number."); return; }
+  if(!S.revClouds) S.revClouds=[];
+  S.revClouds.push({ revNo:revNo, pts:S.cloudPts.slice() });
+  S.cloudPts=[]; setClickMode(null);
+  renderAll(); scheduleAutosave();
+  toast("Revision cloud added for REV "+revNo+".");
+}
 function buildProfileLegacySVG(sh){
   return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
     var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
@@ -3829,7 +3965,7 @@ function setViewZoom(z){
 function renderAll(){
   var keep=captureScroll();
   ensureImportOrigin(); syncImported(); refreshBounds();
-  convertPropPoints(); renderPropPanel(); syncAlignUI(); syncSlopeUI(); renderPhotoList();
+  convertPropPoints(); renderPropPanel(); syncAlignUI(); syncSlopeUI(); renderPhotoList(); syncRevUI();
   updateSatellite();
   renderSheet();
   renderTable();
@@ -3970,15 +4106,18 @@ function syncClickModeUI(){
   $("placeHint").classList.toggle("on",S.placeMode);
   var ah=$("alignHint"); if(ah) ah.classList.toggle("on",S.alignMode);
   var sh2=$("slopeHint"); if(sh2) sh2.classList.toggle("on",S.slopeMode);
-  $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode||S.slopeMode||S.photoMode));
+  $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode||S.slopeMode||S.photoMode||S.cloudMode));
 }
 function setClickMode(mode){
   S.placeMode = mode==="place";
   S.alignMode = mode==="align";
   S.slopeMode = mode==="slope";
   S.photoMode = mode==="photo";
+  S.cloudMode = mode==="cloud";
   if(mode!=="photo") S.photoPlaceUid=null;
+  if(mode!=="cloud") S.cloudPts=[];
   syncClickModeUI();
+  syncRevUI();
 }
 $("btnSlopeMode").addEventListener("click",function(){
   var on=!S.slopeMode;
@@ -3992,6 +4131,24 @@ $("pipeMinSlope").addEventListener("change",function(){
   var v=parseFloat(val("pipeMinSlope"));
   S.pipeMinSlope=(isFinite(v)&&v>0)?v:null;
   renderAll(); scheduleAutosave();
+});
+$("btnAddRev").addEventListener("click",function(){
+  var desc=val("revDesc").trim();
+  if(!desc){ toast("Give the revision a short description first."); return; }
+  var no=1; S.revisions.forEach(function(r){ if(r.no>=no) no=r.no+1; });
+  S.revisions.push({ no:no, date:val("revDate")||"", desc:desc });
+  $("revDesc").value="";
+  renderAll(); scheduleAutosave();
+  toast("Revision "+no+" added — title blocks now carry REV "+no+".");
+});
+$("btnCloudMode").addEventListener("click",function(){
+  var on=!S.cloudMode;
+  setClickMode(on?"cloud":null);
+  if(on) toast("Cloud drawing on — click around the changed area on a plan sheet, then Finish cloud.");
+});
+$("btnCloudFinish").addEventListener("click",finishCloud);
+$("btnCloudCancel").addEventListener("click",function(){
+  S.cloudPts=[]; setClickMode(null); renderSheet();
 });
 $("photoFile").addEventListener("change",function(){
   var files=Array.prototype.slice.call(this.files||[]);
@@ -4051,7 +4208,7 @@ $("btnClearStructs").addEventListener("click",function(){
 });
 /* click-to-place on the sheet + drag-to-pan when zoomed */
 $("sheetHost").addEventListener("click",function(e){
-  if(!S.placeMode && !S.alignMode && !S.slopeMode && !S.photoMode) return;
+  if(!S.placeMode && !S.alignMode && !S.slopeMode && !S.photoMode && !S.cloudMode) return;
   if(!S._geom || !S.bounds){ toast("Load points first so clicks land to scale."); return; }
   var svg=$("sheetSvg"); if(!svg) return;
   var r=svg.getBoundingClientRect(), g=S._geom;
@@ -4062,13 +4219,14 @@ $("sheetHost").addEventListener("click",function(e){
   if(S.alignMode){ alignClick(fx,fy); return; }
   if(S.slopeMode){ slopeClick(fx,fy); return; }
   if(S.photoMode){ photoClick(fx,fy); return; }
+  if(S.cloudMode){ cloudClick(fx,fy); return; }
   var o=feetToOrig(fx,fy);
   addStructure(o.ox,o.oy,true);
 });
 (function(){
   var vp=$("sheetViewport"), drag=null;
   vp.addEventListener("pointerdown",function(e){
-    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.viewZoom==null || S.viewZoom<=1) return;
+    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode || S.viewZoom==null || S.viewZoom<=1) return;
     drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
     vp.classList.add("panning");
   });
@@ -4363,6 +4521,7 @@ function collectJobData(){
     slopePick:S.slopePick||[],
     pipeMinSlope:S.pipeMinSlope,
     photos:S.photos||[],
+    revisions:S.revisions||[], revClouds:S.revClouds||[],
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
@@ -4485,6 +4644,9 @@ function applyJobData(d){
   var pms=$("pipeMinSlope"); if(pms) pms.value=S.pipeMinSlope!=null?S.pipeMinSlope:"";
   S.photos=Array.isArray(d.photos) ? d.photos : [];
   S.photoMode=false; S.photoPlaceUid=null;
+  S.revisions=Array.isArray(d.revisions) ? d.revisions : [];
+  S.revClouds=Array.isArray(d.revClouds) ? d.revClouds : [];
+  S.cloudMode=false; S.cloudPts=[];
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
     return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
@@ -4615,6 +4777,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.profileAlign=null; S.alignMode=false; S.slopePick=[]; S.slopeMode=false; setClickMode(null);
     S.pipeMinSlope=null; var _pms=$("pipeMinSlope"); if(_pms) _pms.value="";
     S.photos=[]; S.photoMode=false; S.photoPlaceUid=null;
+    S.revisions=[]; S.revClouds=[]; S.cloudMode=false; S.cloudPts=[];
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
