@@ -564,6 +564,24 @@ Contour lines are interpolated between shots — verify critical grades in the f
 This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
     </section>
 
+    <section class="block">
+      <h2><span class="n">6</span> Earthwork &amp; Site Tools</h2>
+
+      <div class="subpanel" id="propPanel">
+        <h3>Proposed Points &amp; Earthwork Quantities</h3>
+        <div class="field"><label for="propCsvFile">Proposed / design points (CSV — same column formats as the survey CSV)</label>
+          <input id="propCsvFile" type="file" accept=".csv,.txt,text/csv" />
+          <p class="hint">The design surface is imported in the same coordinate system as the existing shots and differenced against them for cut / fill.</p></div>
+        <p class="hint" id="propInfo">No proposed points yet.</p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.2rem 0 .4rem">
+          <button class="btn small primary" id="btnComputeQty" type="button">Compute earthwork quantities</button>
+          <button class="btn small danger" id="btnClearProp" type="button">Clear proposed points</button>
+        </div>
+        <div id="qtyResults" style="font-size:.88rem;line-height:1.5"></div>
+        <label class="checkrow"><input type="checkbox" id="qtyPrint" /><span>Print the quantities block on the notes sheet</span></label>
+      </div>
+    </section>
+
   </aside>
 
   <main class="workbench">
@@ -603,6 +621,9 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 /* ============================== state ============================== */
 var S = {
   points: [],            // {id, ox, oy, z, desc, fx, fy, lat, lon}  ox/oy = original coords, fx/fy = plot feet rel. origin
+  propPoints: [],        // proposed/design shots — same shape, converted with the same origin as points
+  quantities: null,      // last earthwork computation (existing vs proposed), see computeQuantities()
+  qtyPrint: false,       // print the quantities block on the notes sheet
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
   imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
   importHidden: {},      // layer name -> true when toggled off
@@ -1690,7 +1711,7 @@ function handleCADFile(file){
 
 /* ============================== conversion ============================== */
 function convertPoints(){
-  S.origin=null; S.bounds=null;
+  S.origin=null; S.bounds=null; S.quantities=null;
   if(!S.points.length) return;
   if(S.coordMode==="latlon"){
     var lat0=0, lon0=0;
@@ -1728,6 +1749,178 @@ function convertPoints(){
   if(maxy-miny<20){ var my=(miny+maxy)/2; miny=my-10; maxy=my+10; }
   S.bounds={minx:minx,maxx:maxx,miny:miny,maxy:maxy,minz:minz,maxz:maxz};
   crsCheckPoints();
+}
+
+/* ================= proposed / design points + earthwork =================
+   A job can hold a second shot set — the proposed (design) surface —
+   alongside the existing shots. Both sets live in the same plot-feet
+   space (the proposed set converts with the main set's origin), so the
+   two surfaces can be differenced cell by cell for cut / fill volumes.
+   Elevations are feet everywhere in this app, and fx/fy are plot feet,
+   so volumes come out in cubic feet whatever the job CRS is. */
+function convertPropPoints(){
+  if(!S.propPoints.length) return;
+  if(!S.origin){
+    /* no main shots: anchor the origin on the proposed set itself, the
+       same way convertPoints anchors on the main set */
+    var pts=S.propPoints, cx=0, cy=0;
+    pts.forEach(function(p){ cx+=p.ox; cy+=p.oy; });
+    cx/=pts.length; cy/=pts.length;
+    if(S.coordMode==="latlon") S.origin={lat:cy, lon:cx};
+    else if(S.coordMode==="stateplane") S.origin={e:cx, n:cy};
+    else S.origin={x:cx, y:cy};
+  }
+  S.propPoints.forEach(function(p){
+    var f=origToFeet(p.ox, p.oy);
+    p.fx=f.fx; p.fy=f.fy;
+  });
+}
+function rowsToPoints(rows, mapping, hasHeader){
+  var m=mapping, out=[], skipped=0;
+  (hasHeader ? rows.slice(1) : rows.slice()).forEach(function(r, idx){
+    var xv=parseFloat(r[m.x]), yv=parseFloat(r[m.y]), zv=parseFloat(r[m.z]);
+    if(!isFinite(xv)||!isFinite(yv)||!isFinite(zv)){ skipped++; return; }
+    out.push({ _uid:nextUid(), _row:null,
+      id: m.pt>=0 && r[m.pt]!=null && String(r[m.pt]).trim()!=="" ? String(r[m.pt]).trim() : String(idx+1),
+      ox:xv, oy:yv, z:zv,
+      desc: m.desc>=0 && r[m.desc]!=null ? String(r[m.desc]).trim() : "" });
+  });
+  return {points:out, skipped:skipped};
+}
+function loadPropCSVText(text, sourceName){
+  var rows=parseCSVText(text);
+  if(rows.length<1){ toast("That proposed-points file looks empty."); return; }
+  var g=guessMapping(rows);
+  var res=rowsToPoints(rows, g.mapping, g.hasHeader);
+  if(!res.points.length){ toast("No usable points in that file — check it has coordinate and elevation columns."); return; }
+  S.propPoints=res.points;
+  S.quantities=null;
+  convertPropPoints();
+  renderAll();
+  toast("Loaded "+res.points.length+" proposed points"+(sourceName?" from "+sourceName:"")+(res.skipped?" · "+res.skipped+" row(s) skipped (missing numbers)":"")+".");
+}
+/* Elevation of a point set's surface at (fx, fy): the exact plane through
+   the three nearest shots — exact for flat pads and uniformly sloped
+   planes — falling back to the nearest shot when the neighbours are
+   collinear. Returns null when the supporting shots are farther away
+   than maxDist (or there are none): no data, no number, never a guess. */
+function surfaceZAt(pts, fx, fy, maxDist){
+  if(!pts.length) return null;
+  var ds=[];
+  for(var i=0;i<pts.length;i++){
+    var dx=pts[i].fx-fx, dy=pts[i].fy-fy;
+    ds.push({d:dx*dx+dy*dy, p:pts[i]});
+  }
+  ds.sort(function(a,b){ return a.d-b.d; });
+  if(maxDist!=null && Math.sqrt(ds[0].d)>maxDist) return null;
+  if(ds.length<3) return ds[0].p.z;
+  var p1=ds[0].p, p2=ds[1].p, p3=null, p3d=0;
+  for(var j=2;j<ds.length;j++){
+    var q=ds[j].p;
+    var cr=(p2.fx-p1.fx)*(q.fy-p1.fy)-(p2.fy-p1.fy)*(q.fx-p1.fx);
+    if(Math.abs(cr)>1e-6){ p3=q; p3d=Math.sqrt(ds[j].d); break; }
+  }
+  if(!p3) return p1.z;
+  if(maxDist!=null && p3d>maxDist) return null;
+  var ux=p2.fx-p1.fx, uy=p2.fy-p1.fy, uz=p2.z-p1.z;
+  var vx=p3.fx-p1.fx, vy=p3.fy-p1.fy, vz=p3.z-p1.z;
+  var nz=ux*vy-uy*vx;
+  if(Math.abs(nz)<1e-9) return p1.z;
+  var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz;
+  return p1.z - (nx*(fx-p1.fx)+ny*(fy-p1.fy))/nz;
+}
+function supportRadius(pts, cellDiag){
+  /* how far from data a surface value is still honest: three times the
+     typical shot spacing, and at least a couple of grid cells */
+  var n=pts.length, step=n>800 ? Math.ceil(n/800) : 1, nn=[];
+  for(var i=0;i<n;i+=step){
+    var best=Infinity;
+    for(var j=0;j<n;j++){
+      if(j===i) continue;
+      var dx=pts[j].fx-pts[i].fx, dy=pts[j].fy-pts[i].fy, d=dx*dx+dy*dy;
+      if(d<best) best=d;
+    }
+    if(isFinite(best)) nn.push(Math.sqrt(best));
+  }
+  nn.sort(function(a,b){ return a-b; });
+  var med=nn.length ? nn[Math.floor(nn.length/2)] : 0;
+  return Math.max(3*med, 2*cellDiag, 1);
+}
+var QTY_MSG="";
+function computeQuantities(){
+  var ex=S.points, pr=S.propPoints;
+  S.quantities=null; QTY_MSG="";
+  if(ex.length<3 || pr.length<3){
+    QTY_MSG="Needs at least 3 existing shots and 3 proposed points — right now there are "+ex.length+" existing and "+pr.length+" proposed.";
+    renderPropPanel(); return null;
+  }
+  convertPropPoints();
+  function bnds(pts){
+    var b={minx:Infinity,maxx:-Infinity,miny:Infinity,maxy:-Infinity};
+    pts.forEach(function(p){
+      if(p.fx<b.minx)b.minx=p.fx; if(p.fx>b.maxx)b.maxx=p.fx;
+      if(p.fy<b.miny)b.miny=p.fy; if(p.fy>b.maxy)b.maxy=p.fy;
+    });
+    return b;
+  }
+  var be=bnds(ex), bp=bnds(pr);
+  var x0=Math.max(be.minx,bp.minx), x1=Math.min(be.maxx,bp.maxx);
+  var y0=Math.max(be.miny,bp.miny), y1=Math.min(be.maxy,bp.maxy);
+  if(!(x1>x0) || !(y1>y0)){
+    QTY_MSG="The existing and proposed shots don't overlap on the ground, so there's no shared area to difference.";
+    renderPropPanel(); return null;
+  }
+  var nx=80, ny=80;
+  var cw=(x1-x0)/nx, ch=(y1-y0)/ny, cellArea=cw*ch, cellDiag=Math.sqrt(cw*cw+ch*ch);
+  var supEx=supportRadius(ex, cellDiag), supPr=supportRadius(pr, cellDiag);
+  var cut=0, fill=0, cells=0;
+  for(var j=0;j<ny;j++){
+    var cy=y0+(j+0.5)*ch;
+    for(var i=0;i<nx;i++){
+      var cx=x0+(i+0.5)*cw;
+      var ze=surfaceZAt(ex, cx, cy, supEx), zp=surfaceZAt(pr, cx, cy, supPr);
+      if(ze==null || zp==null) continue;
+      cells++;
+      var d=ze-zp;                 /* existing above design = cut */
+      if(d>0) cut+=d*cellArea; else fill+=-d*cellArea;
+    }
+  }
+  if(!cells){
+    QTY_MSG="No spot inside the overlap has both surfaces supported by nearby shots — the two sets may be too sparse or too far apart.";
+    renderPropPanel(); return null;
+  }
+  S.quantities={ cutFt3:cut, fillFt3:fill, netFt3:cut-fill,
+    areaFt2:cells*cellArea, cells:cells, cellFt:Math.sqrt(cellArea),
+    exN:ex.length, prN:pr.length };
+  renderPropPanel();
+  return S.quantities;
+}
+function qtySummaryLines(){
+  var q=S.quantities; if(!q) return [];
+  var cy=function(ft3){ return fmt(ft3/27, 1); }, m3=function(ft3){ return fmt(ft3*0.028316846592, 1); };
+  return [
+    "Cut: "+cy(q.cutFt3)+" CY ("+m3(q.cutFt3)+" m³)",
+    "Fill: "+cy(q.fillFt3)+" CY ("+m3(q.fillFt3)+" m³)",
+    "Net: "+(q.netFt3>=0 ? cy(q.netFt3)+" CY cut (export)" : cy(-q.netFt3)+" CY fill (import)")+" · "+m3(Math.abs(q.netFt3))+" m³",
+    "Compared over "+fmt(q.areaFt2,0)+" ft² ("+fmt(q.areaFt2/43560,3)+" ac) where both surfaces have shots nearby — "+q.exN+" existing shots vs "+q.prN+" proposed points."
+  ];
+}
+function renderPropPanel(){
+  var info=$("propInfo"), res=$("qtyResults");
+  if(info){
+    info.textContent = S.propPoints.length
+      ? S.propPoints.length+" proposed points loaded — they share the job's coordinate system and origin with the existing shots."
+      : "No proposed points yet — import a design CSV and the earthwork quantities can be computed against the existing shots.";
+  }
+  if(res){
+    if(S.quantities){
+      res.innerHTML=qtySummaryLines().map(function(l){ return "<div>"+esc(l)+"</div>"; }).join("");
+    } else if(QTY_MSG){
+      res.innerHTML='<span class="hint warn">'+esc(QTY_MSG)+"</span>";
+    } else {
+      res.innerHTML='<span class="hint">Quantities clear whenever the points change — press “Compute earthwork quantities” for a fresh number.</span>';
+    }
+  }
 }
 
 /* ============================== satellite ============================== */
@@ -2537,13 +2730,19 @@ function buildNotesSVG(sh){
     var dx0=m+0.35, dy0=m+0.35, dx1=W-m-0.35, dy1=H-m-tbH-0.3;
     var o=['<text x="'+dx0+'" y="'+(dy0+0.34)+'" font-size="0.34" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+'</text>'];
     var abText=isAsBuilt() ? val("asBuiltNotes").trim() : "";
-    if(!abText && !(sh.notes||"").trim()){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
+    if(!abText && !(sh.notes||"").trim() && !(S.qtyPrint && S.quantities)){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
     var fs=0.155, lh=0.27, colW=(dx1-dx0-0.55)/2;
     var maxCh=Math.max(20, Math.floor(colW/(fs*0.52)));
     var lines=[];
     if(abText){
       lines.push({t:"AS-BUILT NOTES — CHANGES FROM THE PLANS", head:true});
       wrapText(abText, maxCh).forEach(function(l){ lines.push({t:l}); });
+      lines.push({t:""});
+    }
+    if(S.qtyPrint && S.quantities){
+      lines.push({t:"EARTHWORK QUANTITIES — EXISTING vs PROPOSED", head:true});
+      qtySummaryLines().forEach(function(l){ wrapText(l, maxCh).forEach(function(w){ lines.push({t:w}); }); });
+      lines.push({t:"Volumes are computed from the two shot surfaces — verify against the design model before bidding."});
       lines.push({t:""});
     }
     if((sh.notes||"").trim()) wrapText(sh.notes, maxCh).forEach(function(l){ lines.push({t:l}); });
@@ -2941,6 +3140,7 @@ function setViewZoom(z){
 function renderAll(){
   var keep=captureScroll();
   ensureImportOrigin(); syncImported(); refreshBounds();
+  convertPropPoints(); renderPropPanel();
   updateSatellite();
   renderSheet();
   renderTable();
@@ -2986,6 +3186,24 @@ $("btnPaste").addEventListener("click",function(){
 $("btnSample").addEventListener("click",function(){ makeSample(); toast("Sample points loaded — import your CSV to replace them."); });
 $("btnClearPts").addEventListener("click",function(){
   S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.sampleLoaded=false; $("mapWrap").style.display="none"; renderAll(); toast("Points cleared.");
+});
+/* proposed points + earthwork */
+$("propCsvFile").addEventListener("change",function(e){
+  var f=e.target.files[0]; e.target.value="";
+  if(f) readFileAsText(f,function(t){ loadPropCSVText(t, f.name); });
+});
+$("btnClearProp").addEventListener("click",function(){
+  if(!S.propPoints.length){ toast("No proposed points to clear."); return; }
+  S.propPoints=[]; S.quantities=null; QTY_MSG=""; renderAll(); toast("Proposed points cleared.");
+});
+$("btnComputeQty").addEventListener("click",function(){
+  var q=computeQuantities();
+  renderSheet();
+  if(q) toast("Quantities computed — cut "+fmt(q.cutFt3/27,1)+" CY, fill "+fmt(q.fillFt3/27,1)+" CY over "+fmt(q.areaFt2,0)+" ft².");
+});
+$("qtyPrint").addEventListener("change",function(){
+  S.qtyPrint=$("qtyPrint").checked;
+  renderSheet(); scheduleAutosave();
 });
 /* multi-select delete */
 $("ptSelectAll").addEventListener("change",function(){
@@ -3370,6 +3588,8 @@ function collectJobData(){
     activeSheetUid:S.activeSheetUid,
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
+    propPoints:S.propPoints.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc}; }),
+    quantities:S.quantities, qtyPrint:!!S.qtyPrint,
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
@@ -3476,6 +3696,13 @@ function applyJobData(d){
     return {uid:nextUid(), type:st.type, label:st.label, ox:st.ox, oy:st.oy, fx:0, fy:0,
       rim:(st.rim==null?null:st.rim), invert:(st.invert==null?null:st.invert), size:st.size||""};
   });
+  S.propPoints=(Array.isArray(d.propPoints)?d.propPoints:[]).map(function(p){
+    return {_uid:nextUid(), _row:null, id:String(p.id), ox:p.ox, oy:p.oy, z:p.z, desc:p.desc||"", fx:0, fy:0};
+  });
+  convertPropPoints();
+  S.quantities=(d.quantities && typeof d.quantities==="object") ? d.quantities : null;
+  S.qtyPrint=!!d.qtyPrint;
+  var qp=$("qtyPrint"); if(qp) qp.checked=S.qtyPrint;
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
     return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
@@ -3602,6 +3829,7 @@ $("btnSaveJob").addEventListener("click",function(){
     clearTimeout(timer); armed=false; btn.textContent="New job (clear sheet)";
     S._loading=true;
     S.points=[]; S.rawRows=[]; S.bounds=null; S.selected={}; S.structures=[]; S.sampleLoaded=false;
+    S.propPoints=[]; S.quantities=null; S.qtyPrint=false; QTY_MSG=""; var _qp=$("qtyPrint"); if(_qp) _qp.checked=false;
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
