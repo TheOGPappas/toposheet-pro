@@ -238,6 +238,21 @@
           <span style="margin-top:.35rem;display:inline-block">Plan: <span class="planbadge" id="acctPlan">Free</span></span></p>
         <button class="btn small" id="btnSignOut" type="button">Sign out</button>
         <p class="hint" id="acctHintIn">Your jobs still save in this browser — your account carries your plan, not your sheets.</p>
+        <div id="myCompanyBlock" style="margin-top:.85rem;padding-top:.8rem;border-top:1px solid var(--line)">
+          <h3 style="margin:0 0 .3rem;font-size:.98rem">My company</h3>
+          <p class="hint" style="margin-top:0">Saved to your account. New jobs start with these details filled in — editing a job never changes what's saved here.</p>
+          <div class="field"><label for="mcName">Company name</label>
+            <input id="mcName" type="text" autocomplete="organization" placeholder="Your company name" /></div>
+          <div class="field"><label for="mcLine2">Address / phone</label>
+            <input id="mcLine2" type="text" placeholder="City, ST · (___) ___-____" /></div>
+          <div class="field"><label for="mcLogoFile">Company logo</label>
+            <input id="mcLogoFile" type="file" accept="image/png,image/jpeg,image/webp" /></div>
+          <div class="logoPrev" id="mcLogoPrev"><div class="none">No saved logo — the company name prints as text in the title block.</div></div>
+          <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem">
+            <button class="btn small primary" id="btnSaveCompany" type="button">Save company details</button>
+          </div>
+          <p class="hint" id="mcStatus"></p>
+        </div>
       </div>
     </section>
 
@@ -4834,6 +4849,7 @@ $("btnSaveJob").addEventListener("click",function(){
     $("jobDate").value=new Date().toISOString().slice(0,10);
     var lf=$("logoFile"); if(lf) lf.value="";
     setLogoPreview();
+    if(typeof applyCompanyAutofill==="function") applyCompanyAutofill();
     S._loading=false;
     lsDel(LS_AUTO);
     renderAll();
@@ -4851,7 +4867,7 @@ $("btnSaveJob").addEventListener("click",function(){
    the library fails to load, the account panel says so and the rest of
    the tool carries on untouched. */
 var sbClient = null;
-var AUTH = { user: null, profile: null };
+var AUTH = { user: null, profile: null, company: null };
 function accountsReady(){ return !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient); }
 function isAdmin(){
   if(AUTH.profile && AUTH.profile.is_admin) return true;
@@ -4901,7 +4917,93 @@ function loadProfile(){
     .then(function(res){
       AUTH.profile = (!res.error && res.data) ? res.data : null;
       renderAccountUI();
-    }, function(){ AUTH.profile = null; renderAccountUI(); });
+      loadCompanyProfile();
+    }, function(){ AUTH.profile = null; renderAccountUI(); loadCompanyProfile(); });
+}
+/* ---- per-account company profile -----------------------------------
+   A signed-in user can save their OWN company name, address/phone
+   line and logo on their profile row; a fresh/empty job form then
+   auto-fills from it. Deliberately separate from the plan query in
+   loadProfile(): the plan must never fail because of these columns.
+   Editing a job never writes back here — only the Save button in the
+   My company block does. No company is hardcoded anywhere. */
+var MC = { logo: null };   /* logo currently shown in the My company block (pending save) */
+function loadCompanyProfile(){
+  if(!sbClient || !AUTH.user) return;
+  sbClient.from("profiles").select("company_name, company_line2, company_logo").eq("id", AUTH.user.id).single()
+    .then(function(res){
+      if(res.error || !res.data){ AUTH.company = null; return; }
+      AUTH.company = { name: res.data.company_name || "", line2: res.data.company_line2 || "", logo: res.data.company_logo || "" };
+      MC.logo = AUTH.company.logo || null;
+      renderCompanyBlock();
+      applyCompanyAutofill();
+    }, function(){ /* company columns unavailable — the block just stays empty */ });
+}
+function renderCompanyBlock(){
+  var n = $("mcName"), l = $("mcLine2"); if(!n || !l) return;
+  if(AUTH.company){ n.value = AUTH.company.name || ""; l.value = AUTH.company.line2 || ""; }
+  renderMcLogoPreview();
+}
+function renderMcLogoPreview(){
+  var lp = $("mcLogoPrev"); if(!lp) return;
+  if(MC.logo){
+    lp.innerHTML = '<img src="'+MC.logo+'" alt="Saved company logo" /><div><button class="btn small danger" id="btnMcLogoRemove" type="button">Remove logo</button><p class="hint">Prints in the title block of your jobs. Removing takes effect when you save.</p></div>';
+    var rb = $("btnMcLogoRemove");
+    if(rb) rb.addEventListener("click", function(){ MC.logo = null; var f = $("mcLogoFile"); if(f) f.value = ""; renderMcLogoPreview(); });
+  } else {
+    lp.innerHTML = '<div class="none">No saved logo — the company name prints as text in the title block.</div>';
+  }
+}
+var LOGO_MAX_EDGE = 512, LOGO_MAX_BYTES = 5*1024*1024;
+function processLogoFile(file, done){
+  if(file.size > LOGO_MAX_BYTES){ done(null, "That logo file is over 5 MB — please pick a smaller image."); return; }
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+    var sc = Math.min(1, LOGO_MAX_EDGE / Math.max(w, h));
+    var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+    var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+    var ctx = cv.getContext("2d"); ctx.drawImage(img, 0, 0, cw, ch);
+    URL.revokeObjectURL(url);
+    /* keep PNG only when the artwork really has transparency (logos
+       often do); everything else goes JPEG, like the photo points */
+    var transparent = false;
+    try{
+      var px = ctx.getImageData(0, 0, cw, ch).data;
+      for(var i = 3; i < px.length; i += 4){ if(px[i] < 250){ transparent = true; break; } }
+    }catch(e){}
+    done({ img: transparent ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.85) });
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); done(null, "That file couldn't be read as an image."); };
+  img.src = url;
+}
+function applyCompanyAutofill(){
+  if(!AUTH.user || !AUTH.company) return;
+  var c = AUTH.company;
+  if(!c.name && !c.line2 && !c.logo) return;
+  var cn = $("compName"), cl = $("compLine2");
+  if(!cn || !cl) return;
+  /* only a completely fresh/empty company block gets filled — a job
+     that already carries details is never overwritten */
+  if(cn.value.trim() || cl.value.trim() || S.logo) return;
+  cn.value = c.name || ""; cl.value = c.line2 || "";
+  if(c.logo){ S.logo = c.logo; setLogoPreview(); }
+  renderSheet(); scheduleAutosave();
+}
+function saveCompanyProfile(){
+  if(!sbClient || !AUTH.user){ toast("Sign in first, then save your company details."); return; }
+  var st = $("mcStatus");
+  var payload = { company_name: val("mcName").trim(), company_line2: val("mcLine2").trim(), company_logo: MC.logo || null };
+  if(st) st.textContent = "Saving…";
+  sbClient.from("profiles").update(payload).eq("id", AUTH.user.id)
+    .then(function(res){
+      if(res.error){ if(st) st.textContent = ""; toast("Couldn't save your company details: " + res.error.message); return; }
+      AUTH.company = { name: payload.company_name, line2: payload.company_line2, logo: payload.company_logo || "" };
+      if(st) st.textContent = "Saved — new jobs will start with these details.";
+      toast("Company details saved to your account.");
+      applyCompanyAutofill();
+    }, function(){ if(st) st.textContent = ""; toast("Couldn't save your company details — please try again."); });
 }
 function subscribeHref(base){
   if(!base) return "";
@@ -4950,6 +5052,17 @@ function initAccounts(){
   $("btnSignOut").addEventListener("click", function(){
     if(sbClient) sbClient.auth.signOut().then(function(){ toast("Signed out."); });
   });
+  var bsc = $("btnSaveCompany");
+  if(bsc) bsc.addEventListener("click", saveCompanyProfile);
+  var mlf = $("mcLogoFile");
+  if(mlf) mlf.addEventListener("change", function(e){
+    var f = e.target.files[0]; if(!f) return;
+    processLogoFile(f, function(res, err){
+      if(!res){ toast(err || "That logo couldn't be used."); mlf.value = ""; return; }
+      MC.logo = res.img; renderMcLogoPreview();
+      toast("Logo ready — press Save company details to keep it on your account.");
+    });
+  });
   if(!accountsReady()) return;
   try{ sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: "sitesheets" } }); }
   catch(e){ sbClient = null; return; }
@@ -4959,7 +5072,12 @@ function initAccounts(){
   }, function(){ renderAccountUI(); });
   sbClient.auth.onAuthStateChange(function(_event, session){
     AUTH.user = session ? session.user : null;
-    if(!AUTH.user) AUTH.profile = null;
+    if(!AUTH.user){
+      AUTH.profile = null; AUTH.company = null; MC.logo = null;
+      var _mn = $("mcName"), _ml = $("mcLine2"), _ms = $("mcStatus"), _mf = $("mcLogoFile");
+      if(_mn) _mn.value = ""; if(_ml) _ml.value = ""; if(_ms) _ms.textContent = ""; if(_mf) _mf.value = "";
+      renderMcLogoPreview();
+    }
     loadProfile();
   });
 }
