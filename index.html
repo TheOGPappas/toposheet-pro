@@ -40,7 +40,7 @@
   .mono{font-family:"IBM Plex Mono",monospace}
 
   /* ---------- toolbar ---------- */
-  .toolbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
+  .toolbar{position:sticky;top:52px;z-index:30;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
     padding:.55rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
   .toolbar .spacer{flex:1}
   .btn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:7px;
@@ -54,7 +54,7 @@
 
   /* ---------- layout ---------- */
   .layout{display:grid;grid-template-columns:348px minmax(0,1fr);gap:0;align-items:start}
-  .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:0 0 2rem;position:sticky;top:53px;max-height:calc(100vh - 53px);overflow-y:auto}
+  .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:0 0 2rem;position:sticky;top:105px;max-height:calc(100vh - 105px);overflow-y:auto}
   .workbench{padding:1.1rem clamp(.6rem,2vw,1.6rem) 2.5rem;min-width:0}
   @media (max-width:900px){
     .layout{grid-template-columns:1fr}
@@ -137,7 +137,7 @@
   .sheetTools .pct{font-family:"IBM Plex Mono",monospace;font-size:.85rem;min-width:3.4rem;text-align:center}
   .sheetTools .hint2{font-size:.78rem;color:var(--ink2);margin-left:auto}
   .sheetViewport{overflow:auto;border-radius:4px;scrollbar-gutter:stable}
-  .sheetViewport.zoomed{max-height:calc(100vh - 140px)}
+  .sheetViewport.zoomed{max-height:calc(100vh - 192px)}
   .sheetViewport.panning{cursor:grabbing}
   .sheetViewport.placeMode{cursor:crosshair}
   .sheetViewport:not(.placeMode).zoomed{cursor:grab}
@@ -192,7 +192,9 @@
   .printHelp{max-width:900px;margin:0 auto 1rem;background:var(--panel);border:1px solid var(--accent);border-radius:10px;
     padding:.8rem 1rem;font-size:.92rem;line-height:1.55;color:var(--ink)}
   @media print{
-    .toolbar,.sidebar,.sheetMeta,.toast,.printHelp,.sheetTools,.setStrip{display:none !important}
+    .toolbar,.sidebar,.sheetMeta,.toast,.printHelp,.sheetTools,.setStrip,.tabbar{display:none !important}
+    #tab-help,#tab-account{display:none !important}
+    #tab-sheets{display:block !important}
     body{background:#fff}
     .layout{display:block}
     .workbench{padding:0}
@@ -203,6 +205,26 @@
     .sheetShadow{box-shadow:none;margin:0;width:100% !important;max-width:none !important}
     .welcome-backdrop{display:none !important}
   }
+
+  /* ---------- tabs ---------- */
+  .tabbar{position:sticky;top:0;z-index:40;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;
+    padding:.45rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
+  .tabbrand{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.18rem;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink);margin-right:.35rem}
+  .tabbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:999px;
+    padding:.34rem .95rem;font-weight:600;font-size:.9rem;min-height:2.3rem;cursor:pointer;font-family:inherit}
+  .tabbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .tabbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tabpanel[hidden]{display:none}
+  .acctwrap{max-width:700px;margin:0 auto;background:var(--panel);border-left:1px solid var(--line);
+    border-right:1px solid var(--line);padding-bottom:2rem;min-height:60vh}
+  .helpwrap{max-width:760px;margin:0 auto;background:var(--panel);border-left:1px solid var(--line);
+    border-right:1px solid var(--line);padding-bottom:2.5rem;min-height:60vh}
+  .helpwrap p{font-size:.93rem;line-height:1.55;margin:.45rem 0}
+  .helpwrap ul{margin:.4rem 0 .6rem;padding-left:1.15rem}
+  .helpwrap li{font-size:.93rem;line-height:1.5;margin:.28rem 0}
+  .helpwrap h3{font-size:.86rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:.95rem 0 .3rem;color:var(--ink)}
+  @media (max-width:900px){ .acctwrap,.helpwrap{border-left:none;border-right:none} }
 
   /* ---------- welcome overlay ---------- */
   .welcome-backdrop{position:fixed;inset:0;background:rgba(9,19,30,.62);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
@@ -231,6 +253,14 @@
 </head>
 <body>
 
+<nav class="tabbar" aria-label="SiteSheets sections">
+  <span class="tabbrand">SiteSheets</span>
+  <button class="tabbtn active" id="tabBtnSheets" data-tab="sheets" role="tab" aria-selected="true" type="button">Sheets</button>
+  <button class="tabbtn" id="tabBtnHelp" data-tab="help" role="tab" aria-selected="false" type="button">Help</button>
+  <button class="tabbtn" id="tabBtnAccount" data-tab="account" role="tab" aria-selected="false" type="button">Account</button>
+</nav>
+
+<div id="tab-sheets" class="tabpanel">
 <div class="toolbar">
   <button class="btn" id="btnSample" type="button">Load sample points</button>
   <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import CSV<input id="csvFileTop" type="file" accept=".csv,.txt,text/csv" hidden /></label>
@@ -243,52 +273,6 @@
 
 <div class="layout">
   <aside class="sidebar">
-
-    <section class="block" id="accountBlock">
-      <h2>Account</h2>
-      <div id="acctSignedOut">
-        <div class="field"><label for="acctEmail">Email</label>
-          <input id="acctEmail" type="email" autocomplete="email" placeholder="you@company.com" /></div>
-        <div class="field"><label for="acctPass">Password</label>
-          <input id="acctPass" type="password" autocomplete="current-password" placeholder="Password" /></div>
-        <div style="display:flex;gap:.45rem;flex-wrap:wrap">
-          <button class="btn small primary" id="btnSignIn" type="button">Sign in</button>
-          <button class="btn small" id="btnSignUp" type="button">Create account</button>
-        </div>
-        <p class="hint" id="acctHint">Accounts are free — signing in carries your Pro plan.</p>
-      </div>
-      <div id="acctSignedIn" style="display:none">
-        <p style="margin:.1rem 0 .55rem">Signed in as <span class="acctemail" id="acctWho"></span><br/>
-          <span style="margin-top:.35rem;display:inline-block">Plan: <span class="planbadge" id="acctPlan">Free</span></span></p>
-        <button class="btn small" id="btnSignOut" type="button">Sign out</button>
-        <p class="hint" id="acctHintIn">Your jobs still save in this browser — your account carries your plan, not your sheets.</p>
-        <div id="myCompanyBlock" style="margin-top:.85rem;padding-top:.8rem;border-top:1px solid var(--line)">
-          <h3 style="margin:0 0 .3rem;font-size:.98rem">My company</h3>
-          <p class="hint" style="margin-top:0">Saved to your account. New jobs start with these details filled in — editing a job never changes what's saved here.</p>
-          <div class="field"><label for="mcName">Company name</label>
-            <input id="mcName" type="text" autocomplete="organization" placeholder="Your company name" /></div>
-          <div class="field"><label for="mcLine2">Address / phone</label>
-            <input id="mcLine2" type="text" placeholder="City, ST · (___) ___-____" /></div>
-          <div class="field"><label for="mcLogoFile">Company logo</label>
-            <input id="mcLogoFile" type="file" accept="image/png,image/jpeg,image/webp" /></div>
-          <div class="logoPrev" id="mcLogoPrev"><div class="none">No saved logo — the company name prints as text in the title block.</div></div>
-          <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem">
-            <button class="btn small primary" id="btnSaveCompany" type="button">Save company details</button>
-          </div>
-          <p class="hint" id="mcStatus"></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="block" id="proBlock">
-      <h2>SiteSheets Pro</h2>
-      <p class="hint" style="margin-top:0"><strong>Pro is live.</strong> Pro unlocks the full print-set output and CAD/GIS conversion for <strong>$19/mo</strong> or <strong>$190/yr</strong> per user, with a <strong>30-day free trial</strong> and no card needed up front.</p>
-      <div class="pricerow">
-        <a class="btn primary" id="btnSubMonthly" href="#" target="_blank" rel="noopener">Pro monthly — $19/mo</a>
-        <a class="btn" id="btnSubYearly" href="#" target="_blank" rel="noopener">Pro yearly — $190/yr</a>
-      </div>
-      <p class="hint" id="proStatus">Current plan: Free — basic sheets are free forever; Pro unlocks the features listed above.</p>
-    </section>
 
     <section class="block">
       <h2>Saved Jobs</h2>
@@ -759,6 +743,122 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
     <div class="sheetMeta" id="sheetMeta"></div>
     <div id="setStack" hidden></div>
   </main>
+</div>
+
+</div><!-- /tab-sheets -->
+
+<div id="tab-account" class="tabpanel" hidden>
+  <div class="acctwrap">
+
+    <section class="block" id="accountBlock">
+      <h2>Account</h2>
+      <div id="acctSignedOut">
+        <div class="field"><label for="acctEmail">Email</label>
+          <input id="acctEmail" type="email" autocomplete="email" placeholder="you@company.com" /></div>
+        <div class="field"><label for="acctPass">Password</label>
+          <input id="acctPass" type="password" autocomplete="current-password" placeholder="Password" /></div>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+          <button class="btn small primary" id="btnSignIn" type="button">Sign in</button>
+          <button class="btn small" id="btnSignUp" type="button">Create account</button>
+        </div>
+        <p class="hint" id="acctHint">Accounts are free — signing in carries your Pro plan.</p>
+      </div>
+      <div id="acctSignedIn" style="display:none">
+        <p style="margin:.1rem 0 .55rem">Signed in as <span class="acctemail" id="acctWho"></span><br/>
+          <span style="margin-top:.35rem;display:inline-block">Plan: <span class="planbadge" id="acctPlan">Free</span></span></p>
+        <button class="btn small" id="btnSignOut" type="button">Sign out</button>
+        <p class="hint" id="acctHintIn">Your jobs still save in this browser — your account carries your plan, not your sheets.</p>
+        <div id="myCompanyBlock" style="margin-top:.85rem;padding-top:.8rem;border-top:1px solid var(--line)">
+          <h3 style="margin:0 0 .3rem;font-size:.98rem">My company</h3>
+          <p class="hint" style="margin-top:0">Saved to your account. New jobs start with these details filled in — editing a job never changes what's saved here.</p>
+          <div class="field"><label for="mcName">Company name</label>
+            <input id="mcName" type="text" autocomplete="organization" placeholder="Your company name" /></div>
+          <div class="field"><label for="mcLine2">Address / phone</label>
+            <input id="mcLine2" type="text" placeholder="City, ST · (___) ___-____" /></div>
+          <div class="field"><label for="mcLogoFile">Company logo</label>
+            <input id="mcLogoFile" type="file" accept="image/png,image/jpeg,image/webp" /></div>
+          <div class="logoPrev" id="mcLogoPrev"><div class="none">No saved logo — the company name prints as text in the title block.</div></div>
+          <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem">
+            <button class="btn small primary" id="btnSaveCompany" type="button">Save company details</button>
+          </div>
+          <p class="hint" id="mcStatus"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="proBlock">
+      <h2>SiteSheets Pro</h2>
+      <p class="hint" style="margin-top:0"><strong>Pro is live.</strong> Pro unlocks the full print-set output and CAD/GIS conversion for <strong>$19/mo</strong> or <strong>$190/yr</strong> per user, with a <strong>30-day free trial</strong> and no card needed up front.</p>
+      <div class="pricerow">
+        <a class="btn primary" id="btnSubMonthly" href="#" target="_blank" rel="noopener">Pro monthly — $19/mo</a>
+        <a class="btn" id="btnSubYearly" href="#" target="_blank" rel="noopener">Pro yearly — $190/yr</a>
+      </div>
+      <p class="hint" id="proStatus">Current plan: Free — basic sheets are free forever; Pro unlocks the features listed above.</p>
+    </section>
+
+  </div>
+</div>
+
+<div id="tab-help" class="tabpanel" hidden>
+  <div class="helpwrap">
+
+    <section class="block">
+      <h2>Getting Started</h2>
+      <p>Three ways in. <strong>Load sample points</strong> (top toolbar) builds a full sample set so you can see how everything fits together. <strong>Import CSV</strong> brings in your own topo points. <strong>Convert DXF / KML</strong> drops a whole CAD or GIS file onto sheets.</p>
+      <p>Point files can be PNEZD, PENZD, NEZ or NEZD — or map the columns yourself during import. Points land in the job's coordinate system, ready to sheet.</p>
+      <p>Everything runs right in your browser. Your work autosaves to this browser on this device, and saved jobs live here too — they don't follow you to another computer.</p>
+    </section>
+
+    <section class="block">
+      <h2>Coordinate Systems</h2>
+      <p>Every job is set to a coordinate system, and SiteSheets speaks 4,357 of them — any state plane zone, UTM, latitude/longitude, national grids, or a local site grid.</p>
+      <ul>
+        <li><strong>Detect from my location</strong> picks the system nearest to where you're standing.</li>
+        <li>A <strong>.prj file</strong> beside your data is picked up automatically.</li>
+        <li>Search the picker by name, EPSG code, or country.</li>
+        <li>If imported numbers plainly belong to a <em>different</em> system than the job's, SiteSheets warns you in plain language and offers a one-click switch — instead of landing your job in the ocean.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>Building a Print Set</h2>
+      <p>One job holds a whole set — cover, general notes, topo, demolition, grading, utility, erosion, site, detail, profile, cross sections, site photos, point table, structure schedule, and blanks. Add sheets from the <strong>Sheet Set</strong> section, or hit <strong>Build standard civil set</strong> to add the missing core sheets in one go.</p>
+      <p>Each sheet keeps its own title, number, paper size (ARCH C, D, or E), scale, background, and notes — and sheets fit themselves to standard engineer's scales. Every sheet in the set shares the same points, structures, and converted linework.</p>
+      <h3>PDF / plot output</h3>
+      <p>Use <strong>Preview whole set</strong> to look the set over, then <strong>PDF / Plot output</strong> in the toolbar. In the print dialog choose <em>Save as PDF</em> or your plotter, set margins to <em>None</em> and scale to <em>100%</em> — only the sheets print, in order, each at its true scale.</p>
+    </section>
+
+    <section class="block">
+      <h2>As-Built Mode</h2>
+      <p>Set the <strong>Set type</strong> in Job &amp; Company to <em>As-built</em> and the same job becomes a record set: every sheet gets the rotated red AS-BUILT stamp, the cover carries an “AS-BUILT RECORD SET” banner, an as-built notes section records what changed from the plans, and the set matches the plan set sheet for sheet. Same data — presentation only, so final shots and field changes become the record set without rebuilding anything.</p>
+    </section>
+
+    <section class="block">
+      <h2>The Toolbox</h2>
+      <ul>
+        <li><strong>Contours &amp; structures</strong> — build contours from your points, place utility structures from the symbol library, and let the pipe schedule do the math: rim and invert in, run length and slope computed, runs below your job minimum flagged.</li>
+        <li><strong>Profiles &amp; cross-sections</strong> — build an alignment by clicking points or pulling one from a CAD polyline.</li>
+        <li><strong>Cut/fill volumes</strong> — add proposed points and SiteSheets fits the surfaces and reports earthwork quantities.</li>
+        <li><strong>Slope &amp; drainage</strong> — check grades with the slope tool and turn on drainage arrows that follow the fall of the ground.</li>
+        <li><strong>Stakeout export</strong> — PNEZD out, in the job's own coordinate system, ready for the collector.</li>
+        <li><strong>Photo points</strong> — pin field photos to their shots; they print on a Site Photos sheet.</li>
+        <li><strong>Revisions</strong> — log each revision, the table prints on the cover, the title blocks carry the REV, and revision clouds mark what changed.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>Accounts &amp; SiteSheets Pro</h2>
+      <p>Accounts are free and optional — basic sheets are free forever, no sign-in needed. <strong>SiteSheets Pro</strong> unlocks the full print-set output and CAD/GIS conversion, and starts with a 30-day free trial, no card needed up front.</p>
+      <p>Your account carries your plan and your saved company profile — name, address/phone line, and logo. Save them once on the Account tab and every new job fills its title block automatically; the fields on any single job still edit freely without touching your saved profile.</p>
+      <p><button class="btn small" data-tab-link="account" type="button">Open the Account tab</button></p>
+    </section>
+
+    <section class="block">
+      <h2>Support</h2>
+      <p>Questions, bug reports, or an idea that would make SiteSheets earn its keep on your jobs — write to <a href="mailto:info@greatlakessitelogic.com">info@greatlakessitelogic.com</a>.</p>
+    </section>
+
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -4957,9 +5057,9 @@ function isPro(){
 function requirePro(featureKey){
   if(isPro()) return true;
   var label = PRO_FEATURES[featureKey] || "That feature";
-  toast(label+" is part of SiteSheets Pro — see the Pro panel at the top of the sidebar.");
-  var pb = $("proBlock");
-  if(pb) pb.scrollIntoView({behavior:"smooth", block:"nearest"});
+  toast(label+" is part of SiteSheets Pro — see the Account tab.");
+  if(window.ssShowTab){ ssShowTab("account"); }
+  else { var pb = $("proBlock"); if(pb) pb.scrollIntoView({behavior:"smooth", block:"nearest"}); }
   return false;
 }
 function renderAccountUI(){
@@ -5211,6 +5311,34 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
     ov.classList.add("hide");
     var cb=document.getElementById("welcomeDontShow");
     if(cb && cb.checked){ try{ lsSet(SS_WELCOME_KEY,WELCOME_VERSION); }catch(e){} }
+  });
+})();
+
+/* ============================== tabs ==============================
+   Sheets / Help / Account. In-memory state only; Sheets is the default.
+   All panels live in the DOM at all times, so every feature's wiring
+   (auth, gating, sheet building) is untouched by switching. */
+(function(){
+  var btns=document.querySelectorAll(".tabbtn");
+  if(!btns.length) return;
+  function show(name){
+    btns.forEach(function(b){
+      var on=b.getAttribute("data-tab")===name;
+      b.classList.toggle("active",on);
+      b.setAttribute("aria-selected",on?"true":"false");
+    });
+    ["sheets","help","account"].forEach(function(n){
+      var p=document.getElementById("tab-"+n);
+      if(p) p.hidden = (n!==name);
+    });
+    window.scrollTo(0,0);
+  }
+  btns.forEach(function(b){
+    b.addEventListener("click",function(){ show(b.getAttribute("data-tab")); });
+  });
+  window.ssShowTab = show;
+  document.querySelectorAll("[data-tab-link]").forEach(function(el){
+    el.addEventListener("click",function(){ show(el.getAttribute("data-tab-link")); });
   });
 })();
 </script>
