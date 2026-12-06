@@ -71,9 +71,6 @@
   .field{margin-bottom:.6rem}
   .hint{font-size:.78rem;color:var(--ink2);margin:.35rem 0 0}
   .hint.warn{color:var(--warn);font-weight:600}
-  .presetrow{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.65rem}
-  .chip{border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:.35rem .75rem;font-size:.83rem;font-weight:600;min-height:2.25rem}
-  .chip:hover{border-color:var(--accent);color:var(--accent)}
   .checkrow{display:flex;align-items:center;gap:.55rem;padding:.34rem 0;font-size:.92rem;font-weight:500;color:var(--ink);cursor:pointer;min-height:2.25rem}
   .checkrow span{flex:1}
   .logoPrev{display:flex;gap:.6rem;align-items:flex-start}
@@ -316,13 +313,6 @@
       <div class="grid2">
         <div class="field"><label for="projNo">Project no.</label><input id="projNo" type="text" placeholder="2026-014" /></div>
         <div class="field"><label for="jobDate">Date of survey</label><input id="jobDate" type="date" /></div>
-      </div>
-      <div class="field"><label>Company quick-fill (fills the editable fields below)</label>
-        <div class="presetrow">
-          <button class="chip" type="button" data-preset="ae">American Excavating</button>
-          <button class="chip" type="button" data-preset="gls">Great Lakes SiteLogic</button>
-          <button class="chip" type="button" data-preset="clear">Clear</button>
-        </div>
       </div>
       <div class="field"><label for="compName">Company name — printed on every sheet</label>
         <input id="compName" type="text" placeholder="Company name printed on the sheet" /></div>
@@ -4394,15 +4384,6 @@ $("btnAddPt").addEventListener("click",function(){
   }
   $("addX").value=""; $("addY").value=""; $("addZ").value=""; $("addDesc").value="";
   toast("Point added.");
-});
-document.querySelectorAll("[data-preset]").forEach(function(btn){
-  btn.addEventListener("click",function(){
-    var p=btn.getAttribute("data-preset");
-    if(p==="ae"){ $("compName").value="American Excavating"; $("compLine2").value="Saginaw, Michigan"; }
-    else if(p==="gls"){ $("compName").value="Great Lakes SiteLogic"; $("compLine2").value="(989) 780-0149 · Saginaw, MI"; }
-    else { $("compName").value=""; $("compLine2").value=""; }
-    renderSheet();
-  });
 });
 $("logoFile").addEventListener("change",function(e){
   var f=e.target.files[0]; if(!f) return;
