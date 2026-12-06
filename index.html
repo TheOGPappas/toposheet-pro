@@ -210,7 +210,8 @@
   .tabbar{position:sticky;top:0;z-index:40;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;
     padding:.45rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
   .tabbrand{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.18rem;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--ink);margin-right:.35rem}
+    text-transform:uppercase;color:var(--ink);margin-right:.35rem;display:inline-flex;align-items:center;gap:.45rem}
+  .tabbrand .tabmark{width:27px;height:27px;display:block}
   .tabbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:999px;
     padding:.34rem .95rem;font-weight:600;font-size:.9rem;min-height:2.3rem;cursor:pointer;font-family:inherit}
   .tabbtn:hover{border-color:var(--accent);color:var(--accent)}
@@ -231,9 +232,8 @@
   .welcome-backdrop.hide{display:none}
   .welcome-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
     width:min(520px,100%);overflow:hidden;max-height:calc(100dvh - 2rem);display:flex;flex-direction:column}
-  .welcome-head{background:linear-gradient(135deg,#0d2b52,#14508c);color:#fff;padding:1.35rem 1.5rem 1.15rem;flex-shrink:0;
-    display:flex;align-items:center;gap:.95rem}
-  .welcome-head .wmark{flex:none;width:52px;height:52px}
+  .welcome-head{background:linear-gradient(135deg,#0d2b52,#14508c);color:#fff;padding:1.35rem 1.5rem 1.15rem;flex-shrink:0}
+  .welcome-head .wlockup{width:min(230px,72%);height:auto;display:block;margin-bottom:.7rem}
   .welcome-head h2{font-family:"Barlow",sans-serif;font-weight:700;font-size:1.5rem;line-height:1.2;margin:0 0 .15rem}
   .welcome-head p{margin:0;font-size:.85rem;color:rgba(255,255,255,.82)}
   .welcome-body{padding:1.25rem 1.5rem;overflow-y:auto}
@@ -254,7 +254,7 @@
 <body>
 
 <nav class="tabbar" aria-label="SiteSheets sections">
-  <span class="tabbrand">SiteSheets</span>
+  <span class="tabbrand"><img class="tabmark" src="logo-mark.png" alt="" />SiteSheets</span>
   <button class="tabbtn active" id="tabBtnSheets" data-tab="sheets" role="tab" aria-selected="true" type="button">Sheets</button>
   <button class="tabbtn" id="tabBtnHelp" data-tab="help" role="tab" aria-selected="false" type="button">Help</button>
   <button class="tabbtn" id="tabBtnAccount" data-tab="account" role="tab" aria-selected="false" type="button">Account</button>
@@ -866,28 +866,9 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 <div class="welcome-backdrop hide" id="welcomeOverlay">
   <div class="welcome-card">
     <div class="welcome-head">
-      <svg class="wmark" viewBox="0 0 64 64" aria-hidden="true">
-        <g fill="none" stroke="#fff" stroke-width="2.2">
-          <rect x="19" y="15" width="34" height="44" rx="1.5" opacity=".45"/>
-          <rect x="13.5" y="10.5" width="34" height="44" rx="1.5" opacity=".7"/>
-          <rect x="8" y="6" width="34" height="44" rx="1.5"/>
-        </g>
-        <clipPath id="wSheetClip"><rect x="10" y="8" width="30" height="40"/></clipPath>
-        <g clip-path="url(#wSheetClip)" fill="none" stroke="#fff" stroke-width="1.25" opacity=".92">
-          <path d="M6 16c7-5 11 3 18 0s12 1 18-2"/>
-          <path d="M6 22c7-5 11 3 18 0s12 1 18-2"/>
-          <path d="M6 29c6-4 12 4 19 1s11-3 17 0"/>
-          <path d="M6 36c6-4 12 4 19 1s11-3 17 0"/>
-        </g>
-        <circle cx="17" cy="26" r="1.7" fill="#fff"/>
-        <circle cx="31" cy="19" r="1.7" fill="#fff"/>
-        <circle cx="27" cy="34" r="1.7" fill="#fff"/>
-        <rect x="11.5" y="41.5" width="27" height="5" fill="#e8a812"/>
-      </svg>
-      <div>
-        <h2>Welcome to SiteSheets</h2>
-        <p>by Great Lakes SiteLogic</p>
-      </div>
+      <img class="wlockup" src="logo-full-reversed.png" alt="Great Lakes SiteLogic" />
+      <h2>Welcome to SiteSheets</h2>
+      <p>by Great Lakes SiteLogic</p>
     </div>
     <div class="welcome-body">
       <p>SiteSheets turns your topo points and CAD files into scaled plan sheets and full print sets — the whole set, built right in the browser: cover sheet, topo, detail tiles, point tables, structure schedules, and notes. It is built for topo and as-built work alike — shoot the finished job and SiteSheets turns those field shots into an as-built record set that matches the plan set.</p>
