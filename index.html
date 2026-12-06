@@ -234,7 +234,7 @@
           <button class="btn small primary" id="btnSignIn" type="button">Sign in</button>
           <button class="btn small" id="btnSignUp" type="button">Create account</button>
         </div>
-        <p class="hint" id="acctHint">Accounts are free and optional for now — everything in SiteSheets is free until March 5, 2027. Signing in will carry your Pro plan once Pro launches.</p>
+        <p class="hint" id="acctHint">Accounts are free — signing in carries your Pro plan.</p>
       </div>
       <div id="acctSignedIn" style="display:none">
         <p style="margin:.1rem 0 .55rem">Signed in as <span class="acctemail" id="acctWho"></span><br/>
@@ -246,12 +246,12 @@
 
     <section class="block" id="proBlock">
       <h2>SiteSheets Pro</h2>
-      <p class="hint" style="margin-top:0">Pro launches <strong>March 5, 2027</strong> — until then every feature is free for everyone. Pro unlocks the full print-set output and CAD/GIS conversion for <strong>$19/mo</strong> or <strong>$190/yr</strong> per user, with a <strong>30-day free trial</strong> and no card needed up front.</p>
+      <p class="hint" style="margin-top:0"><strong>Pro is live.</strong> Pro unlocks the full print-set output and CAD/GIS conversion for <strong>$19/mo</strong> or <strong>$190/yr</strong> per user, with a <strong>30-day free trial</strong> and no card needed up front.</p>
       <div class="pricerow">
         <a class="btn primary" id="btnSubMonthly" href="#" target="_blank" rel="noopener">Pro monthly — $19/mo</a>
         <a class="btn" id="btnSubYearly" href="#" target="_blank" rel="noopener">Pro yearly — $190/yr</a>
       </div>
-      <p class="hint" id="proStatus">Current plan: Free — all features open during the free launch period.</p>
+      <p class="hint" id="proStatus">Current plan: Free — basic sheets are free forever; Pro unlocks the features listed above.</p>
     </section>
 
     <section class="block">
@@ -739,11 +739,11 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 <script>
 "use strict";
 /* ============================== accounts & Pro — config ==============================
-   SiteSheets is free for everyone until March 5, 2027. The account and Pro
-   plumbing is built ahead of that date so launch day is a settings flip,
-   not a rebuild. While PRO_GATING_ENABLED is false, NOTHING is locked:
-   signed in or not, every feature works exactly as it always has.
-   Fill the four blanks below at go-live (see SETUP-NOTES.md). */
+   Pro launched December 6, 2026 and PRO_GATING_ENABLED is true: the
+   features listed in PRO_FEATURES below are locked to Pro accounts, and
+   everything else stays free. While PRO_GATING_ENABLED is false, NOTHING
+   is locked: signed in or not, every feature works.
+   Config history: see SETUP-NOTES.md. */
 var SUPABASE_URL = "https://banvvpofmyoyxugpxzpu.supabase.co";   /* shared fieldsight-cloud project, sitesheets schema */
 var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJhbnZ2cG9mbXlveXh1Z3B4enB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk5MjU0NTUsImV4cCI6MjEwNTUwMTQ1NX0.Zcew23l0OHjJ5RtMPjTSt_9EVKfdGfqYjIsgHlWCHS8";
 var STRIPE_LINK_MONTHLY = "https://buy.stripe.com/28EbJ1fl52CReBS3rx5kk0e";   /* Pro monthly $19, 30-day trial */
@@ -753,7 +753,6 @@ var PRO_GATING_ENABLED = true;   /* Pro gating live since 2026-12-06 */
    Matched against the signed-in email; the same accounts are flagged
    is_admin in the profiles table, and the webhook never touches their plan. */
 var ADMIN_EMAILS = ["justin@greatlakessitelogic.com"];
-var PRO_LAUNCH_LABEL = "March 5, 2027";
 /* The capabilities Pro unlocks. Everything NOT listed here stays free.
    Gate checks all go through requirePro() below — never test the plan
    anywhere else. Keys are used at the call sites. */
@@ -4906,7 +4905,7 @@ function renderAccountUI(){
       : "Your jobs still save in this browser — your account carries your plan, not your sheets.";
   } else {
     out.style.display = "block"; inn.style.display = "none";
-    if(!accountsReady()) $("acctHint").textContent = "Accounts aren't switched on yet — everything in SiteSheets is free until " + PRO_LAUNCH_LABEL + ", no sign-in needed.";
+    if(!accountsReady()) $("acctHint").textContent = "Accounts aren't switched on yet — basic sheets still work with no sign-in.";
   }
   var ps = $("proStatus");
   if(ps){
@@ -4938,7 +4937,7 @@ function wireSubscribe(anchorId, base){
     var href = subscribeHref(base);
     if(!href){
       e.preventDefault();
-      toast("Pro checkout opens " + PRO_LAUNCH_LABEL + " — everything is free until then.");
+      toast("Pro checkout isn't available right now — please try again shortly.");
       return;
     }
     a.setAttribute("href", href);
@@ -4949,7 +4948,7 @@ function initAccounts(){
   wireSubscribe("btnSubMonthly", STRIPE_LINK_MONTHLY);
   wireSubscribe("btnSubYearly", STRIPE_LINK_YEARLY);
   $("btnSignIn").addEventListener("click", function(){
-    if(!sbClient){ toast("Accounts aren't switched on yet — everything is free until " + PRO_LAUNCH_LABEL + "."); return; }
+    if(!sbClient){ toast("Accounts aren't switched on yet — please try again shortly."); return; }
     var email = val("acctEmail").trim(), pass = val("acctPass");
     if(!email || !pass){ toast("Enter your email and password first."); return; }
     sbClient.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
@@ -4958,7 +4957,7 @@ function initAccounts(){
     });
   });
   $("btnSignUp").addEventListener("click", function(){
-    if(!sbClient){ toast("Accounts aren't switched on yet — everything is free until " + PRO_LAUNCH_LABEL + "."); return; }
+    if(!sbClient){ toast("Accounts aren't switched on yet — please try again shortly."); return; }
     var email = val("acctEmail").trim(), pass = val("acctPass");
     if(!email || !pass){ toast("Enter an email and a password to create the account."); return; }
     sbClient.auth.signUp({ email: email, password: pass }).then(function(res){

@@ -1,11 +1,11 @@
 # SiteSheets — accounts & Pro go-live notes
 
-State of play: SiteSheets is **free for everyone until March 5, 2027**.
-The account system, plan check and checkout plumbing are already built
-(branch `accounts-pro-foundation`) with the gate switched **off**, so
-launch is a settings job, not a rebuild. Nothing below is live yet —
-the config blanks in `index.html` are empty and
-`PRO_GATING_ENABLED` is `false`.
+State of play: **Pro launched December 6, 2026** and the paywall is
+live. The account system, plan check and checkout plumbing are built,
+the config blanks in `index.html` are filled and
+`PRO_GATING_ENABLED` is `true`. Free accounts keep basic sheets; the
+two `PRO_FEATURES` unlock for subscribers and triallists. The steps
+below are kept as the record of how go-live was done.
 
 ## What's already in the code (done — code)
 
@@ -82,9 +82,10 @@ the config blanks in `index.html` are empty and
 7. Test end-to-end in Stripe test mode / a test clock: sign up, check
    out with a test card, confirm the profile row flips to `pro = true`
    with status `trialing`, cancel, confirm it flips back.
-8. **Launch day (March 5, 2027):** set `PRO_GATING_ENABLED = true`,
-   commit, push. Free users keep basic sheets; the two `PRO_FEATURES`
-   unlock for subscribers and triallists.
+8. **Launch day (done December 6, 2026):** set
+   `PRO_GATING_ENABLED = true`, commit, push. Free users keep basic
+   sheets; the two `PRO_FEATURES` unlock for subscribers and
+   triallists.
 
 ## Notes
 
