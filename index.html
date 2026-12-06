@@ -289,6 +289,14 @@
         <div class="field"><label for="sheetTitle">Sheet title (active sheet)</label><input id="sheetTitle" type="text" value="TOPOGRAPHIC SURVEY" /></div>
         <div class="field"><label for="sheetNo">Sheet no. (active sheet)</label><input id="sheetNo" type="text" value="T-1" /></div>
       </div>
+      <div class="field"><label for="setType">Set type</label>
+        <select id="setType">
+          <option value="plan" selected>Plan set</option>
+          <option value="asbuilt">As-built</option>
+        </select>
+        <p class="hint">As-built stamps every sheet AS-BUILT and prints a record set that matches the plan set sheet for sheet.</p></div>
+      <div class="field" id="asBuiltNotesWrap" style="display:none"><label for="asBuiltNotes">As-built notes — what changed from the plans</label>
+        <textarea id="asBuiltNotes" rows="3" placeholder="One change per line — prints on the notes sheet"></textarea></div>
     </section>
 
     <section class="block">
@@ -1966,6 +1974,18 @@ function paperDims(){
   if(val("orient")==="port"){ var t=W; W=H; H=t; }
   return {W:W,H:H};
 }
+/* ============================== as-built mode ==============================
+   A job-level set type (Plan set / As-built), persisted with the job via
+   SAVE_FIELDS. As-built changes presentation only — same sheets, same
+   numbers, same order — plus the stamp, the cover banner and the
+   changes-from-the-plans notes on the notes sheet. */
+function isAsBuilt(){ var el=$("setType"); return !!el && el.value==="asbuilt"; }
+function syncAsBuiltUI(){ var w=$("asBuiltNotesWrap"); if(w) w.style.display=isAsBuilt()?"block":"none"; }
+function asBuiltStampSVG(cx, cy, fs, onDark){
+  var col = onDark ? "#ff9d8a" : "#b3372c";
+  var w = fs*5.9, h = fs*1.7;
+  return '<g transform="rotate(-6 '+cx.toFixed(3)+' '+cy.toFixed(3)+')"><rect x="'+(cx-w/2).toFixed(3)+'" y="'+(cy-h/2).toFixed(3)+'" width="'+w.toFixed(3)+'" height="'+h.toFixed(3)+'" fill="none" stroke="'+col+'" stroke-width="'+(fs*0.12).toFixed(3)+'"/><text x="'+cx.toFixed(3)+'" y="'+(cy+fs*0.37).toFixed(3)+'" text-anchor="middle" font-size="'+fs.toFixed(3)+'" font-weight="700" fill="'+col+'" font-family="Barlow Condensed, sans-serif" letter-spacing="'+(fs*0.16).toFixed(3)+'">AS-BUILT</text></g>';
+}
 function buildPlanSVG(){
   if(!$("sheetHost")) return "";
   var dims=paperDims(), W=dims.W, H=dims.H;
@@ -2386,6 +2406,7 @@ function buildPlanSVG(){
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(val("sheetTitle").trim()||"TOPOGRAPHIC SURVEY")+'</text>');
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">VERT. DATUM: '+esc(val("vertNote").trim()||"—")+' · '+crsTitleText()+'</text>');
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+(hasPts? (S.points.length ? S.points.length+" SHOTS" : S.imported.length+" IMPORTED ENTITIES") : "—")+'</text>');
+  if(isAsBuilt()) out.push(asBuiltStampSVG(x2+midW/2, tbY+tbH*0.74, midFs*0.9, blueprint));
   /* right data grid: 3 rows x 2 cols */
   var cellW=gridW/2, cellH=tbH/3;
   for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
@@ -2431,6 +2452,7 @@ function titleBlockSVG(sh, W, H, m, tbH, scaleText){
   if(jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+tbH-0.14)+'" font-size="'+(midFs*0.82)+'" fill="'+ink+'">'+esc(jobAddr)+'</text>');
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">'+esc(sh.title||"")+'</text>');
   out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(sheetTypeMeta(sh.type).name.toUpperCase())+'</text>');
+  if(isAsBuilt()) out.push(asBuiltStampSVG(x2+midW/2, tbY+tbH*0.74, midFs*0.9, false));
   var cellW=gridW/2, cellH=tbH/3;
   for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
   out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
@@ -2465,7 +2487,14 @@ function buildCoverSVG(sh){
     if(S.logo) o.push('<image href="'+S.logo+'" x="'+(cx-1.7)+'" y="'+top+'" width="3.4" height="1.05" preserveAspectRatio="xMidYMid meet"/>');
     else if(compName) o.push('<text x="'+cx+'" y="'+(top+0.78)+'" text-anchor="middle" font-size="0.44" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.03">'+esc(compName.toUpperCase())+'</text>');
     var y=top+2.15;
-    o.push('<text x="'+cx+'" y="'+y+'" text-anchor="middle" font-size="0.3" font-weight="600" fill="'+faint+'" letter-spacing="0.3">PLAN SET</text>'); y+=0.8;
+    if(isAsBuilt()){
+      var bw2=Math.min(W-2*m-0.6, 7.4), bh2=0.66;
+      o.push('<rect x="'+(cx-bw2/2)+'" y="'+(y-0.47)+'" width="'+bw2+'" height="'+bh2+'" fill="'+ink+'"/>');
+      o.push('<text x="'+cx+'" y="'+y+'" text-anchor="middle" font-size="0.34" font-weight="700" fill="'+(sh.bgType==="blue"?"#17457c":"#ffffff")+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.24">AS-BUILT RECORD SET</text>');
+      y+=0.8;
+    } else {
+      o.push('<text x="'+cx+'" y="'+y+'" text-anchor="middle" font-size="0.3" font-weight="600" fill="'+faint+'" letter-spacing="0.3">PLAN SET</text>'); y+=0.8;
+    }
     var words=jobName.toUpperCase().split(/\s+/), lines=[], cur="";
     words.forEach(function(w){ if((cur+" "+w).trim().length>24 && cur){ lines.push(cur); cur=w; } else cur=(cur+" "+w).trim(); });
     if(cur) lines.push(cur);
@@ -2475,6 +2504,10 @@ function buildCoverSVG(sh){
     var meta=[]; if(val("projNo").trim()) meta.push("PROJECT NO. "+val("projNo").trim());
     if(val("jobDate")) meta.push(new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}).toUpperCase());
     if(meta.length){ o.push('<text x="'+cx+'" y="'+(y+0.22)+'" text-anchor="middle" font-size="0.21" fill="'+faint+'" font-family="IBM Plex Mono, monospace">'+esc(meta.join("   ·   "))+'</text>'); y+=0.6; }
+    if(isAsBuilt()){
+      var rdstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}).toUpperCase() : "";
+      o.push('<text x="'+cx+'" y="'+(y+0.22)+'" text-anchor="middle" font-size="0.21" font-weight="600" fill="'+ink+'" letter-spacing="0.06">RECORDED FROM FIELD SHOTS'+(rdstr?(" ON "+rdstr):"")+'</text>'); y+=0.6;
+    }
     var ix0=m+0.9, ix1=W-m-0.9, iy=Math.max(y+0.45, H*0.5);
     o.push('<text x="'+ix0+'" y="'+iy+'" font-size="0.3" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.08">SHEET INDEX — '+S.sheets.length+' SHEET'+(S.sheets.length===1?"":"S")+'</text>'); iy+=0.2;
     o.push('<line x1="'+ix0+'" y1="'+iy+'" x2="'+ix1+'" y2="'+iy+'" stroke="'+ink+'" stroke-width="0.02"/>'); iy+=0.36;
@@ -2503,16 +2536,23 @@ function buildNotesSVG(sh){
     var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
     var dx0=m+0.35, dy0=m+0.35, dx1=W-m-0.35, dy1=H-m-tbH-0.3;
     var o=['<text x="'+dx0+'" y="'+(dy0+0.34)+'" font-size="0.34" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+'</text>'];
-    if(!(sh.notes||"").trim()){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
+    var abText=isAsBuilt() ? val("asBuiltNotes").trim() : "";
+    if(!abText && !(sh.notes||"").trim()){ o.push('<text x="'+((dx0+dx1)/2)+'" y="'+((dy0+dy1)/2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">No notes on this sheet yet — type them in the notes box at the bottom of the sidebar (one note per line).</text>'); return o.join(""); }
     var fs=0.155, lh=0.27, colW=(dx1-dx0-0.55)/2;
     var maxCh=Math.max(20, Math.floor(colW/(fs*0.52)));
-    var lines=wrapText(sh.notes, maxCh);
+    var lines=[];
+    if(abText){
+      lines.push({t:"AS-BUILT NOTES — CHANGES FROM THE PLANS", head:true});
+      wrapText(abText, maxCh).forEach(function(l){ lines.push({t:l}); });
+      lines.push({t:""});
+    }
+    if((sh.notes||"").trim()) wrapText(sh.notes, maxCh).forEach(function(l){ lines.push({t:l}); });
     var rowsPerCol=Math.max(4, Math.floor((dy1-dy0-0.75)/lh));
     var col=0, row=0;
     lines.forEach(function(ln){
       if(row>=rowsPerCol){ col++; row=0; }
       if(col>1) return;
-      if(ln) o.push('<text x="'+(dx0+col*(colW+0.55))+'" y="'+(dy0+0.78+row*lh)+'" font-size="'+fs+'" fill="'+ink+'">'+esc(ln)+'</text>');
+      if(ln.t) o.push('<text x="'+(dx0+col*(colW+0.55))+'" y="'+(dy0+0.78+row*lh)+'" font-size="'+fs+'"'+(ln.head?' font-weight="700" letter-spacing="0.04"':'')+' fill="'+ink+'">'+esc(ln.t)+'</text>');
       row++;
     });
     return o.join("");
@@ -3180,9 +3220,10 @@ $("bgType").addEventListener("change",function(){
 });
 $("bgFade").addEventListener("input",function(){ $("bgFadeVal").textContent=val("bgFade")+"%"; renderSheet(); });
 
-["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo","vertNote","notes"].forEach(function(id){
+["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo","vertNote","notes","asBuiltNotes"].forEach(function(id){
   $(id).addEventListener("input",renderSheet);
 });
+$("setType").addEventListener("change",function(){ syncAsBuiltUI(); renderSheet(); });
 ["paperSize","orient","scaleMode","scaleManual","elevDec","labelSize","structSymSize"].forEach(function(id){
   $(id).addEventListener("change",renderSheet);
 });
@@ -3316,7 +3357,7 @@ function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ ret
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
   "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
-  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord","crsCode","crsAuto","cadCrsCode"];
+  "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord","crsCode","crsAuto","cadCrsCode","setType","asBuiltNotes"];
 var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill"];
 function collectJobData(){
   syncFromControls();
@@ -3408,6 +3449,7 @@ function applyJobData(d){
   CAD_CRS = d.fields.cadCrsCode || "";
   $("cadCrsRow").style.display = val("cadCoord")==="other" ? "" : "none";
   $("customImgWrap").style.display = val("bgType")==="custom" ? "block" : "none";
+  syncAsBuiltUI();
   $("bgFadeVal").textContent=val("bgFade")+"%";
   var sv=parseInt(val("contourSmooth"),10)||0;
   $("contourSmoothVal").textContent = sv===0 ? "0 passes (raw)" : sv+" pass"+(sv===1?"":"es");
@@ -3565,7 +3607,8 @@ $("btnSaveJob").addEventListener("click",function(){
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
     S.sheets=[]; S.activeSheetUid=null; addSheet("cover",false); addSheet("notes",false); var _nt=addSheet("topo",true); loadSheetIntoControls(_nt);
     $("mapWrap").style.display="none";
-    ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName"].forEach(function(id){ $(id).value=""; });
+    ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName","asBuiltNotes"].forEach(function(id){ $(id).value=""; });
+    $("setType").value="plan"; syncAsBuiltUI();
     $("jobDate").value=new Date().toISOString().slice(0,10);
     var lf=$("logoFile"); if(lf) lf.value="";
     setLogoPreview();
