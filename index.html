@@ -100,6 +100,13 @@
   .structrow .stInp{display:inline-flex;align-items:center;gap:.22rem;font-size:.7rem;color:var(--muted);margin:.18rem .5rem 0 0}
   .structrow .stInp input{width:4.3rem;padding:.13rem .3rem;font-size:.74rem}
   .structrow{display:grid;grid-template-columns:2rem 1fr auto 2rem;gap:.4rem;padding:.38rem .5rem;align-items:center;border-top:1px solid var(--line);font-size:.8rem;background:var(--panel)}
+  .photorow{display:flex;gap:.6rem;padding:.5rem;border:1px solid var(--line);border-radius:8px;margin-top:.5rem;background:var(--panel);align-items:flex-start}
+  .photorow img{width:5.2rem;height:3.9rem;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+  .photorow .noimg{display:flex;align-items:center;justify-content:center;width:5.2rem;height:3.9rem;border-radius:6px;border:1px dashed var(--line);font-size:.6rem;color:var(--muted);text-align:center}
+  .photorow .pinfo{flex:1;font-size:.8rem}
+  .photorow .pinfo input[type="text"]{width:100%;margin:.3rem 0;padding:.32rem .45rem;font-size:.78rem}
+  .photorow .prow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+  .photorow .prow select{flex:1;min-width:9rem;padding:.3rem;font-size:.76rem}
   .structrow:first-child{border-top:none}
   .structrow .sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.68rem;text-align:center;border:1.5px solid var(--accent);color:var(--accent);border-radius:5px;padding:.22rem 0}
   .structrow .meta{color:var(--ink2);font-family:"IBM Plex Mono",monospace;font-size:.7rem}
@@ -237,6 +244,7 @@
           <option value="detail">Detail — Enlarged Area</option>
           <option value="profile">Profile / Section</option>
           <option value="section">Cross Sections</option>
+          <option value="photos">Site Photos</option>
           <option value="pttable">Point Table</option>
           <option value="structtable">Structure Schedule</option>
           <option value="image">Photo / Detail Image</option>
@@ -470,6 +478,7 @@
       <label class="checkrow"><input type="checkbox" id="optGrid" checked /><span>Coordinate grid &amp; border ticks</span></label>
       <label class="checkrow"><input type="checkbox" id="optLegend" checked /><span>Legend &amp; notes block</span></label>
       <label class="checkrow"><input type="checkbox" id="optDrainage" /><span>Drainage arrows (surface flow direction)</span></label>
+      <label class="checkrow"><input type="checkbox" id="optPhotos" /><span>Photo point markers (numbered)</span></label>
       <div class="grid2" style="margin-top:.4rem">
         <div class="field"><label for="elevDec">Elevation decimals</label>
           <select id="elevDec"><option value="1">1 (591.2)</option><option value="2" selected>2 (591.24)</option></select></div>
@@ -624,6 +633,14 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <div class="placeHint" id="slopeHint">Slope tool is ON — click two spots on a plan sheet. The result shows here and on the sheet.</div>
         <p class="hint" id="slopeInfo">No slope measured yet — turn the slope tool on and click two spots on a plan sheet.</p>
       </div>
+
+      <div class="subpanel" id="photoPanel">
+        <h3>Photo Points</h3>
+        <p class="hint">Attach site photos to the job. Each photo is shrunk to at most 1024 px on its longest side (JPEG) so the saved job stays small, gets a permanent number, and can be placed on the plan — by clicking the sheet or by attaching it to a topo point. Tick "Photo point markers" on a plan sheet to print the numbered markers, and add a Site Photos sheet to print the photos themselves.</p>
+        <div class="field"><label for="photoFile">Add photos</label>
+          <input id="photoFile" type="file" accept="image/*" multiple /></div>
+        <div id="photoList"></div>
+      </div>
     </section>
 
   </aside>
@@ -673,6 +690,9 @@ var S = {
   slopePick: [],         // [{ox,oy,z}] — the two-point slope tool's picks
   slopeMode: false,      // click-on-sheet slope picking is armed
   pipeMinSlope: null,    // job minimum pipe slope in % — runs under it flag on the schedule
+  photos: [],            // [{uid,num,ox,oy,ptId,note,img,w,h}] — photo points; img is a downscaled JPEG data URL
+  photoMode: false,      // click-on-sheet photo placement is armed
+  photoPlaceUid: null,   // which photo the next sheet click places
   structures: [],        // {uid, type, label, ox, oy, fx, fy, rim, invert, size}
   imported: [],          // converted CAD/GIS entities {uid, kind, layer, color, src:'proj'|'latlon', pts:[[ox,oy]...], fpts:[[fx,fy]...], closed, text, height, name}
   importHidden: {},      // layer name -> true when toggled off
@@ -725,6 +745,7 @@ var SHEET_TYPES = {
   detail:{name:"Detail — Enlarged Area", title:"DETAIL", prefix:"C"},
   profile:{name:"Profile / Section", title:"PROFILE", prefix:"C"},
   section:{name:"Cross Sections", title:"CROSS SECTIONS", prefix:"C"},
+  photos:{name:"Site Photos", title:"SITE PHOTOS", prefix:"P"},
   pttable:{name:"Point Table", title:"POINT TABLE", prefix:"C"},
   structtable:{name:"Structure Schedule", title:"STRUCTURE SCHEDULE", prefix:"C"},
   image:{name:"Photo / Detail Image", title:"DETAILS", prefix:"C"},
@@ -740,6 +761,7 @@ var SHEET_NOTES = {
   detail:"Enlarged detail from the plan sheets — the scale in the title block governs this sheet.\nSee the overall plan sheets for context, notes and legend.",
   profile:"Profile is built from the topo shots, ordered across the site.\nHorizontal and vertical scales differ — see the title block and the axis labels.\nVerify critical elevations in the field.",
   section:"Cross sections are cut from the shot surface along the profile alignment.\nExisting ground and, when loaded, the proposed surface are shown.\nVerify critical elevations in the field.",
+  photos:"Photos are numbered to match the markers on the plan sheets.\nLocations are recorded where each photo was placed on the plan.\nPhotos are documentation only — not a survey record.",
   notes:"1. This set is an exhibit prepared from field shots and imported design files; it is not a boundary survey.\n2. Elevations are on the vertical datum named in the title block.\n3. Utility locations are approximate — call 811 before excavation.\n4. The contractor shall verify all dimensions, grades and existing conditions in the field and report conflicts before proceeding.\n5. Contour lines are interpolated between shots; verify critical grades in the field.",
   cover:"", pttable:"Coordinates are listed in the job coordinate system named in the title block.",
   structtable:"Rim and invert elevations are in feet. Verify in the field before fabrication or ordering.",
@@ -747,7 +769,7 @@ var SHEET_NOTES = {
 };
 function sheetTypeMeta(type){ return SHEET_TYPES[type] || SHEET_TYPES.topo; }
 function defaultOptsFor(type){
-  var o={ptNum:true,elev:true,desc:true,grid:true,legend:true,contours:true,contourLabels:true,structures:true,structLabels:true,importLabels:true,importFill:true,drainage:false};
+  var o={ptNum:true,elev:true,desc:true,grid:true,legend:true,contours:true,contourLabels:true,structures:true,structLabels:true,importLabels:true,importFill:true,drainage:false,photos:false};
   if(type==="demo"){ o.ptNum=false; o.elev=false; o.contours=false; o.contourLabels=false; }
   if(type==="grading"){ o.importFill=false; }
   if(type==="utility"){ o.ptNum=false; o.elev=false; o.desc=false; o.contours=false; o.contourLabels=false; o.importFill=false; }
@@ -798,7 +820,7 @@ function loadSheetIntoControls(sh){
   setChkIf("optContours",o.contours); setChkIf("optContourLabels",o.contourLabels);
   setChkIf("optStructures",o.structures); setChkIf("optStructLabels",o.structLabels);
   setChkIf("optImportLabels",o.importLabels); setChkIf("optImportFill",o.importFill);
-  setChkIf("optDrainage",o.drainage);
+  setChkIf("optDrainage",o.drainage); setChkIf("optPhotos",o.photos);
   var cw=$("customImgWrap"); if(cw) cw.style.display = sh.bgType==="custom" ? "block" : "none";
   var dc=$("detailCtl"), ic=$("imageCtl");
   if(dc) dc.style.display = sh.type==="detail" ? "block" : "none";
@@ -818,7 +840,7 @@ function syncFromControls(){
     contours:$("optContours").checked, contourLabels:$("optContourLabels").checked,
     structures:$("optStructures").checked, structLabels:$("optStructLabels").checked,
     importLabels:$("optImportLabels").checked, importFill:$("optImportFill").checked,
-    drainage:$("optDrainage").checked };
+    drainage:$("optDrainage").checked, photos:$("optPhotos").checked };
 }
 function fillDetailTarget(sh){
   var sel=$("detailTarget"); if(!sel) return;
@@ -2575,6 +2597,18 @@ function buildPlanSVG(){
       out.push(sOut.join(""));
     }
 
+    /* photo point markers — only when the sheet option is on */
+    if($("optPhotos").checked && S.photos && S.photos.length){
+      var phOut=[];
+      S.photos.forEach(function(ph){
+        if(ph.ox==null) return;
+        var pf=origToFeet(ph.ox, ph.oy), X=SX(pf.fx), Y=SY(pf.fy);
+        if(X<dx0||X>dx1||Y<dy0||Y>dy1) return;
+        phOut.push('<circle cx="'+X.toFixed(2)+'" cy="'+Y.toFixed(2)+'" r="0.085" fill="#7c3aed" stroke="#fff" stroke-width="0.018"/><text x="'+X.toFixed(2)+'" y="'+(Y+0.032).toFixed(2)+'" text-anchor="middle" font-size="0.085" font-weight="700" fill="#fff" font-family="IBM Plex Mono, monospace">'+ph.num+'</text>');
+      });
+      out.push(phOut.join(""));
+    }
+
     /* points */
     var dec=parseInt(val("elevDec"),10), ls=parseFloat(val("labelSize"));
     var fs=(0.105*ls), fsSmall=fs*0.82;
@@ -3301,6 +3335,130 @@ function buildSectionSVGs(sh){
   }
   return svgs;
 }
+/* ================= photo points =================
+   Photos live inside the job (browser-local storage), so they are
+   downscaled on the way in: longest edge at most 1024 px, JPEG at
+   0.82 quality — roughly 150–350 KB each. Numbers are assigned once
+   and never reused, so a printed set and the plan markers always
+   agree even after a photo is deleted. */
+var PHOTO_MAX_EDGE=1024;
+function processPhotoFile(file, done){
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    var w=img.naturalWidth||1, h=img.naturalHeight||1;
+    var sc=Math.min(1, PHOTO_MAX_EDGE/Math.max(w,h));
+    var cw=Math.max(1,Math.round(w*sc)), ch=Math.max(1,Math.round(h*sc));
+    var cv=document.createElement("canvas"); cv.width=cw; cv.height=ch;
+    cv.getContext("2d").drawImage(img,0,0,cw,ch);
+    URL.revokeObjectURL(url);
+    done({ img: cv.toDataURL("image/jpeg",0.82), w:cw, h:ch });
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); done(null); };
+  img.src=url;
+}
+function photoLocText(ph){
+  if(ph.ptId) return "POINT "+ph.ptId;
+  if(ph.ox!=null) return fmt(ph.ox, S.coordMode==="latlon"?6:2)+", "+fmt(ph.oy, S.coordMode==="latlon"?6:2);
+  return "LOCATION NOT SET";
+}
+function renderPhotoList(){
+  var list=$("photoList"); if(!list) return;
+  if(!S.photos.length){ list.innerHTML='<p class="hint">No photos on this job yet.</p>'; return; }
+  var ptsOpts='<option value="">— attach to a topo point —</option>'+S.points.map(function(p){ return '<option value="'+esc(String(p.id))+'">Point '+esc(String(p.id))+'</option>'; }).join("");
+  list.innerHTML=S.photos.map(function(ph){
+    return '<div class="photorow">'
+      +(ph.img ? '<img src="'+ph.img+'" alt="Photo '+ph.num+'" />' : '<span class="noimg">NO IMAGE<br />STORED</span>')
+      +'<div class="pinfo"><strong>PHOTO '+ph.num+'</strong> · <span class="meta">'+esc(photoLocText(ph))+'</span><br />'
+      +'<input type="text" data-pnote="'+esc(ph.uid)+'" value="'+esc(ph.note||"")+'" placeholder="Note for this photo (prints on the photo sheet)" />'
+      +'<div class="prow"><select data-ppt="'+esc(ph.uid)+'">'+ptsOpts+'</select>'
+      +'<button class="btn small" type="button" data-pplace="'+esc(ph.uid)+'">'+(S.photoPlaceUid===ph.uid&&S.photoMode?"Click the sheet…":"Place on sheet")+'</button>'
+      +'<button class="btn small danger" type="button" data-pdel="'+esc(ph.uid)+'">Delete</button></div>'
+      +'</div></div>';
+  }).join("");
+  list.querySelectorAll("[data-ppt]").forEach(function(sel){
+    sel.value=(S.photos.filter(function(p){ return p.uid===sel.getAttribute("data-ppt"); })[0]||{}).ptId||"";
+    sel.addEventListener("change",function(){
+      var ph=null; S.photos.forEach(function(p){ if(p.uid===sel.getAttribute("data-ppt")) ph=p; });
+      if(!ph) return;
+      var pid=sel.value;
+      if(!pid){ ph.ptId=null; renderAll(); scheduleAutosave(); return; }
+      var pt=null; S.points.forEach(function(p){ if(String(p.id)===pid) pt=p; });
+      if(!pt){ toast("That point is no longer on the job."); return; }
+      ph.ox=pt.ox; ph.oy=pt.oy; ph.ptId=String(pt.id);
+      renderAll(); scheduleAutosave();
+      toast("Photo "+ph.num+" attached to point "+pid+".");
+    });
+  });
+  list.querySelectorAll("[data-pnote]").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var ph=null; S.photos.forEach(function(p){ if(p.uid===inp.getAttribute("data-pnote")) ph=p; });
+      if(ph){ ph.note=inp.value; renderSheet(); scheduleAutosave(); }
+    });
+  });
+  list.querySelectorAll("[data-pplace]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var uid=btn.getAttribute("data-pplace");
+      if(S.photoPlaceUid===uid && S.photoMode){ setClickMode(null); S.photoPlaceUid=null; }
+      else { setClickMode("photo"); S.photoPlaceUid=uid; toast("Click the plan sheet where photo "+((S.photos.filter(function(p){ return p.uid===uid; })[0]||{}).num||"")+" was taken."); }
+      renderPhotoList();
+    });
+  });
+  list.querySelectorAll("[data-pdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var uid=btn.getAttribute("data-pdel");
+      S.photos=S.photos.filter(function(p){ return p.uid!==uid; });
+      if(S.photoPlaceUid===uid){ S.photoPlaceUid=null; setClickMode(null); }
+      renderAll(); scheduleAutosave();
+    });
+  });
+}
+function photoClick(fx, fy){
+  var ph=null; S.photos.forEach(function(p){ if(p.uid===S.photoPlaceUid) ph=p; });
+  if(!ph){ setClickMode(null); return; }
+  var o=feetToOrig(fx, fy);
+  ph.ox=o.ox; ph.oy=o.oy; ph.ptId=null;
+  S.photoPlaceUid=null; setClickMode(null);
+  renderAll(); scheduleAutosave();
+  toast("Photo "+ph.num+" placed.");
+}
+function buildPhotoSVGs(sh){
+  var photos=(S.photos||[]).slice().sort(function(a,b){ return a.num-b.num; });
+  if(!photos.length){
+    return [sheetFrame(sh, "SEE PHOTOS", function(W,H,m,tbH,ink){
+      var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+      return '<text x="'+(W/2)+'" y="'+(H/2-0.2)+'" text-anchor="middle" font-size="0.24" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">NO PHOTOS YET</text>'
+        +'<text x="'+(W/2)+'" y="'+(H/2+0.18)+'" text-anchor="middle" font-size="0.15" fill="'+faint+'">Add photos in the Photo Points panel and they print here, numbered to match the markers on the plan sheets.</text>';
+    })];
+  }
+  var perPage=4, pages=Math.ceil(photos.length/perPage), svgs=[];
+  for(var pg=0; pg<pages; pg++){
+    (function(pg){
+      var chunk=photos.slice(pg*perPage,(pg+1)*perPage);
+      svgs.push(sheetFrame(sh, "SEE PHOTOS", function(W,H,m,tbH,ink){
+        var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
+        var o=['<text x="'+(m+0.3)+'" y="'+(m+0.62)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+(pages>1?' <tspan font-size="0.19" fill="'+faint+'">PAGE '+(pg+1)+' OF '+pages+'</tspan>':'')+'</text>'];
+        var gx0=m+0.35, gy0=m+1.0, gx1=W-m-0.35, gy1=H-m-tbH-0.35;
+        var cw=(gx1-gx0-0.3)/2, ch=(gy1-gy0-0.3)/2;
+        chunk.forEach(function(ph, idx){
+          var cx=gx0+(idx%2)*(cw+0.3), cy=gy0+Math.floor(idx/2)*(ch+0.3);
+          var ih=ch-0.62;
+          o.push('<rect x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+ch+'" fill="none" stroke="rgba(127,127,127,.4)" stroke-width="0.01"/>');
+          if(ph.img){
+            o.push('<image href="'+ph.img+'" x="'+(cx+0.06)+'" y="'+(cy+0.06)+'" width="'+(cw-0.12)+'" height="'+(ih-0.06)+'" preserveAspectRatio="xMidYMid meet"/>');
+          } else {
+            o.push('<text x="'+(cx+cw/2)+'" y="'+(cy+ih/2)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">IMAGE NOT STORED IN THIS COPY — the saved job hit the browser storage limit.</text>');
+            o.push('<text x="'+(cx+cw/2)+'" y="'+(cy+ih/2+0.2)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Re-attach the photo to print it.</text>');
+          }
+          o.push('<text x="'+(cx+0.08)+'" y="'+(cy+ih+0.24)+'" font-size="0.15" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace">PHOTO '+ph.num+' · '+esc(photoLocText(ph))+'</text>');
+          if(ph.note) o.push('<text x="'+(cx+0.08)+'" y="'+(cy+ih+0.46)+'" font-size="0.12" fill="'+ink+'">'+esc(ph.note.length>90?ph.note.slice(0,90)+"…":ph.note)+'</text>');
+        });
+        return o.join("");
+      }));
+    })(pg);
+  }
+  return svgs;
+}
 function buildProfileLegacySVG(sh){
   return sheetFrame(sh, "SEE PROFILE", function(W,H,m,tbH,ink){
     var faint = sh.bgType==="blue" ? "rgba(255,255,255,.6)" : "#7d8fa3";
@@ -3372,6 +3530,7 @@ function buildPagesForSheet(sh){
   if(sh.type==="structtable") return buildTableSVGs(sh,"structs");
   if(sh.type==="profile") return [buildProfileSVG(sh)];
   if(sh.type==="section") return buildSectionSVGs(sh);
+  if(sh.type==="photos") return buildPhotoSVGs(sh);
   if(sh.type==="image") return [buildImageSVG(sh)];
   if(sh.type==="blank") return [buildBlankSVG(sh)];
   if(sh.type==="detail"){
@@ -3670,7 +3829,7 @@ function setViewZoom(z){
 function renderAll(){
   var keep=captureScroll();
   ensureImportOrigin(); syncImported(); refreshBounds();
-  convertPropPoints(); renderPropPanel(); syncAlignUI(); syncSlopeUI();
+  convertPropPoints(); renderPropPanel(); syncAlignUI(); syncSlopeUI(); renderPhotoList();
   updateSatellite();
   renderSheet();
   renderTable();
@@ -3811,12 +3970,14 @@ function syncClickModeUI(){
   $("placeHint").classList.toggle("on",S.placeMode);
   var ah=$("alignHint"); if(ah) ah.classList.toggle("on",S.alignMode);
   var sh2=$("slopeHint"); if(sh2) sh2.classList.toggle("on",S.slopeMode);
-  $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode||S.slopeMode));
+  $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode||S.slopeMode||S.photoMode));
 }
 function setClickMode(mode){
   S.placeMode = mode==="place";
   S.alignMode = mode==="align";
   S.slopeMode = mode==="slope";
+  S.photoMode = mode==="photo";
+  if(mode!=="photo") S.photoPlaceUid=null;
   syncClickModeUI();
 }
 $("btnSlopeMode").addEventListener("click",function(){
@@ -3831,6 +3992,25 @@ $("pipeMinSlope").addEventListener("change",function(){
   var v=parseFloat(val("pipeMinSlope"));
   S.pipeMinSlope=(isFinite(v)&&v>0)?v:null;
   renderAll(); scheduleAutosave();
+});
+$("photoFile").addEventListener("change",function(){
+  var files=Array.prototype.slice.call(this.files||[]);
+  this.value="";
+  if(!files.length) return;
+  var pending=files.length, added=0;
+  files.forEach(function(f){
+    processPhotoFile(f, function(res){
+      pending--;
+      if(res){
+        var num=1; S.photos.forEach(function(p){ if(p.num>=num) num=p.num+1; });
+        S.photos.push({ uid:nextUid(), num:num, ox:null, oy:null, ptId:null, note:"", img:res.img, w:res.w, h:res.h });
+        added++;
+      } else {
+        toast("One photo could not be read — it was skipped; the rest were added.");
+      }
+      if(pending===0 && added){ renderAll(); scheduleAutosave(); toast(added+" photo"+(added===1?"":"s")+" added — place each one on the sheet or attach it to a point."); }
+    });
+  });
 });
 $("btnPlaceMode").addEventListener("click",function(){
   var on=!S.placeMode;
@@ -3871,7 +4051,7 @@ $("btnClearStructs").addEventListener("click",function(){
 });
 /* click-to-place on the sheet + drag-to-pan when zoomed */
 $("sheetHost").addEventListener("click",function(e){
-  if(!S.placeMode && !S.alignMode && !S.slopeMode) return;
+  if(!S.placeMode && !S.alignMode && !S.slopeMode && !S.photoMode) return;
   if(!S._geom || !S.bounds){ toast("Load points first so clicks land to scale."); return; }
   var svg=$("sheetSvg"); if(!svg) return;
   var r=svg.getBoundingClientRect(), g=S._geom;
@@ -3881,13 +4061,14 @@ $("sheetHost").addEventListener("click",function(e){
   var fy=g.cyF - (vy-(g.dy0+g.drawH/2))*g.scale;
   if(S.alignMode){ alignClick(fx,fy); return; }
   if(S.slopeMode){ slopeClick(fx,fy); return; }
+  if(S.photoMode){ photoClick(fx,fy); return; }
   var o=feetToOrig(fx,fy);
   addStructure(o.ox,o.oy,true);
 });
 (function(){
   var vp=$("sheetViewport"), drag=null;
   vp.addEventListener("pointerdown",function(e){
-    if(S.placeMode || S.alignMode || S.slopeMode || S.viewZoom==null || S.viewZoom<=1) return;
+    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.viewZoom==null || S.viewZoom<=1) return;
     drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
     vp.classList.add("panning");
   });
@@ -4033,7 +4214,7 @@ $("setType").addEventListener("change",function(){ syncAsBuiltUI(); renderSheet(
 ["paperSize","orient","scaleMode","scaleManual","elevDec","labelSize","structSymSize"].forEach(function(id){
   $(id).addEventListener("change",renderSheet);
 });
-["optPtNum","optElev","optDesc","optGrid","optContours","optLegend","optContourLabels","optStructures","optStructLabels","optDrainage"].forEach(function(id){
+["optPtNum","optElev","optDesc","optGrid","optContours","optLegend","optContourLabels","optStructures","optStructLabels","optDrainage","optPhotos"].forEach(function(id){
   $(id).addEventListener("change",renderSheet);
 });
 
@@ -4164,7 +4345,7 @@ function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
   "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
   "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord","crsCode","crsAuto","cadCrsCode","setType","asBuiltNotes"];
-var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill","optDrainage"];
+var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill","optDrainage","optPhotos"];
 function collectJobData(){
   syncFromControls();
   var f={};
@@ -4181,6 +4362,7 @@ function collectJobData(){
     profileAlign:S.profileAlign ? {verts:S.profileAlign.verts, intervalFt:S.profileAlign.intervalFt, widthFt:S.profileAlign.widthFt} : null,
     slopePick:S.slopePick||[],
     pipeMinSlope:S.pipeMinSlope,
+    photos:S.photos||[],
     structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
@@ -4191,7 +4373,7 @@ function stripSavedImages(o){
   if(Array.isArray(o)){ o.forEach(stripSavedImages); return; }
   if(o && typeof o==="object"){
     Object.keys(o).forEach(function(k){
-      if((k==="logo"||k==="customBg"||k==="sheetImg") && typeof o[k]==="string") o[k]="";
+      if((k==="logo"||k==="customBg"||k==="sheetImg"||k==="img") && typeof o[k]==="string") o[k]="";
       else stripSavedImages(o[k]);
     });
   }
@@ -4301,6 +4483,8 @@ function applyJobData(d){
   S.slopeMode=false;
   S.pipeMinSlope=(typeof d.pipeMinSlope==="number" && d.pipeMinSlope>0) ? d.pipeMinSlope : null;
   var pms=$("pipeMinSlope"); if(pms) pms.value=S.pipeMinSlope!=null?S.pipeMinSlope:"";
+  S.photos=Array.isArray(d.photos) ? d.photos : [];
+  S.photoMode=false; S.photoPlaceUid=null;
   S.imported=(Array.isArray(d.imported)?d.imported:[]).map(function(e){
     return {uid:nextUid(), kind:e.kind, layer:e.layer||"0", color:e.color||layerColor(e.layer), src:e.src||"proj", crs:e.crs||"",
       pts:Array.isArray(e.pts)?e.pts:[], fpts:[], closed:!!e.closed, text:e.text||"", height:e.height||0, name:e.name||""};
@@ -4330,7 +4514,7 @@ function applyJobData(d){
     mig.paperSize=d.fields.paperSize||mig.paperSize; mig.orient=d.fields.orient||mig.orient;
     mig.scaleMode=d.fields.scaleMode||mig.scaleMode; mig.scaleManual=d.fields.scaleManual||mig.scaleManual;
     mig.bgType=d.fields.bgType||mig.bgType; mig.notes=(d.fields.notes!=null?d.fields.notes:mig.notes);
-    mig.opts={ ptNum:d.fields.optPtNum!==false, elev:d.fields.optElev!==false, desc:d.fields.optDesc!==false, grid:d.fields.optGrid!==false, legend:d.fields.optLegend!==false, contours:d.fields.optContours!==false, contourLabels:d.fields.optContourLabels!==false, structures:d.fields.optStructures!==false, structLabels:d.fields.optStructLabels!==false, importLabels:d.fields.optImportLabels!==false, importFill:d.fields.optImportFill!==false, drainage:!!d.fields.optDrainage };
+    mig.opts={ ptNum:d.fields.optPtNum!==false, elev:d.fields.optElev!==false, desc:d.fields.optDesc!==false, grid:d.fields.optGrid!==false, legend:d.fields.optLegend!==false, contours:d.fields.optContours!==false, contourLabels:d.fields.optContourLabels!==false, structures:d.fields.optStructures!==false, structLabels:d.fields.optStructLabels!==false, importLabels:d.fields.optImportLabels!==false, importFill:d.fields.optImportFill!==false, drainage:!!d.fields.optDrainage, photos:!!d.fields.optPhotos };
     S.sheets.push(mig); S.activeSheetUid=mig.uid;
   }
   var _actSh=activeSheet(); if(_actSh) loadSheetIntoControls(_actSh);
@@ -4430,6 +4614,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.propPoints=[]; S.quantities=null; S.qtyPrint=false; QTY_MSG=""; var _qp=$("qtyPrint"); if(_qp) _qp.checked=false;
     S.profileAlign=null; S.alignMode=false; S.slopePick=[]; S.slopeMode=false; setClickMode(null);
     S.pipeMinSlope=null; var _pms=$("pipeMinSlope"); if(_pms) _pms.value="";
+    S.photos=[]; S.photoMode=false; S.photoPlaceUid=null;
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
     S.logo=""; S.customBg=""; S.origin=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
