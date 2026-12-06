@@ -201,7 +201,31 @@
     #setStack .stackPage{box-shadow:none;margin:0;width:100% !important;max-width:none !important;break-after:page;page-break-after:page}
     #setStack .stackPage:last-child{break-after:auto;page-break-after:auto}
     .sheetShadow{box-shadow:none;margin:0;width:100% !important;max-width:none !important}
+    .welcome-backdrop{display:none !important}
   }
+
+  /* ---------- welcome overlay ---------- */
+  .welcome-backdrop{position:fixed;inset:0;background:rgba(9,19,30,.62);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+  .welcome-backdrop.hide{display:none}
+  .welcome-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+    width:min(520px,100%);overflow:hidden;max-height:calc(100dvh - 2rem);display:flex;flex-direction:column}
+  .welcome-head{background:linear-gradient(135deg,#0d2b52,#14508c);color:#fff;padding:1.35rem 1.5rem 1.15rem;flex-shrink:0;
+    display:flex;align-items:center;gap:.95rem}
+  .welcome-head .wmark{flex:none;width:52px;height:52px}
+  .welcome-head h2{font-family:"Barlow",sans-serif;font-weight:700;font-size:1.5rem;line-height:1.2;margin:0 0 .15rem}
+  .welcome-head p{margin:0;font-size:.85rem;color:rgba(255,255,255,.82)}
+  .welcome-body{padding:1.25rem 1.5rem;overflow-y:auto}
+  .welcome-body p{margin:0 0 .95rem;font-size:.93rem;line-height:1.5;color:var(--ink)}
+  .welcome-body p.dim{color:var(--ink2)}
+  .welcome-body h3{font-family:"Barlow Condensed",sans-serif;font-size:1.02rem;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--ink);margin:1.15rem 0 .6rem}
+  .welcome-body ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.55rem}
+  .welcome-body li{display:flex;align-items:flex-start;gap:.55rem;font-size:.9rem;line-height:1.42;color:var(--ink)}
+  .welcome-body li svg{color:#c78f0a;margin-top:.18rem;flex-shrink:0}
+  @media (prefers-color-scheme: dark){ .welcome-body li svg{color:#e8a812} }
+  .welcome-foot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:1rem 1.5rem 1.3rem;
+    border-top:1px solid var(--line);flex-wrap:wrap;flex-shrink:0}
+  .welcome-foot label{display:flex;align-items:center;gap:.45rem;font-size:.8rem;font-weight:500;color:var(--ink2);margin:0;cursor:pointer}
 </style>
 <style id="pageStyle"></style>
 </head>
@@ -738,6 +762,57 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="welcome-backdrop hide" id="welcomeOverlay">
+  <div class="welcome-card">
+    <div class="welcome-head">
+      <svg class="wmark" viewBox="0 0 64 64" aria-hidden="true">
+        <g fill="none" stroke="#fff" stroke-width="2.2">
+          <rect x="19" y="15" width="34" height="44" rx="1.5" opacity=".45"/>
+          <rect x="13.5" y="10.5" width="34" height="44" rx="1.5" opacity=".7"/>
+          <rect x="8" y="6" width="34" height="44" rx="1.5"/>
+        </g>
+        <clipPath id="wSheetClip"><rect x="10" y="8" width="30" height="40"/></clipPath>
+        <g clip-path="url(#wSheetClip)" fill="none" stroke="#fff" stroke-width="1.25" opacity=".92">
+          <path d="M6 16c7-5 11 3 18 0s12 1 18-2"/>
+          <path d="M6 22c7-5 11 3 18 0s12 1 18-2"/>
+          <path d="M6 29c6-4 12 4 19 1s11-3 17 0"/>
+          <path d="M6 36c6-4 12 4 19 1s11-3 17 0"/>
+        </g>
+        <circle cx="17" cy="26" r="1.7" fill="#fff"/>
+        <circle cx="31" cy="19" r="1.7" fill="#fff"/>
+        <circle cx="27" cy="34" r="1.7" fill="#fff"/>
+        <rect x="11.5" y="41.5" width="27" height="5" fill="#e8a812"/>
+      </svg>
+      <div>
+        <h2>Welcome to SiteSheets</h2>
+        <p>by Great Lakes SiteLogic</p>
+      </div>
+    </div>
+    <div class="welcome-body">
+      <p>SiteSheets turns your topo points and CAD files into scaled plan sheets and full print sets — the whole set, built right in the browser: cover sheet, topo, detail tiles, point tables, structure schedules, and notes. It is built for topo and as-built work alike — shoot the finished job and SiteSheets turns those field shots into an as-built record set that matches the plan set.</p>
+      <p>It works the way the field works. Import your points, drop a CAD file on it, and the sheet fits itself to a standard engineer's scale. It speaks 4,357 coordinate systems — any state plane zone, latitude/longitude, or your own local grid — so the job lands where it should. Your jobs save right here in your browser, on this device. An account is free and optional; SiteSheets Pro unlocks the full print sets and CAD conversion.</p>
+      <h3>What SiteSheets does</h3>
+      <ul>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import CSV topo points — PNEZD, PENZD, NEZ, or your own column layout</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Convert whole DXF, KML, KMZ, and GeoJSON files onto sheets — layers, colors, and text carried over</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Sheets fit themselves to standard engineer's scales — ARCH C, D, and E</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Full print sets: cover and index, topo, detail tiles, point tables, structure schedules, and general notes</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Profiles and cross-sections from your points</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Cut/fill volumes between existing and proposed surfaces</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Stakeout export in PNEZD, in the job's own coordinate system</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Photo points — field photos pinned to shots, printed on a Site Photos sheet</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Revision tracking — revision table on the cover and revision clouds on the sheets</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Save your company name and logo to your account once — new jobs fill the title block for you</span></li>
+      </ul>
+      <p class="dim" style="margin-top:1rem">New here? Hit <strong>Load sample points</strong> up top and watch a full set build itself.</p>
+    </div>
+    <div class="welcome-foot">
+      <label><input type="checkbox" id="welcomeDontShow"> Don't show this again until the next update</label>
+      <button class="btn primary" id="welcomeGetStarted" type="button">Get started</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="proj4.js"></script>
@@ -5116,6 +5191,28 @@ S._loading=false;
 renderSavedJobs();
 if(restoredAutosave) refreshAutosaveStatus("Welcome back — your last sheet was restored from this browser.");
 else if(!LS_OK) refreshAutosaveStatus("");
+</script>
+<script>
+/* ============================== welcome overlay ==============================
+   Mirrors FieldSight's intro semantics: shows until the visitor dismisses it
+   with "Don't show this again" checked; the dismissal is keyed to
+   WELCOME_VERSION, so bumping the version re-shows it after notable updates.
+   Unchecked dismissal hides it for this visit only. */
+var WELCOME_VERSION = "1";
+var SS_WELCOME_KEY = "sitesheets.welcome.seen";
+(function(){
+  var ov=document.getElementById("welcomeOverlay");
+  if(!ov) return;
+  var seen=null;
+  try{ seen=lsGet(SS_WELCOME_KEY); }catch(e){}
+  if(seen!==WELCOME_VERSION) ov.classList.remove("hide");
+  var go=document.getElementById("welcomeGetStarted");
+  if(go) go.addEventListener("click",function(){
+    ov.classList.add("hide");
+    var cb=document.getElementById("welcomeDontShow");
+    if(cb && cb.checked){ try{ lsSet(SS_WELCOME_KEY,WELCOME_VERSION); }catch(e){} }
+  });
+})();
 </script>
 </body>
 </html>
