@@ -162,6 +162,10 @@
     font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink2)}
   /* ---------- markup studio ---------- */
   .sheetShadow{position:relative}
+  .sheetShadow [data-edit]{cursor:text}
+  .sheetShadow [data-edit]:hover{opacity:.7}
+  #ileHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:55;background:rgba(18,32,48,.92);color:#eaf2fa;font-size:12px;padding:6px 10px;border-radius:20px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap}
+  #ileHint button{background:none;border:none;color:#9fc6ee;font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
   #mkOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none;z-index:5}
   .sheetShadow.mkOn #mkOverlay{pointer-events:auto}
   .sheetShadow.mkOn.mkDraw #mkOverlay{cursor:crosshair}
@@ -3121,6 +3125,85 @@ function jobStyleChanged(){ scheduleAutosave(); renderSheet(); }
 });
 STY_FIELDS.forEach(function(f){ var el=$("styF_"+f); if(el) el.addEventListener("change", function(){ jobStyle().tb[f]=el.checked?1:0; jobStyleChanged(); }); });
 
+/* ============================== inline sheet text editing ==============================
+   Tap any title-block value (or the notes box) on the rendered sheet to
+   edit it in place. Edits write to the same form controls the panels
+   use, so sheet, forms, autosave and print never disagree. Active only
+   in Select / no-tool mode — while a draw tool is armed, clicks draw. */
+var ILE={el:null, field:null};
+function ileActive(){ return !MK.tool || MK.tool==="select"; }
+function ileClose(commit){
+  if(!ILE.el) return;
+  var el=ILE.el, field=ILE.field; ILE.el=null; ILE.field=null;
+  var v=el.value;
+  el.remove();
+  if(!commit){ renderSheet(); return; }
+  try{ localStorage.setItem("sitesheets.inlinehint.seen","1"); var h=$("ileHint"); if(h) h.remove(); }catch(e){}
+  var ctl=$(field); if(!ctl){ renderSheet(); return; }
+  if(field==="jobDate"){
+    var mm=v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(mm){ ctl.value=mm[3]+"-"+("0"+mm[1]).slice(-2)+"-"+("0"+mm[2]).slice(-2); }
+    else if(v.trim()){ toast("Dates go in as MM/DD/YYYY — that change was not saved."); renderSheet(); return; }
+    else ctl.value="";
+  } else {
+    ctl.value=v;
+  }
+  ctl.dispatchEvent(new Event("input",{bubbles:true}));
+  ctl.dispatchEvent(new Event("change",{bubbles:true}));
+  scheduleAutosave(); renderSheet();
+}
+function ileOpen(target){
+  var field=target.getAttribute("data-edit"); if(!field) return;
+  var ctl=$(field); if(!ctl) return;
+  ileClose(true);
+  var wrap=$("sheetShadow"); if(!wrap) return;
+  var wr=wrap.getBoundingClientRect(), tr=target.getBoundingClientRect();
+  var multi=(field==="notes");
+  var ed=document.createElement(multi?"textarea":"input");
+  if(!multi) ed.type="text";
+  ed.value = field==="jobDate"
+    ? (ctl.value ? new Date(ctl.value+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "")
+    : ctl.value;
+  ed.id="ileEditor";
+  var fsPx=Math.max(11, tr.height*(multi?0.6:0.76));
+  ed.style.cssText="position:absolute;z-index:60;box-sizing:border-box;padding:1px 3px;border:1.5px solid #2f7fd0;border-radius:3px;background:#ffffff;color:#14202e;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.35);line-height:1.25;font-size:"+fsPx+"px;";
+  ed.style.left=(tr.left-wr.left-2)+"px";
+  ed.style.top=(tr.top-wr.top-2)+"px";
+  ed.style.width=Math.max(multi?120:60, tr.width+8)+"px";
+  if(multi) ed.style.height=Math.max(54, tr.height+6)+"px";
+  var fam=target.getAttribute("font-family"); if(fam) ed.style.fontFamily=fam;
+  if(target.getAttribute("font-weight")==="700") ed.style.fontWeight="700";
+  wrap.appendChild(ed);
+  ILE.el=ed; ILE.field=field;
+  ed.focus(); if(ed.select) ed.select();
+  ed.addEventListener("keydown", function(ev){
+    if(ev.key==="Escape"){ ev.preventDefault(); ileClose(false); }
+    else if(ev.key==="Enter" && !multi){ ev.preventDefault(); ileClose(true); }
+    ev.stopPropagation();
+  });
+  ed.addEventListener("blur", function(){ ileClose(true); });
+  ed.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+  ed.addEventListener("click", function(ev){ ev.stopPropagation(); });
+}
+$("sheetShadow").addEventListener("click", function(ev){
+  if(!ileActive()) return;
+  var t=(ev.target && ev.target.closest) ? ev.target.closest("[data-edit]") : null;
+  if(t){ ev.stopPropagation(); ileOpen(t); }
+}, true);
+/* one-time hint chip over the sheet */
+(function(){
+  var seen=false; try{ seen=!!localStorage.getItem("sitesheets.inlinehint.seen"); }catch(e){}
+  if(seen) return;
+  var wrap=$("sheetShadow"); if(!wrap) return;
+  var chip=document.createElement("div");
+  chip.id="ileHint";
+  chip.innerHTML="<span>Tap any text on the sheet to edit it</span>";
+  var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Dismiss");
+  x.addEventListener("click", function(){ try{ localStorage.setItem("sitesheets.inlinehint.seen","1"); }catch(e){} chip.remove(); });
+  chip.appendChild(x);
+  wrap.appendChild(chip);
+})();
+
 function buildPlanSVG(){
   if(!$("sheetHost")) return "";
   var dims=paperDims(), W=dims.W, H=dims.H;
@@ -3631,11 +3714,11 @@ function buildPlanSVG(){
       lg.push('<g transform="translate('+(nx+0.17)+','+(yy-0.03)+') scale(0.55)">'+structSymbolSVG(tp,0,0,0.16, blueprint?"#ffe08a":"#0b5fa5", blueprint?"#17457c":"#ffffff")+'</g>');
       lg.push('<text x="'+(nx+0.3)+'" y="'+yy+'" font-size="0.09" fill="'+ink+'">'+esc(meta.code)+" — "+esc(meta.name)+'</text>'); yy+=0.17;
     });
-    noteChunks.forEach(function(c){ lg.push('<text x="'+(nx+0.12)+'" y="'+yy+'" font-size="0.088" fill="'+ink+'">'+esc(c)+'</text>'); yy+=lh; });
+    noteChunks.forEach(function(c){ lg.push('<text data-edit="notes" x="'+(nx+0.12)+'" y="'+yy+'" font-size="0.088" fill="'+ink+'">'+esc(c)+'</text>'); yy+=lh; });
     /* yy sits one line-advance past the last baseline; trim back to just
        below that baseline (descenders + breathing room) */
     var bh=(yy-ny)-0.05;
-    out.push('<g><rect x="'+nx+'" y="'+ny+'" width="'+bw+'" height="'+bh+'" fill="'+(blueprint?"rgba(23,69,124,.82)":"rgba(255,255,255,.92)")+'" stroke="'+ink+'" stroke-width="0.012"/>');
+    out.push('<g><rect data-edit="notes" x="'+nx+'" y="'+ny+'" width="'+bw+'" height="'+bh+'" fill="'+(blueprint?"rgba(23,69,124,.82)":"rgba(255,255,255,.92)")+'" stroke="'+ink+'" stroke-width="0.012"/>');
     out.push(lg.join(""));
     out.push('</g>');
   }
