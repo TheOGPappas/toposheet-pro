@@ -264,6 +264,86 @@
   .helpwrap h3{font-size:.86rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:.95rem 0 .3rem;color:var(--ink)}
   @media (max-width:900px){ .acctwrap,.helpwrap{border-left:none;border-right:none} }
 
+  /* ---------- mobile: canvas-first + tool drawers (<=900px) ----------
+     On a phone the sheet IS the page. The sidebar's tool sections leave
+     the scroll flow entirely and open as slide-up drawers over the canvas
+     from the bottom tool bar (#mBar); the markup toolbar sticks, fully
+     opaque, directly above the canvas. Desktop layout is untouched. */
+  #mBar{display:none}
+  #mStatus{display:none}
+  #mDrawerHead{display:none}
+  @media (max-width:900px){
+    .tabbar{flex-wrap:nowrap;height:56px;padding:0 .55rem;gap:.35rem;box-sizing:border-box}
+    .tabbrand{font-size:1rem;margin-right:0;letter-spacing:.05em}
+    .tabbrand .tabmark{width:23px;height:23px}
+    .tabbtn{flex:1;padding:.3rem .2rem;font-size:.86rem;min-height:2.6rem}
+    /* the desktop action toolbar leaves the flow on mobile: its actions
+       (sample, import, PNG, print) live in the bottom bar + status row,
+       so no second sticky bar can ever collide with the tab bar */
+    #tab-sheets .toolbar{display:none}
+    #tab-sheets{padding-bottom:calc(58px + 168px + env(safe-area-inset-bottom))}
+    .layout{display:block}
+    .workbench{display:flex;flex-direction:column;padding:.5rem .5rem 1.25rem;gap:0}
+    #mStatus{order:0;display:flex;align-items:center;gap:.5rem;background:var(--panel);border:1px solid var(--line);
+      border-radius:10px;padding:.35rem .5rem;margin-bottom:.5rem}
+    #mStatusTxt{flex:1;font-family:"IBM Plex Mono",monospace;font-size:.76rem;color:var(--ink2);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #mStatus .btn{min-height:2.5rem;padding:.3rem .6rem;font-size:.82rem}
+    /* markup toolbar: a thumb-reach strip docked above the bottom bar,
+       rows swipe sideways instead of wrapping into a wall over the sheet */
+    .mkTools{order:1;position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:80;
+      margin:0;border-radius:0;border-left:none;border-right:none;border-bottom:none;
+      max-height:42vh;overflow-y:auto;box-shadow:0 -6px 18px rgba(10,20,35,.22);padding:.4rem .5rem}
+    .mkTools .mkrow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:.05rem}
+    .mkTools .mkrow::-webkit-scrollbar{display:none}
+    .mkTools .mkrow:nth-child(4){display:none}
+    .mkTools .lbl{display:none}
+    .mkTools .mkbtn,.mkTools .mkchip,.mkTools select,.mkTools input[type="color"]{flex:none}
+    #mkColors{display:inline-flex;flex:none;gap:.3rem;align-items:center}
+    #mkStamps,#mkLines{flex-wrap:nowrap}
+    #mkReadout{flex:none;white-space:nowrap}
+    .sheetViewport{order:2}
+    .sheetMeta{order:3}
+    .setStrip{order:4}
+    .sheetTools{order:5;position:static}
+    #setStack{order:6}
+    .printHelp{order:7}
+    /* sidebar = slide-up drawer over the canvas, one category at a time */
+    .sidebar{display:none}
+    body.mDrawer .sidebar{display:block;position:fixed;left:0;right:0;top:auto;
+      bottom:calc(58px + env(safe-area-inset-bottom));max-height:64vh;overflow-y:auto;z-index:85;
+      background:var(--panel);border-top:2px solid var(--accent);border-right:none;
+      box-shadow:0 -14px 34px rgba(10,20,35,.38);padding:0;-webkit-overflow-scrolling:touch}
+    body.mDrawer .sidebar section.block{display:none;border-bottom:none}
+    body.mDrawer[data-mcat="job"] .sidebar section[data-msec="job"],
+    body.mDrawer[data-mcat="points"] .sidebar section[data-msec="points"],
+    body.mDrawer[data-mcat="import"] .sidebar section[data-msec="import"],
+    body.mDrawer[data-mcat="sheets"] .sidebar section[data-msec="sheets"],
+    body.mDrawer[data-mcat="tools"] .sidebar section[data-msec="tools"]{display:block}
+    body.mDrawer #mDrawerHead{display:flex;align-items:center;gap:.5rem;position:sticky;top:0;z-index:2;
+      background:var(--panel);border-bottom:1px solid var(--line);padding:.5rem .8rem}
+    #mDrawerTitle{flex:1;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.05rem;
+      letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+    #mDrawerClose{min-height:2.6rem}
+    /* bottom tool bar */
+    #mBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--panel);
+      border-top:1px solid var(--line2);padding-bottom:env(safe-area-inset-bottom);
+      box-shadow:0 -4px 16px rgba(10,20,35,.16)}
+    #tab-sheets[hidden] ~ #mBar{display:none}
+    #mBar button{flex:1;background:none;border:none;border-right:1px solid var(--line);color:var(--ink);
+      font-family:inherit;font-weight:700;font-size:.76rem;letter-spacing:.02em;min-height:58px;
+      padding:.3rem .05rem;cursor:pointer}
+    #mBar button:last-child{border-right:none}
+    #mBar button.active{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+    /* touch targets + no sideways scroll */
+    .btn,.mkbtn,.mkchip{min-height:2.75rem}
+    .mksw{width:2.05rem;height:2.05rem}
+    .toast{bottom:calc(238px + env(safe-area-inset-bottom));z-index:95}
+    .acctwrap,.helpwrap{overflow-x:hidden}
+    .helpwrap img,.acctwrap img{max-width:100%;height:auto}
+  }
+  @media print{ #mBar{display:none !important} #mStatus{display:none !important} #mDrawerHead{display:none !important} }
+
   /* ---------- welcome overlay ---------- */
   .welcome-backdrop{position:fixed;inset:0;background:rgba(9,19,30,.62);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
   .welcome-backdrop.hide{display:none}
@@ -754,6 +834,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
   </aside>
 
   <main class="workbench">
+    <div id="mStatus"><span id="mStatusTxt">No points loaded</span><button class="btn" id="mBtnPng" type="button">PNG</button><button class="btn primary" id="mBtnPrint" type="button">PDF / Print</button></div>
     <div class="printHelp" id="printHelp" hidden>
       <strong>Printing this sheet from your computer:</strong>
       press <span class="mono">Ctrl+P</span> (Windows) or <span class="mono">⌘P</span> (Mac) in your browser.
@@ -6177,5 +6258,81 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
 })();
 </script>
 
+<nav id="mBar" aria-label="Sheet tools">
+  <button type="button" data-mbar="job">Job</button>
+  <button type="button" data-mbar="points">Points</button>
+  <button type="button" data-mbar="import">Import</button>
+  <button type="button" data-mbar="sheets">Sheets</button>
+  <button type="button" data-mbar="tools">Tools</button>
+  <button type="button" data-mbar="markup">Markup</button>
+</nav>
+
+<script>
+/* ============================== mobile navigation ==============================
+   Phone layout (<=900px, CSS-driven): the sheet canvas is the page; the
+   sidebar's tool sections open as slide-up drawers over the canvas from
+   the bottom bar. Every tool is at most two taps from the canvas. This
+   module only tags sections and toggles drawer state — no feature wiring
+   is touched, and on desktop the bar is display:none. */
+(function(){
+  var sidebar=document.querySelector(".sidebar");
+  if(!sidebar) return;
+  /* tag each sidebar section with its drawer category, by heading */
+  var cats=[[/saved jobs/i,"sheets"],[/sheet set/i,"sheets"],[/job & company/i,"job"],
+    [/survey points/i,"points"],[/cad \/ gis|import/i,"import"],[/active sheet/i,"sheets"],
+    [/labels, contours/i,"tools"],[/earthwork/i,"tools"]];
+  sidebar.querySelectorAll("section.block").forEach(function(sec){
+    var h=sec.querySelector("h2"), t=h?h.textContent:"", cat="tools";
+    for(var i=0;i<cats.length;i++){ if(cats[i][0].test(t)){ cat=cats[i][1]; break; } }
+    sec.setAttribute("data-msec",cat);
+  });
+  /* drawer header (title + close), shown only while the drawer is open */
+  var head=document.createElement("div");
+  head.id="mDrawerHead";
+  head.innerHTML='<span id="mDrawerTitle">Tools</span><button class="btn small" id="mDrawerClose" type="button">Close ✕</button>';
+  sidebar.insertBefore(head, sidebar.firstChild);
+  var titles={job:"Job & Company",points:"Points & Site Data",import:"Import",sheets:"Sheets & Set",tools:"Sheet Tools"};
+  var bar=document.getElementById("mBar");
+  function closeDrawer(){
+    document.body.classList.remove("mDrawer");
+    document.body.removeAttribute("data-mcat");
+    if(bar) bar.querySelectorAll("button").forEach(function(b){ b.classList.remove("active"); });
+  }
+  function openDrawer(cat){
+    document.body.setAttribute("data-mcat",cat);
+    document.body.classList.add("mDrawer");
+    var tt=document.getElementById("mDrawerTitle"); if(tt) tt.textContent=titles[cat]||"Tools";
+    if(bar) bar.querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mbar")===cat); });
+  }
+  if(bar) bar.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      var cat=b.getAttribute("data-mbar");
+      if(cat==="markup"){
+        closeDrawer();
+        var sh=document.getElementById("sheetShadow");
+        if(sh){ var y=sh.getBoundingClientRect().top+window.scrollY-66; window.scrollTo(0, Math.max(0,y)); }
+        var mt=document.getElementById("mkTools");
+        if(mt){ mt.style.transition="box-shadow .3s"; mt.style.boxShadow="0 0 0 3px var(--accent)"; setTimeout(function(){ mt.style.boxShadow=""; },900); }
+        return;
+      }
+      if(document.body.classList.contains("mDrawer") && document.body.getAttribute("data-mcat")===cat) closeDrawer();
+      else openDrawer(cat);
+    });
+  });
+  head.querySelector("#mDrawerClose").addEventListener("click", closeDrawer);
+  /* status row mirrors the desktop toolbar's status line; PNG / Print forward */
+  var src=document.getElementById("statusLine"), dst=document.getElementById("mStatusTxt");
+  if(src && dst){
+    var sync=function(){ dst.textContent=src.textContent; };
+    sync();
+    if(window.MutationObserver) new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true});
+  }
+  var bp=document.getElementById("mBtnPng"), bpr=document.getElementById("mBtnPrint");
+  if(bp) bp.addEventListener("click",function(){ var t=document.getElementById("btnPng"); if(t) t.click(); });
+  if(bpr) bpr.addEventListener("click",function(){ var t=document.getElementById("btnPrint"); if(t) t.click(); });
+  /* leaving phone widths: never leave a drawer state behind */
+  window.addEventListener("resize",function(){ if(window.innerWidth>900) closeDrawer(); });
+})();
+</script>
 </body>
 </html>
