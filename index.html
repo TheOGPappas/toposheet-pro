@@ -168,7 +168,7 @@
   .sheetShadow.mkOn.mkSelect #mkOverlay{cursor:default}
   #mkOverlay .mkHandle{fill:#fff;stroke:var(--accent);stroke-width:0.014;cursor:grab}
   #mkTextEd{position:absolute;z-index:6;display:none;background:rgba(255,255,255,.97);border:1.5px solid var(--accent);
-    border-radius:4px;padding:2px 4px;font-family:Barlow,Arial,sans-serif;font-weight:600;color:#16283c;
+    border-radius:4px;padding:2px 4px;font-family:Arial,Helvetica,sans-serif;font-weight:600;color:#16283c;
     min-width:120px;max-width:60%;resize:both;line-height:1.25}
   .mkTools{max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
   .mkTools .mkrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
@@ -195,6 +195,27 @@
   #mkReadout{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink);min-height:1.1rem}
   #mkReadout:empty{display:none}
   .mkHintLine{font-size:.78rem;color:var(--ink2)}
+  .mkTools .mkMore{display:none}
+  .mkTools.mkExpanded .mkMore{display:flex}
+  .mkbtn.fmt{min-width:2.3rem;font-family:Arial,Helvetica,sans-serif}
+  .mkbtn.fmt.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mksw.hi{width:1.4rem;height:1.4rem}
+  .mksw.hi.active{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+  #mkList{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.45rem;max-height:15rem;overflow-y:auto}
+  #mkList .mkEmpty{font-size:.85rem;color:var(--ink2);padding:.2rem 0}
+  .mkItem{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);
+    padding:.42rem .3rem;cursor:pointer;font-family:inherit;color:var(--ink);min-height:2.6rem}
+  .mkItem:hover{background:var(--panel2)}
+  .mkItem.sel{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+  .mkItem .dot{width:.7rem;height:.7rem;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
+  .mkItem .t{font-weight:700;font-size:.86rem;white-space:nowrap}
+  .mkItem .d{flex:1;font-size:.83rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mkItem .by{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:700;color:var(--ink2)}
+  .mkItem .del{flex:none;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:6px;
+    min-width:2.3rem;min-height:2.3rem;cursor:pointer;font-family:inherit}
+  .mkItem .del:hover{border-color:var(--danger);color:var(--danger)}
+  #sigPad{width:100%;max-width:520px;height:180px;background:#fff;border:1px solid var(--line2);border-radius:8px;touch-action:none;display:block}
+  #sigPreview{max-width:260px;max-height:90px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
   @media print{ #mkOverlay{display:none !important} .mkTools{display:none !important} #mkTextEd{display:none !important} }
 
   .dropActive{outline:3px dashed var(--accent);outline-offset:-6px}
@@ -296,7 +317,8 @@
       max-height:42vh;overflow-y:auto;box-shadow:0 -6px 18px rgba(10,20,35,.22);padding:.4rem .5rem}
     .mkTools .mkrow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:.05rem}
     .mkTools .mkrow::-webkit-scrollbar{display:none}
-    .mkTools .mkrow:nth-child(4){display:none}
+    .mkTools .mkHintRow{display:none}
+    .mkTools.mkExpanded{max-height:64vh}
     .mkTools .lbl{display:none}
     .mkTools .mkbtn,.mkTools .mkchip,.mkTools select,.mkTools input[type="color"]{flex:none}
     #mkColors{display:inline-flex;flex:none;gap:.3rem;align-items:center}
@@ -864,15 +886,34 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <button class="mkbtn" type="button" data-mktool="polyline" title="Multi-point line — double-click or Finish to end">Polyline</button>
         <button class="mkbtn" type="button" data-mktool="rect" title="Drag a rectangle">Rectangle</button>
         <button class="mkbtn" type="button" data-mktool="ellipse" title="Drag an ellipse">Ellipse</button>
-        <button class="mkbtn" type="button" data-mktool="freehand" title="Draw freehand while holding the pointer down">Freehand</button>
         <button class="mkbtn" type="button" data-mktool="text" title="Click the sheet, then type">Text</button>
-        <button class="mkbtn" type="button" data-mktool="arrow" title="Drag an arrow">Arrow</button>
         <span class="grp">Measure</span>
         <button class="mkbtn" type="button" data-mktool="dist" title="True-scale distance — click points, double-click to pin the label">Distance</button>
         <button class="mkbtn" type="button" data-mktool="area" title="True-scale area — click the corners, double-click to pin the label">Area</button>
         <span class="grp">Edit</span>
         <button class="mkbtn" type="button" id="mkUndo" title="Undo (Ctrl+Z)">↩ Undo</button>
         <button class="mkbtn" type="button" id="mkRedo" title="Redo (Ctrl+Shift+Z)">↪ Redo</button>
+        <button class="mkbtn" type="button" id="mkListBtn" title="List every markup on this sheet">☰ List</button>
+        <button class="mkbtn" type="button" id="mkMoreBtn" title="More markup tools" aria-expanded="false">More ▾</button>
+      </div>
+      <div class="mkrow mkMore" id="mkMoreRow">
+        <span class="grp">More tools</span>
+        <button class="mkbtn" type="button" data-mktool="freehand" title="Free draw — finger, stylus or mouse; pressure-sensitive with a stylus">Free draw</button>
+        <button class="mkbtn" type="button" data-mktool="highlight" title="Translucent highlighter — drag over what matters">Highlighter</button>
+        <span id="mkHiColors" aria-label="Highlighter color">
+          <button class="mksw hi" type="button" data-hicolor="#ffe135" style="background:#ffe135" title="Highlight yellow"></button>
+          <button class="mksw hi" type="button" data-hicolor="#7be495" style="background:#7be495" title="Highlight green"></button>
+          <button class="mksw hi" type="button" data-hicolor="#ff9ff3" style="background:#ff9ff3" title="Highlight pink"></button>
+          <button class="mksw hi" type="button" data-hicolor="#74b9ff" style="background:#74b9ff" title="Highlight blue"></button>
+        </span>
+        <button class="mkbtn" type="button" data-mktool="arrow" title="Drag an arrow">Arrow</button>
+        <button class="mkbtn" type="button" data-mktool="revcloud" title="Revision cloud — drag a box around the change">Rev cloud</button>
+        <button class="mkbtn" type="button" data-mktool="callout" title="Callout — drag from the thing to the note, then type">Callout</button>
+        <button class="mkbtn" type="button" data-mktool="count" title="Count — click to drop numbered markers into the current group">Count</button>
+        <input type="text" id="mkCountGroup" value="Count 1" maxlength="24" aria-label="Count group name" title="Count group name" style="width:7.5rem;flex:none" />
+        <button class="mkbtn" type="button" data-mktool="initials" title="Initials stamp — tap to sign off with your initials">Initials</button>
+        <button class="mkbtn" type="button" data-mktool="sign" title="Signature stamp — places your saved signature (Account tab)">Signature</button>
+        <span class="grp">Edit</span>
         <button class="mkbtn" type="button" id="mkRotate" title="Rotate the selected stamp or arrow 45°">⟳ Rotate</button>
         <button class="mkbtn" type="button" id="mkFinish" title="Finish the current polyline / measurement">✓ Finish</button>
         <button class="mkbtn danger" type="button" id="mkDelete" title="Delete the selected markup (Del)">Delete</button>
@@ -895,9 +936,24 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
           <option value="0.05">Heavy line</option>
         </select>
         <label class="checkrow" style="margin:0"><input type="checkbox" id="mkFill" /><span>Fill shapes</span></label>
+        <span id="mkTextFmt" aria-label="Text formatting">
+          <button class="mkbtn fmt" type="button" id="mkBold" title="Bold (text / callout)"><b>B</b></button>
+          <button class="mkbtn fmt" type="button" id="mkItalic" title="Italic (text / callout)"><i>I</i></button>
+          <button class="mkbtn fmt" type="button" id="mkUnderline" title="Underline (text / callout)"><u>U</u></button>
+          <select id="mkFontSize" aria-label="Text size" title="Text size (text / callout)">
+            <option value="0.08">Text S</option>
+            <option value="0.11" selected>Text M</option>
+            <option value="0.15">Text L</option>
+            <option value="0.2">Text XL</option>
+          </select>
+        </span>
+        <span class="grp">Initials</span>
+        <input type="text" id="mkInitials" maxlength="4" placeholder="ABC" aria-label="Your initials" title="Your initials — tagged onto your markups" style="width:4.2rem;flex:none;text-transform:uppercase" />
+        <label class="checkrow" style="margin:0"><input type="checkbox" id="mkInitialsOn" checked /><span>Initial my markups</span></label>
         <span id="mkReadout" aria-live="polite"></span>
       </div>
-      <div class="mkrow"><span class="mkHintLine" id="mkHint"></span></div>
+      <div class="mkrow mkHintRow"><span class="mkHintLine" id="mkHint"></span></div>
+      <div id="mkList" hidden></div>
     </div>
     <div class="sheetViewport" id="sheetViewport">
       <div class="sheetShadow" id="sheetShadow"><div id="sheetHost"></div><svg id="mkOverlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><textarea id="mkTextEd" rows="2" spellcheck="false" placeholder="Type the note — Enter for a new line, click away when done"></textarea></div>
@@ -956,6 +1012,26 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <a class="btn" id="btnSubYearly" href="#" target="_blank" rel="noopener">Pro yearly — $190/yr</a>
       </div>
       <p class="hint" id="proStatus">Current plan: Free — basic sheets are free forever; Pro unlocks the features listed above.</p>
+    </section>
+
+    <section class="block" id="identityBlock">
+      <h2>Review Identity — Initials &amp; Signature</h2>
+      <p class="hint" style="margin-top:0">Your initials tag the markups you make on a sheet, Bluebeam-style — that's the review trail. Your signature can be stamped onto any sheet for sign-off. Both are stored in this browser, like your company logo.</p>
+      <div class="grid2">
+        <div class="field"><label for="aiInitials">Your initials</label>
+          <input id="aiInitials" type="text" maxlength="4" placeholder="e.g. JJP" style="text-transform:uppercase" /></div>
+        <div class="field"><label>&nbsp;</label>
+          <label class="checkrow" style="margin:0"><input type="checkbox" id="aiInitialsOn" checked /><span>Initial my markups</span></label></div>
+      </div>
+      <div class="field"><label for="sigPad">My signature — draw with finger, stylus or mouse</label>
+        <canvas id="sigPad" width="520" height="180"></canvas></div>
+      <div style="display:flex;gap:.45rem;flex-wrap:wrap;align-items:center">
+        <button class="btn small primary" id="sigSave" type="button">Save signature</button>
+        <button class="btn small" id="sigClear" type="button">Clear pad</button>
+        <button class="btn small danger" id="sigRemove" type="button">Remove saved signature</button>
+      </div>
+      <p class="hint" id="sigSavedNote">No signature saved yet.</p>
+      <img id="sigPreview" alt="Your saved signature" style="display:none" />
     </section>
 
   </div>
@@ -1023,6 +1099,14 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <li><strong>Area</strong> — click the corners of a pad, bed or removal area; the label pins square feet and acres.</li>
         <li>Measurements are computed from the sheet's own coordinate data at its plotted scale — never from screen pixels — so a number you read here is the number on the ground. A sheet with no points or converted linework yet has no scale to measure from, and the tools say so instead of guessing.</li>
       </ul>
+      <h3>More tools — under More ▾</h3>
+      <ul>
+        <li><strong>Free draw</strong> works with finger, stylus or mouse; strokes are smoothed as you finish them, and a pressure-sensitive stylus varies the line weight. <strong>Highlighter</strong> lays a translucent stroke (yellow, green, pink or blue) that the sheet shows through.</li>
+        <li><strong>Rev cloud</strong> boxes a changed area the way plan reviewers expect. <strong>Callout</strong> drags from the thing to the note, then you type. <strong>Count</strong> drops numbered markers into a named group with a running total — takeoff counting, per sheet. Text and callouts take <strong>bold / italic / underline</strong>, four sizes and any color from the Style row (Arial throughout, so print matches screen).</li>
+        <li><strong>☰ List</strong> shows every markup on the sheet with its type, note and author's initials — tap one to select it on the sheet, or delete it from the list.</li>
+      </ul>
+      <h3>Initials &amp; signature</h3>
+      <p>Set your initials in the Style row (or the Account tab) and every markup you make carries a small initials tag on the sheet and in print — the review trail. The <strong>Initials</strong> stamp signs off anywhere with one tap. Draw your <strong>signature</strong> once in the Account tab (Review Identity) and the <strong>Signature</strong> tool stamps it onto any sheet, resizable, printing with the set.</p>
       <h3>Trade toolboxes</h3>
       <p>One markup engine, trade presets on top — pick <strong>Civil, Plumbing, Electrical, Landscape, Demolition, Erosion Control or General</strong> and the palette swaps to that trade's line presets (a polyline that starts in the trade's color, labelled with the line's name) and symbol stamps: cleanouts, valves and backflows for plumbing; panels, poles and junction boxes for electrical; trees and irrigation heads for landscape; X marks and hazard stamps for demolition; silt fence, inlet protection and check dams for erosion control. Stamps drop at a click, in plan-symbol style, and repeat as fast as you click.</p>
     </section>
@@ -5442,7 +5526,12 @@ function initAccounts(){
    the studio says so instead of inventing numbers. */
 var MK = { tool:null, trade:"general", color:"#e03131", lw:0.022, fill:false,
   stampId:null, linePreset:null, sel:null, draft:null, drag:null, hover:null,
-  hist:{}, sheetUid:null, textEditing:null, _textCancel:false, _palTrade:null };
+  hist:{}, sheetUid:null, textEditing:null, _textCancel:false, _palTrade:null,
+  initials:"", initialsOn:true, expanded:false, listOpen:false,
+  countGroup:"Count 1", hlColor:"#ffe135", _initialsPrompted:false };
+function mkLSGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function mkLSSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+function mkSignature(){ return mkLSGet("sitesheets.mk.signature"); }
 var MK_PLAN_TYPES = { topo:1, demo:1, grading:1, utility:1, erosion:1, site:1, detail:1 };
 var MK_COLORS = ["#e03131","#f08c00","#1971c2","#2f9e44","#9333ea","#0e7c86","#111111","#ffffff"];
 var MK_TRADES = {
@@ -5606,6 +5695,43 @@ function mkGlyphSVG(m, X, Y, blueprint){
   if(m.prefix) out+='<text x="'+X.toFixed(2)+'" y="'+(Y+hs+0.13).toFixed(2)+'" text-anchor="middle" font-size="0.085" font-weight="700" fill="'+col+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.028">'+esc(m.prefix)+'</text>';
   return out;
 }
+function mkTextLinesSVG(m, tx, ty, fs, col, halo){
+  var lines=String(m.text||"").split("\n");
+  var tsp=lines.map(function(ln,i){ return '<tspan x="'+tx.toFixed(2)+'" dy="'+(i===0?(fs*0.92).toFixed(3):(fs*1.28).toFixed(3))+'">'+esc(ln)+'</tspan>'; }).join("");
+  var deco=m.underline?' text-decoration="underline"':"";
+  return '<text y="'+ty.toFixed(2)+'" font-size="'+fs.toFixed(3)+'" font-weight="'+(m.bold?"700":"600")+'"'+(m.italic?' font-style="italic"':"")+' fill="'+col+'" font-family="Arial, Helvetica, sans-serif" style="paint-order:stroke" stroke="'+halo+'" stroke-width="'+(fs*0.16).toFixed(3)+'"'+deco+'>'+tsp+'</text>';
+}
+function mkBBoxIn(m, SX, SY, scale){
+  var xs=m.pts.map(function(p){ return SX(p[0]); }), ys=m.pts.map(function(p){ return SY(p[1]); });
+  var b={ x1:Math.min.apply(null,xs), x2:Math.max.apply(null,xs), y1:Math.min.apply(null,ys), y2:Math.max.apply(null,ys) };
+  if(m.kind==="stamp"){ var hh=(m.hs||0.11)+0.02; b.x1-=hh; b.x2+=hh; b.y1-=hh; b.y2+=hh+0.16; }
+  if(m.kind==="count"||m.kind==="initials"){ b.x1-=0.1; b.x2+=0.1; b.y1-=0.1; b.y2+=0.1; }
+  if(m.kind==="text"||m.kind==="callout"){
+    var fs=(m.th||scale*0.11)/scale, lines=String(m.text||"").split("\n"), mw=0;
+    lines.forEach(function(ln){ mw=Math.max(mw, ln.length*fs*0.55); });
+    b.x2=Math.max(b.x2, b.x1+mw); b.y2=Math.max(b.y2, b.y1+lines.length*fs*1.28);
+  }
+  return b;
+}
+function mkTagSVG(m, SX, SY, scale, blueprint){
+  if(!m.by || m.kind==="initials" || m.kind==="sign") return "";
+  var b=mkBBoxIn(m, SX, SY, scale);
+  return '<text x="'+(b.x2+0.03).toFixed(2)+'" y="'+(b.y1+0.075).toFixed(2)+'" font-size="0.068" font-weight="700" fill="'+(m.color||"#e03131")+'" font-family="IBM Plex Mono, monospace" opacity="0.9" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.02">'+esc(m.by)+'</text>';
+}
+function mkCloudPath(x1, y1, x2, y2){
+  var r=0.085, d=[];
+  function edge(ax, ay, bx, by){
+    var len=Math.hypot(bx-ax, by-ay), n=Math.max(1, Math.round(len/(2*r))), i;
+    for(i=1;i<=n;i++){
+      var ex=ax+(bx-ax)*i/n, ey=ay+(by-ay)*i/n;
+      d.push("A "+r.toFixed(3)+" "+r.toFixed(3)+" 0 0 1 "+ex.toFixed(2)+" "+ey.toFixed(2));
+    }
+  }
+  d.push("M "+(x1+r).toFixed(2)+" "+y1.toFixed(2));
+  edge(x1+r, y1, x2-r, y1); edge(x2, y1+r, x2, y2-r); edge(x2-r, y2, x1+r, y2); edge(x1, y2-r, x1, y1+r);
+  d.push("Z");
+  return d.join(" ");
+}
 function mkShapeSVG(m, SX, SY, scale, blueprint){
   var col=m.color||"#e03131", lw=m.lw||0.022;
   var halo=blueprint?"#17457c":"rgba(255,255,255,.92)";
@@ -5620,6 +5746,13 @@ function mkShapeSVG(m, SX, SY, scale, blueprint){
       var ux=Math.cos(ang), uy=Math.sin(ang), px=-uy, py=ux;
       var bx=b[0]-hl*ux, by=b[1]-hl*uy;
       o+='<polygon points="'+b[0].toFixed(2)+','+b[1].toFixed(2)+' '+(bx+hw*px).toFixed(2)+','+(by+hw*py).toFixed(2)+' '+(bx-hw*px).toFixed(2)+','+(by-hw*py).toFixed(2)+'" fill="'+col+'"/>';
+    }
+  } else if(m.kind==="highlight"){
+    o+='<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="'+col+'" stroke-width="0.15" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" style="mix-blend-mode:multiply"/>';
+  } else if(m.kind==="freehand" && m.pw && m.pw.length===m.pts.length){
+    for(var fi=1;fi<m.pts.length;fi++){
+      var fa=P(m.pts[fi-1]), fb=P(m.pts[fi]);
+      o+='<line x1="'+fa[0].toFixed(2)+'" y1="'+fa[1].toFixed(2)+'" x2="'+fb[0].toFixed(2)+'" y2="'+fb[1].toFixed(2)+'" stroke="'+col+'" stroke-width="'+(lw*(0.45+1.15*(m.pw[fi]||0.5))).toFixed(3)+'" stroke-linecap="round"/>';
     }
   } else if(m.kind==="polyline" || m.kind==="freehand"){
     o+='<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="'+col+'" stroke-width="'+lw+'" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>';
@@ -5637,9 +5770,30 @@ function mkShapeSVG(m, SX, SY, scale, blueprint){
     else o+='<ellipse cx="'+((x1+x2)/2).toFixed(2)+'" cy="'+((y1+y2)/2).toFixed(2)+'" rx="'+((x2-x1)/2).toFixed(2)+'" ry="'+((y2-y1)/2).toFixed(2)+'"'+fillAttr+' stroke="'+col+'" stroke-width="'+lw+'"'+dash+'/>';
   } else if(m.kind==="text"){
     var fs=(m.th||scale*0.11)/scale, tx=P(m.pts[0]);
-    var lines=String(m.text||"").split("\n");
-    var tsp=lines.map(function(ln,i){ return '<tspan x="'+tx[0].toFixed(2)+'" dy="'+(i===0?(fs*0.92).toFixed(3):(fs*1.28).toFixed(3))+'">'+esc(ln)+'</tspan>'; }).join("");
-    o+='<text y="'+tx[1].toFixed(2)+'" font-size="'+fs.toFixed(3)+'" font-weight="600" fill="'+col+'" font-family="Barlow, Arial, sans-serif" style="paint-order:stroke" stroke="'+halo+'" stroke-width="'+(fs*0.16).toFixed(3)+'">'+tsp+'</text>';
+    o+=mkTextLinesSVG(m, tx[0], tx[1], fs, col, halo);
+  } else if(m.kind==="revcloud"){
+    var cx1=Math.min(SX(m.pts[0][0]), SX(m.pts[1][0])), cx2=Math.max(SX(m.pts[0][0]), SX(m.pts[1][0]));
+    var cy1=Math.min(SY(m.pts[0][1]), SY(m.pts[1][1])), cy2=Math.max(SY(m.pts[0][1]), SY(m.pts[1][1]));
+    o+='<path d="'+mkCloudPath(cx1, cy1, cx2, cy2)+'" fill="'+col+'" fill-opacity="0.07" stroke="'+col+'" stroke-width="'+lw+'" stroke-linejoin="round"/>';
+  } else if(m.kind==="callout"){
+    var tip=P(m.pts[0]), bx=P(m.pts[1]);
+    o+='<line x1="'+bx[0].toFixed(2)+'" y1="'+(bx[1]+0.05).toFixed(2)+'" x2="'+tip[0].toFixed(2)+'" y2="'+tip[1].toFixed(2)+'" stroke="'+col+'" stroke-width="'+lw+'"/>';
+    var ang2=Math.atan2(tip[1]-bx[1], tip[0]-bx[0]), hl2=0.085, hw2=0.038;
+    var ux2=Math.cos(ang2), uy2=Math.sin(ang2), qx=-uy2, qy=ux2, gx=tip[0]-hl2*ux2, gy=tip[1]-hl2*uy2;
+    o+='<polygon points="'+tip[0].toFixed(2)+','+tip[1].toFixed(2)+' '+(gx+hw2*qx).toFixed(2)+','+(gy+hw2*qy).toFixed(2)+' '+(gx-hw2*qx).toFixed(2)+','+(gy-hw2*qy).toFixed(2)+'" fill="'+col+'"/>';
+    o+=mkTextLinesSVG(m, bx[0], bx[1], (m.th||scale*0.11)/scale, col, halo);
+  } else if(m.kind==="count"){
+    var cp=P(m.pts[0]);
+    o+='<circle cx="'+cp[0].toFixed(2)+'" cy="'+cp[1].toFixed(2)+'" r="0.088" fill="'+col+'" stroke="#ffffff" stroke-width="0.016"/>';
+    o+='<text x="'+cp[0].toFixed(2)+'" y="'+(cp[1]+0.037).toFixed(2)+'" text-anchor="middle" font-size="0.1" font-weight="700" fill="#ffffff" font-family="Arial, Helvetica, sans-serif">'+(m.n||1)+'</text>';
+  } else if(m.kind==="initials"){
+    var ip=P(m.pts[0]), itxt=String(m.text||"");
+    var iw=Math.max(0.3, itxt.length*0.085+0.14);
+    o+='<rect x="'+(ip[0]-iw/2).toFixed(2)+'" y="'+(ip[1]-0.11).toFixed(2)+'" width="'+iw.toFixed(2)+'" height="0.22" rx="0.045" fill="#ffffff" fill-opacity="0.92" stroke="'+col+'" stroke-width="0.018"/>';
+    o+='<text x="'+ip[0].toFixed(2)+'" y="'+(ip[1]+0.05).toFixed(2)+'" text-anchor="middle" font-size="0.115" font-weight="700" fill="'+col+'" font-family="IBM Plex Mono, monospace">'+esc(itxt)+'</text>';
+  } else if(m.kind==="sign"){
+    var sx1=SX(m.pts[0][0]), sy1=SY(m.pts[0][1]), sx2=SX(m.pts[1][0]), sy2=SY(m.pts[1][1]);
+    o+='<image href="'+m.img+'" x="'+Math.min(sx1,sx2).toFixed(2)+'" y="'+Math.min(sy1,sy2).toFixed(2)+'" width="'+Math.abs(sx2-sx1).toFixed(2)+'" height="'+Math.abs(sy2-sy1).toFixed(2)+'" preserveAspectRatio="none"/>';
   } else if(m.kind==="stamp"){
     var sp=P(m.pts[0]);
     o+=mkGlyphSVG(m, sp[0], sp[1], blueprint);
@@ -5651,6 +5805,7 @@ function mkShapeSVG(m, SX, SY, scale, blueprint){
     o+='<polygon points="'+mkPtStr(m.pts, SX, SY)+'" fill="'+col+'" fill-opacity="'+(m.fill?0.3:0.15)+'" stroke="'+col+'" stroke-width="'+lw+'" stroke-linejoin="round"'+dash+'/>';
     if(m.pts.length>=3){ var c2=mkCentroid(m.pts); o+=mkLabelSVG(SX(c2[0]), SY(c2[1])+0.04, mkAreaText(mkAreaSF(m.pts)), 0.105, col, halo); }
   }
+  o+=mkTagSVG(m, SX, SY, scale, blueprint);
   return o;
 }
 function markupsSVG(sh, SX, SY, scale, blueprint){
@@ -5670,8 +5825,26 @@ function mkSetReadout(t){ var r=$("mkReadout"); if(r) r.textContent=t||""; }
 
 function mkHitSVG(m, SX, SY, scale){
   var id=' data-mk="'+m.id+'"';
-  if(m.kind==="line"||m.kind==="arrow"||m.kind==="polyline"||m.kind==="freehand"||m.kind==="dist"){
+  if(m.kind==="line"||m.kind==="arrow"||m.kind==="polyline"||m.kind==="freehand"||m.kind==="dist"||m.kind==="highlight"){
     return '<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="#000" stroke-opacity="0" stroke-width="0.22" pointer-events="stroke"'+id+'/>';
+  }
+  if(m.kind==="callout"){
+    var cb=mkBBoxIn(m, SX, SY, scale);
+    return '<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="#000" stroke-opacity="0" stroke-width="0.22" pointer-events="stroke"'+id+'/>'
+      +'<rect x="'+SX(m.pts[1][0]).toFixed(2)+'" y="'+SY(m.pts[1][1]).toFixed(2)+'" width="'+(cb.x2-SX(m.pts[1][0])).toFixed(2)+'" height="'+(cb.y2-SY(m.pts[1][1])).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+  }
+  if(m.kind==="revcloud"){
+    var rx1=Math.min(SX(m.pts[0][0]),SX(m.pts[1][0])), rx2=Math.max(SX(m.pts[0][0]),SX(m.pts[1][0]));
+    var ry1=Math.min(SY(m.pts[0][1]),SY(m.pts[1][1])), ry2=Math.max(SY(m.pts[0][1]),SY(m.pts[1][1]));
+    return '<rect x="'+rx1.toFixed(2)+'" y="'+ry1.toFixed(2)+'" width="'+(rx2-rx1).toFixed(2)+'" height="'+(ry2-ry1).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+  }
+  if(m.kind==="count"){
+    var kx=SX(m.pts[0][0]), ky=SY(m.pts[0][1]);
+    return '<circle cx="'+kx.toFixed(2)+'" cy="'+ky.toFixed(2)+'" r="0.13" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+  }
+  if(m.kind==="initials" || m.kind==="sign"){
+    var bb=mkBBoxIn(m, SX, SY, scale);
+    return '<rect x="'+bb.x1.toFixed(2)+'" y="'+bb.y1.toFixed(2)+'" width="'+(bb.x2-bb.x1).toFixed(2)+'" height="'+(bb.y2-bb.y1).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
   }
   if(m.kind==="area"){
     return '<polygon points="'+mkPtStr(m.pts, SX, SY)+'" fill="#000" fill-opacity="0" stroke="#000" stroke-opacity="0" stroke-width="0.22" pointer-events="all"'+id+'/>';
@@ -5695,13 +5868,10 @@ function mkHitSVG(m, SX, SY, scale){
   return "";
 }
 function mkSelSVG(m, SX, SY, scale){
-  var xs=m.pts.map(function(p){ return SX(p[0]); }), ys=m.pts.map(function(p){ return SY(p[1]); });
-  var x1=Math.min.apply(null,xs)-0.06, x2=Math.max.apply(null,xs)+0.06;
-  var y1=Math.min.apply(null,ys)-0.06, y2=Math.max.apply(null,ys)+0.06;
-  if(m.kind==="text"){ var fs=(m.th||scale*0.11)/scale; y2=Math.max(y2, ys[0]+String(m.text||"").split("\n").length*fs*1.28); x2=Math.max(x2, xs[0]+0.3); }
-  if(m.kind==="stamp"){ var hh=(m.hs||0.11)+0.05; x1=Math.min(x1,xs[0]-hh); x2=Math.max(x2,xs[0]+hh); y1=Math.min(y1,ys[0]-hh); y2=Math.max(y2,ys[0]+hh+0.16); }
+  var bb=mkBBoxIn(m, SX, SY, scale);
+  var x1=bb.x1-0.05, x2=bb.x2+0.05, y1=bb.y1-0.05, y2=bb.y2+0.05;
   var o='<rect x="'+x1.toFixed(2)+'" y="'+y1.toFixed(2)+'" width="'+(x2-x1).toFixed(2)+'" height="'+(y2-y1).toFixed(2)+'" fill="none" stroke="#1971c2" stroke-width="0.015" stroke-dasharray="0.05 0.035" pointer-events="none"/>';
-  var vertexKinds={line:1,arrow:1,polyline:1,freehand:1,rect:1,ellipse:1,dist:1,area:1};
+  var vertexKinds={line:1,arrow:1,polyline:1,freehand:1,rect:1,ellipse:1,dist:1,area:1,revcloud:1,callout:1,sign:1};
   if(vertexKinds[m.kind]){
     m.pts.forEach(function(p,i){
       var hx=SX(p[0]), hy=SY(p[1]);
@@ -5776,6 +5946,7 @@ function mkUndo(){
   var h=mkHist(sh); if(!h.undo.length) return;
   h.redo.push(JSON.stringify(sh.markups||[]));
   sh.markups=JSON.parse(h.undo.pop());
+  mkRenumberCounts(sh);
   MK.sel=null; MK.draft=null; renderSheet(); scheduleAutosave(); mkSyncUI();
 }
 function mkRedo(){
@@ -5783,6 +5954,7 @@ function mkRedo(){
   var h=mkHist(sh); if(!h.redo.length) return;
   h.undo.push(JSON.stringify(sh.markups||[]));
   sh.markups=JSON.parse(h.redo.pop());
+  mkRenumberCounts(sh);
   MK.sel=null; MK.draft=null; renderSheet(); scheduleAutosave(); mkSyncUI();
 }
 
@@ -5827,6 +5999,22 @@ function mkSyncUI(){
     b.classList.toggle("active", MK.tool==="polyline" && MK.linePreset && MK.linePreset.id===b.getAttribute("data-line"));
     b.disabled=!ready;
   });
+  /* text formatting controls reflect the selected text / callout markup */
+  var isTextSel = !!(selM && (selM.kind==="text" || selM.kind==="callout"));
+  [["mkBold","bold"],["mkItalic","italic"],["mkUnderline","underline"]].forEach(function(pair){
+    var b=$(pair[0]); if(!b) return;
+    b.disabled = !(ready && isTextSel);
+    b.classList.toggle("active", !!(isTextSel && selM[pair[1]]));
+  });
+  var fsz=$("mkFontSize");
+  if(fsz){ fsz.disabled = !(ready && isTextSel); if(isTextSel) fsz.value=String(Math.round(((selM.th||0)/ (S._geom?S._geom.scale:20) )*100)/100); }
+  var mb=$("mkMoreBtn"); if(mb){ mb.classList.toggle("active", MK.expanded); mb.setAttribute("aria-expanded", MK.expanded?"true":"false"); }
+  var lb=$("mkListBtn"); if(lb) lb.classList.toggle("active", MK.listOpen);
+  document.querySelectorAll("#mkHiColors .mksw").forEach(function(b){
+    b.classList.toggle("active", MK.hlColor===b.getAttribute("data-hicolor"));
+    b.disabled=!ready;
+  });
+  if(MK.listOpen) mkRenderList();
   var hint=$("mkHint");
   if(hint){
     if(!sh) hint.textContent="Markup studio works on plan sheets — topo, demolition, grading, utility, erosion, site and detail sheets.";
@@ -5847,9 +6035,12 @@ function mkBuildPalettes(){
 }
 function mkSetTool(t){
   if(MK.draft && t!==MK.tool && !mkFinishDraft(true)){ MK.draft=null; mkRenderOverlay(); }
+  if(t==="initials" && !MK.initials){ toast("Set your initials first — they're in the Style row of the markup toolbar."); return; }
+  if(t==="sign" && !mkSignature()){ toast("No signature saved yet — add one in the Account tab, under Review identity."); if(window.ssShowTab) ssShowTab("account"); return; }
   if(t) setClickMode(null);
   MK.tool=t;
   if(t==="stamp" && !mkStampPreset(MK.stampId)){ var tr=mkTrade(); if(tr.stamps.length) MK.stampId=tr.stamps[0].id; }
+  if(t==="count") mkSetReadout("Count — '"+(MK.countGroup||"Count 1")+"': "+mkCountTotal(mkSheet(), MK.countGroup||"Count 1")+" on this sheet — click to add");
   mkSyncUI(); mkRenderOverlay();
 }
 function mkNewMarkup(kind, pts){
@@ -5857,12 +6048,44 @@ function mkNewMarkup(kind, pts){
   if(kind==="polyline" && MK.linePreset){ m.label=MK.linePreset.label; if(MK.linePreset.dash) m.dash=MK.linePreset.dash; }
   return m;
 }
+function mkRenumberCounts(sh){
+  if(!sh) return;
+  var seen={};
+  (sh.markups||[]).forEach(function(m){
+    if(m.kind==="count"){ var gkey=m.group||"Count 1"; seen[gkey]=(seen[gkey]||0)+1; m.n=seen[gkey]; }
+  });
+}
+function mkCountTotal(sh, group){
+  if(!sh) return 0;
+  return (sh.markups||[]).filter(function(m){ return m.kind==="count" && (m.group||"Count 1")===group; }).length;
+}
 function mkCommitNew(m){
   var sh=mkSheet(); if(!sh) return;
+  if(MK.initialsOn && MK.initials && !m.by) m.by=MK.initials;
   mkPush(sh);
   sh.markups.push(m);
+  if(m.kind==="count") mkRenumberCounts(sh);
   MK.sel=m.id;
   renderSheet(); scheduleAutosave(); mkSyncUI();
+  if(!MK.initials && !MK._initialsPrompted){
+    MK._initialsPrompted=true;
+    toast("Tip: set your initials in the Markup toolbar and they'll tag every markup you make.");
+  }
+}
+function mkSmoothStroke(pts, pw){
+  if(pts.length<3) return {pts:pts, pw:pw};
+  var P=pts.map(function(p,i){ return [p[0], p[1], pw?pw[i]:0.5]; });
+  for(var it=0; it<2; it++){
+    var out=[P[0]];
+    for(var i=0;i<P.length-1;i++){
+      var a=P[i], b=P[i+1];
+      out.push([a[0]*0.75+b[0]*0.25, a[1]*0.75+b[1]*0.25, a[2]*0.75+b[2]*0.25]);
+      out.push([a[0]*0.25+b[0]*0.75, a[1]*0.25+b[1]*0.75, a[2]*0.25+b[2]*0.75]);
+    }
+    out.push(P[P.length-1]);
+    P=out;
+  }
+  return { pts:P.map(function(p){ return [p[0],p[1]]; }), pw:pw?P.map(function(p){ return Math.max(0.05, Math.min(1, p[2])); }):undefined };
 }
 function mkFinishDraft(silent){
   var d=MK.draft; if(!d) return false;
@@ -5881,6 +6104,7 @@ function mkDeleteSel(){
   var sh=mkSheet(); if(!sh || !MK.sel) return;
   mkPush(sh);
   sh.markups=sh.markups.filter(function(x){ return x.id!==MK.sel; });
+  mkRenumberCounts(sh);
   MK.sel=null;
   renderSheet(); scheduleAutosave(); mkSyncUI();
   toast("Markup deleted — Undo brings it back.");
@@ -5940,9 +6164,16 @@ function mkCommitText(){
     else if(txt!==m.text){ mkPush(sh); m.text=txt; }
     else return;
   } else {
-    if(!txt) return;
+    if(!txt){ MK._pendingCallout=null; return; }
     var g=S._geom;
-    var nm={ id:nextUid(), kind:"text", pts:[[te.fx,te.fy]], color:MK.color, lw:MK.lw, text:txt, th:g.scale*0.11 };
+    var nm;
+    if(MK._pendingCallout){
+      nm={ id:nextUid(), kind:"callout", pts:[MK._pendingCallout, [te.fx,te.fy]], color:MK.color, lw:MK.lw, text:txt, th:g.scale*0.11 };
+      MK._pendingCallout=null;
+    } else {
+      nm={ id:nextUid(), kind:"text", pts:[[te.fx,te.fy]], color:MK.color, lw:MK.lw, text:txt, th:g.scale*0.11 };
+    }
+    if(MK.initialsOn && MK.initials) nm.by=MK.initials;
     mkPush(sh); sh.markups.push(nm); MK.sel=nm.id;
   }
   renderSheet(); scheduleAutosave(); mkSyncUI();
@@ -5985,15 +6216,38 @@ function mkPointerDown(e){
     if(mkInDraw(pt)) mkOpenText(pt.fx, pt.fy, null);
     e.preventDefault(); return;
   }
-  if(tool==="line"||tool==="arrow"||tool==="rect"||tool==="ellipse"){
+  if(tool==="count"){
+    if(!mkInDraw(pt)) return;
+    var grp=(MK.countGroup||"Count 1").trim()||"Count 1";
+    mkCommitNew({ id:nextUid(), kind:"count", group:grp, n:mkCountTotal(mkSheet(), grp)+1, color:MK.color, lw:MK.lw, pts:[[pt.fx,pt.fy]] });
+    mkSetReadout("Count — '"+grp+"': "+mkCountTotal(mkSheet(), grp)+" on this sheet");
+    e.preventDefault(); return;
+  }
+  if(tool==="initials"){
+    if(!mkInDraw(pt)) return;
+    if(!MK.initials){ toast("Set your initials first — they're in the Style row of the markup toolbar."); return; }
+    mkCommitNew({ id:nextUid(), kind:"initials", text:MK.initials, color:MK.color, lw:MK.lw, pts:[[pt.fx,pt.fy]] });
+    e.preventDefault(); return;
+  }
+  if(tool==="sign"){
+    if(!mkInDraw(pt)) return;
+    var sig=mkSignature();
+    if(!sig){ toast("No signature saved yet — add one in the Account tab."); if(window.ssShowTab) ssShowTab("account"); return; }
+    var gw=S._geom.scale*1.7, gh=gw*(180/520);
+    mkCommitNew({ id:nextUid(), kind:"sign", img:sig, color:MK.color, lw:MK.lw, pts:[[pt.fx,pt.fy],[pt.fx+gw, pt.fy-gh]] });
+    e.preventDefault(); return;
+  }
+  if(tool==="line"||tool==="arrow"||tool==="rect"||tool==="ellipse"||tool==="revcloud"||tool==="callout"){
     if(!mkInDraw(pt)) return;
     MK.draft=mkNewMarkup(tool, [[pt.fx,pt.fy],[pt.fx,pt.fy]]); MK.draft._draft=true;
     MK.drag={mode:"draw"};
     capture(); e.preventDefault(); return;
   }
-  if(tool==="freehand"){
+  if(tool==="freehand"||tool==="highlight"){
     if(!mkInDraw(pt)) return;
-    MK.draft=mkNewMarkup("freehand", [[pt.fx,pt.fy]]); MK.draft._draft=true;
+    MK.draft=mkNewMarkup(tool, [[pt.fx,pt.fy]]); MK.draft._draft=true;
+    if(tool==="highlight") MK.draft.color=MK.hlColor;
+    if(tool==="freehand") MK.draft.pw=[(e.pressure!=null && e.pressure>0)?e.pressure:0.5];
     MK.drag={mode:"draw", lastVx:pt.vx, lastVy:pt.vy};
     capture(); e.preventDefault(); return;
   }
@@ -6041,8 +6295,12 @@ function mkPointerMove(e){
   }
   var d=MK.drag; if(!d) return;
   if(d.mode==="draw" && MK.draft){
-    if(MK.draft.kind==="freehand"){
-      if(Math.hypot(pt.vx-d.lastVx, pt.vy-d.lastVy)>0.04){ MK.draft.pts.push([pt.fx,pt.fy]); d.lastVx=pt.vx; d.lastVy=pt.vy; }
+    if(MK.draft.kind==="freehand" || MK.draft.kind==="highlight"){
+      if(Math.hypot(pt.vx-d.lastVx, pt.vy-d.lastVy)>0.04){
+        MK.draft.pts.push([pt.fx,pt.fy]);
+        if(MK.draft.pw) MK.draft.pw.push((e.pressure!=null && e.pressure>0)?e.pressure:0.5);
+        d.lastVx=pt.vx; d.lastVy=pt.vy;
+      }
     } else {
       MK.draft.pts[1]=[pt.fx,pt.fy];
     }
@@ -6066,9 +6324,22 @@ function mkPointerUp(e){
   if(d.mode==="draw" && MK.draft){
     var dr=MK.draft; MK.draft=null;
     var ok=false;
-    if(dr.kind==="freehand") ok=dr.pts.length>=2;
+    if(dr.kind==="freehand" || dr.kind==="highlight") ok=dr.pts.length>=2;
     else { var a=dr.pts[0], b=dr.pts[1]; ok=Math.hypot(mkSX(b[0])-mkSX(a[0]), mkSY(b[1])-mkSY(a[1]))>0.03; }
-    if(ok){ var m={}; for(var k in dr){ if(k!=="_draft") m[k]=dr[k]; } mkCommitNew(m); }
+    if(ok && dr.kind==="callout"){
+      MK._pendingCallout=dr.pts[0];
+      mkRenderOverlay(); mkSyncUI();
+      mkOpenText(dr.pts[1][0], dr.pts[1][1], null);
+      return;
+    }
+    if(ok){
+      var m={}; for(var k in dr){ if(k!=="_draft") m[k]=dr[k]; }
+      if(m.kind==="freehand" || m.kind==="highlight"){
+        var sm=mkSmoothStroke(m.pts, m.pw);
+        m.pts=sm.pts; if(sm.pw) m.pw=sm.pw; else delete m.pw;
+      }
+      mkCommitNew(m);
+    }
     else { mkRenderOverlay(); mkSyncUI(); }
     return;
   }
@@ -6084,6 +6355,7 @@ function mkDblClick(e){
     var t=e.target, hid=(t && t.getAttribute) ? t.getAttribute("data-mk") : null;
     var sh=mkSheet(); var m=(hid && sh) ? mkFind(sh, hid) : null;
     if(m && m.kind==="text"){ MK.sel=m.id; mkRenderOverlay(); mkOpenText(m.pts[0][0], m.pts[0][1], m); }
+    if(m && m.kind==="callout"){ MK.sel=m.id; mkRenderOverlay(); mkOpenText(m.pts[1][0], m.pts[1][1], m); }
   }
 }
 document.addEventListener("keydown", function(e){
@@ -6101,6 +6373,44 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && MK.draft){ e.preventDefault(); mkFinishDraft(); }
   if((e.key==="Delete"||e.key==="Backspace") && MK.sel){ e.preventDefault(); mkDeleteSel(); }
 });
+
+/* ---------- markups list ---------- */
+var MK_KIND_LABELS = { line:"Line", polyline:"Polyline", rect:"Rectangle", ellipse:"Ellipse", freehand:"Free draw",
+  highlight:"Highlight", text:"Text", arrow:"Arrow", revcloud:"Rev cloud", callout:"Callout", count:"Count",
+  stamp:"Stamp", initials:"Initials", sign:"Signature", dist:"Distance", area:"Area" };
+function mkDescribe(m){
+  if(m.kind==="text" || m.kind==="callout") return m.text||"";
+  if(m.kind==="count") return (m.group||"Count 1")+" #"+(m.n||1);
+  if(m.kind==="dist") return mkDistText(mkDistFt(m.pts));
+  if(m.kind==="area") return mkAreaText(mkAreaSF(m.pts));
+  if(m.kind==="stamp") return m.label||m.prefix||"Stamp";
+  if(m.kind==="initials") return m.text||"";
+  if(m.kind==="sign") return "Signed";
+  if(m.kind==="polyline" && m.label) return m.label;
+  return "";
+}
+function mkRenderList(){
+  var box=$("mkList"); if(!box) return;
+  var sh=mkSheet();
+  var list=sh?(sh.markups||[]):[];
+  if(!list.length){ box.innerHTML='<div class="mkEmpty">No markups on this sheet yet — draw, measure or stamp something and it will show up here.</div>'; return; }
+  box.innerHTML=list.map(function(m){
+    return '<div class="mkItem'+(MK.sel===m.id?" sel":"")+'" data-mkitem="'+m.id+'" role="button" tabindex="0" title="Select on sheet">'
+      +'<span class="dot" style="background:'+(m.color||"#888")+'"></span>'
+      +'<span class="t">'+esc(MK_KIND_LABELS[m.kind]||m.kind)+'</span>'
+      +'<span class="d">'+esc(mkDescribe(m))+'</span>'
+      +(m.by?'<span class="by">'+esc(m.by)+'</span>':"")
+      +'<button class="del" type="button" data-mkdel="'+m.id+'" title="Delete this markup">✕</button></div>';
+  }).join("");
+}
+function mkDeleteById(id){
+  var sh=mkSheet(); if(!sh) return;
+  mkPush(sh);
+  sh.markups=sh.markups.filter(function(x){ return x.id!==id; });
+  mkRenumberCounts(sh);
+  if(MK.sel===id) MK.sel=null;
+  renderSheet(); scheduleAutosave(); mkSyncUI();
+}
 
 /* ---------- init ---------- */
 (function mkInit(){
@@ -6161,6 +6471,101 @@ document.addEventListener("keydown", function(e){
   ov.addEventListener("pointerup", mkPointerUp);
   ov.addEventListener("pointercancel", function(){ MK.drag=null; mkRenderOverlay(); });
   ov.addEventListener("dblclick", mkDblClick);
+  /* initials — stored in this browser, shared by the toolbox + Account tab */
+  MK.initials=(mkLSGet("sitesheets.mk.initials")||"").toUpperCase().slice(0,4);
+  MK.initialsOn=mkLSGet("sitesheets.mk.initialsOn")!=="0";
+  function mkSyncInitialsUI(){
+    var a=$("mkInitials"), b=$("aiInitials"), c=$("mkInitialsOn"), d=$("aiInitialsOn");
+    if(a && a.value!==MK.initials) a.value=MK.initials;
+    if(b && b.value!==MK.initials) b.value=MK.initials;
+    if(c) c.checked=MK.initialsOn;
+    if(d) d.checked=MK.initialsOn;
+  }
+  function mkSetInitials(v, on){
+    MK.initials=(v||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);
+    if(on!=null) MK.initialsOn=!!on;
+    mkLSSet("sitesheets.mk.initials", MK.initials);
+    mkLSSet("sitesheets.mk.initialsOn", MK.initialsOn?"1":"0");
+    mkSyncInitialsUI();
+  }
+  mkSyncInitialsUI();
+  [["mkInitials","mkInitialsOn"],["aiInitials","aiInitialsOn"]].forEach(function(pair){
+    var inp=$(pair[0]), tog=$(pair[1]);
+    if(inp) inp.addEventListener("change", function(){ mkSetInitials(inp.value, null); });
+    if(tog) tog.addEventListener("change", function(){ mkSetInitials(MK.initials, tog.checked); });
+  });
+  /* staged toolbox: More row + markups list */
+  $("mkMoreBtn").addEventListener("click", function(){
+    MK.expanded=!MK.expanded;
+    $("mkTools").classList.toggle("mkExpanded", MK.expanded);
+    mkSyncUI();
+  });
+  $("mkListBtn").addEventListener("click", function(){
+    MK.listOpen=!MK.listOpen;
+    $("mkList").hidden=!MK.listOpen;
+    if(MK.listOpen) mkRenderList();
+    mkSyncUI();
+  });
+  $("mkList").addEventListener("click", function(e){
+    var del=e.target.closest ? e.target.closest("[data-mkdel]") : null;
+    if(del){ mkDeleteById(del.getAttribute("data-mkdel")); return; }
+    var item=e.target.closest ? e.target.closest("[data-mkitem]") : null;
+    if(item){ MK.sel=item.getAttribute("data-mkitem"); if(MK.tool!=="select") mkSetTool("select"); mkRenderOverlay(); mkSyncUI(); }
+  });
+  /* highlighter colors */
+  $("mkHiColors").addEventListener("click", function(e){
+    var b=e.target.closest ? e.target.closest("[data-hicolor]") : null;
+    if(b){ MK.hlColor=b.getAttribute("data-hicolor"); mkSetTool("highlight"); }
+  });
+  /* count group name */
+  $("mkCountGroup").addEventListener("change", function(){
+    MK.countGroup=this.value.trim()||"Count 1";
+    if(MK.tool==="count") mkSetTool("count");
+  });
+  /* text formatting (text / callout selections) */
+  [["mkBold","bold"],["mkItalic","italic"],["mkUnderline","underline"]].forEach(function(pair){
+    $(pair[0]).addEventListener("click", function(){
+      var key=pair[1];
+      mkApplyStyle(function(m){ m[key]=!m[key]; });
+    });
+  });
+  $("mkFontSize").addEventListener("change", function(){
+    var hIn=parseFloat(this.value)||0.11;
+    mkApplyStyle(function(m){ var g=S._geom; if(g) m.th=g.scale*hIn; });
+  });
+  /* signature pad (Account tab) */
+  var pad=$("sigPad");
+  if(pad){
+    var sctx=pad.getContext("2d"), sDrawing=false, sLast=null, sDirty=false;
+    sctx.lineWidth=2.6; sctx.lineCap="round"; sctx.lineJoin="round"; sctx.strokeStyle="#14273c";
+    function sigPos(e){ var r=pad.getBoundingClientRect(); return { x:(e.clientX-r.left)*pad.width/r.width, y:(e.clientY-r.top)*pad.height/r.height }; }
+    pad.addEventListener("pointerdown", function(e){ sDrawing=true; sLast=sigPos(e); try{ pad.setPointerCapture(e.pointerId); }catch(err){} e.preventDefault(); });
+    pad.addEventListener("pointermove", function(e){
+      if(!sDrawing) return;
+      var p=sigPos(e);
+      sctx.beginPath(); sctx.moveTo(sLast.x, sLast.y); sctx.lineTo(p.x, p.y); sctx.stroke();
+      sLast=p; sDirty=true;
+    });
+    pad.addEventListener("pointerup", function(){ sDrawing=false; });
+    pad.addEventListener("pointercancel", function(){ sDrawing=false; });
+    function sigRefresh(){
+      var s=mkSignature(), prev=$("sigPreview"), note=$("sigSavedNote");
+      if(prev){ if(s){ prev.src=s; prev.style.display=""; } else prev.style.display="none"; }
+      if(note) note.textContent = s ? "Signature saved in this browser — the Signature tool in the markup toolbox stamps it onto any sheet, and it prints with the set." : "No signature saved yet.";
+    }
+    sigRefresh();
+    $("sigSave").addEventListener("click", function(){
+      if(!sDirty){ toast("Draw your signature on the pad first."); return; }
+      mkLSSet("sitesheets.mk.signature", pad.toDataURL("image/png"));
+      sigRefresh(); toast("Signature saved.");
+    });
+    $("sigClear").addEventListener("click", function(){ sctx.clearRect(0,0,pad.width,pad.height); sDirty=false; });
+    $("sigRemove").addEventListener("click", function(){
+      mkLSSet("sitesheets.mk.signature", null);
+      sctx.clearRect(0,0,pad.width,pad.height); sDirty=false; sigRefresh();
+      toast("Signature removed.");
+    });
+  }
   var ed=$("mkTextEd");
   ed.addEventListener("blur", mkCommitText);
   ed.addEventListener("keydown", function(e){
