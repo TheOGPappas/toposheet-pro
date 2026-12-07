@@ -3339,12 +3339,13 @@ STY_FIELDS.forEach(function(f){ var el=$("styF_"+f); if(el) el.addEventListener(
    edit it in place. Edits write to the same form controls the panels
    use, so sheet, forms, autosave and print never disagree. Active only
    in Select / no-tool mode — while a draw tool is armed, clicks draw. */
-var ILE={el:null, field:null, _vvOff:null};
+var ILE={el:null, field:null, target:null, _vvOff:null, _rzOff:null};
 function ileActive(){ return !MK.tool || MK.tool==="select"; }
 function ileClose(commit){
   if(!ILE.el) return;
   if(ILE._vvOff){ ILE._vvOff(); ILE._vvOff=null; }
-  var el=ILE.el, field=ILE.field; ILE.el=null; ILE.field=null;
+  if(ILE._rzOff){ ILE._rzOff(); ILE._rzOff=null; }
+  var el=ILE.el, field=ILE.field; ILE.el=null; ILE.field=null; ILE.target=null;
   var v=el.value;
   el.remove();
   if(!commit){ renderSheet(); return; }
@@ -3392,6 +3393,86 @@ function ileCellRect(target, wrap){
   var kz=wrap.clientWidth/Math.max(1,wr.width);
   return { x:(tr.left-wr.left)*kz, y:(tr.top-wr.top)*kz, w:tr.width*kz, h:tr.height*kz };
 }
+/* The editor must LOOK like the text it replaces and FIT the text it
+   holds. The old sizing guessed the font from the cell height (with a
+   12px floor) and the width from the cell — but title text is often
+   squeezed into its cell with textLength, so at the guessed size the
+   real (unsqueezed) text was far wider than the box and clipped,
+   scrolled to its end by select-all ("RAPHIC SURVEY"). Now: the font
+   size is the text's true rendered size (font-size in user units x the
+   CTM scale, in the same wrap space ileCellRect positions in), and the
+   box is sized to the measured text at that size. */
+var _ileCtx=document.createElement("canvas").getContext("2d");
+function ileGeom(target, wrap){
+  var cell=ileCellRect(target, wrap);
+  var fsPx=0, lsPx=0, svg=target.ownerSVGElement;
+  try{
+    var m=target.getCTM();
+    var fsUU=parseFloat(target.getAttribute("font-size"));
+    if(m && fsUU && !isNaN(fsUU)){
+      var s=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));
+      var k=wrap.clientWidth/Math.max(1,(svg&&svg.clientWidth)||wrap.clientWidth);
+      fsPx=fsUU*s*k;
+      var lsUU=parseFloat(target.getAttribute("letter-spacing"));
+      if(lsUU && !isNaN(lsUU)) lsPx=lsUU*s*k;
+    }
+  }catch(e){}
+  return {cell:cell, fsPx:fsPx, lsPx:lsPx};
+}
+function ileTextW(txt, fontStr, lsPx){
+  if(!txt) return 0;
+  try{
+    _ileCtx.font=fontStr;
+    var w=_ileCtx.measureText(txt).width;
+    if(lsPx) w+=lsPx*txt.length;
+    return w;
+  }catch(e){ return 0; }
+}
+/* (Re)position and (re)size the open editor onto its cell. Runs at open
+   and again whenever the sheet reflows under it (stage refit on window
+   resize, keyboard-driven viewport changes), so the box stays glued to
+   the cell in sheet coordinates instead of leaving with the old layout. */
+function ileLayout(){
+  var ed=ILE.el, target=ILE.target, wrap=$("sheetShadow");
+  if(!ed||!target||!wrap||!target.isConnected) return;
+  var multi=(ILE.field==="notes");
+  var g=ileGeom(target, wrap), cell=g.cell;
+  var fsPx=g.fsPx;
+  if(multi){ fsPx = fsPx? Math.max(11, fsPx) : Math.max(11, Math.min(28, cell.h*0.6)); }
+  else if(!fsPx){ fsPx=Math.max(1, cell.h*0.76); }
+  var fam=target.getAttribute("font-family")||"";
+  var wt=target.getAttribute("font-weight")||"";
+  ed.style.fontSize=fsPx+"px";
+  if(fam) ed.style.fontFamily=fam;
+  ed.style.fontWeight=wt||"";
+  ed.style.letterSpacing=g.lsPx? g.lsPx+"px" : "";
+  var fontStr=(wt?wt+" ":"")+fsPx+"px "+(fam||"sans-serif");
+  var tw=ileTextW(ed.value, fontStr, g.lsPx);
+  var w=multi? Math.max(cell.w+8, 140) : Math.max(cell.w+8, tw+14, 30);
+  var left=cell.x-2, top=cell.y-2;
+  var maxRight=wrap.clientWidth-2;
+  if(left+w>maxRight) left=maxRight-w;
+  if(left<0){ left=0; w=Math.min(w, maxRight); }
+  var h=multi? Math.max(54, cell.h+6) : Math.ceil(fsPx*1.25)+5;
+  if(top+h>wrap.clientHeight-1) top=cell.y+cell.h-h;
+  if(top<0) top=0;
+  ed.style.left=left+"px"; ed.style.top=top+"px";
+  ed.style.width=w+"px"; ed.style.height=h+"px";
+}
+/* Canvas metrics can differ a hair from the input's own rendering (font
+   fallback, hinting). If the text still overflows the box, grow the box
+   by the measured overflow — never leave clipped text. Grow-only. */
+function ileFitScroll(){
+  var ed=ILE.el, wrap=$("sheetShadow");
+  if(!ed||!wrap||ILE.field==="notes") return;
+  var over=ed.scrollWidth-ed.clientWidth;
+  if(over<=1) return;
+  var w=ed.offsetWidth+over+6, left=parseFloat(ed.style.left)||0;
+  var maxRight=wrap.clientWidth-2;
+  if(left+w>maxRight) left=Math.max(0, maxRight-w);
+  if(left===0&&w>maxRight) w=maxRight;
+  ed.style.left=left+"px"; ed.style.width=w+"px";
+}
 function ileEnsureVisible(ed){
   var tries=0;
   var iv=setInterval(function(){
@@ -3402,7 +3483,7 @@ function ileEnsureVisible(ed){
   }, 170);
   if(window.visualViewport){
     var vv=window.visualViewport;
-    var onR=function(){ if(ILE.el===ed){ try{ ed.scrollIntoView({block:"center", inline:"nearest"}); }catch(e){} } };
+    var onR=function(){ if(ILE.el===ed){ ileLayout(); ileFitScroll(); try{ ed.scrollIntoView({block:"center", inline:"nearest"}); }catch(e){} } };
     vv.addEventListener("resize", onR);
     ILE._vvOff=function(){ vv.removeEventListener("resize", onR); };
   }
@@ -3412,7 +3493,6 @@ function ileOpen(target){
   var ctl=$(field); if(!ctl) return;
   ileClose(true);
   var wrap=$("sheetShadow"); if(!wrap) return;
-  var cell=ileCellRect(target, wrap);
   var multi=(field==="notes");
   var ed=document.createElement(multi?"textarea":"input");
   if(!multi) ed.type="text";
@@ -3420,23 +3500,34 @@ function ileOpen(target){
     ? (ctl.value ? new Date(ctl.value+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "")
     : ctl.value;
   ed.id="ileEditor";
-  var fsPx=Math.max(12, cell.h*(multi?0.6:0.76));
-  ed.style.cssText="position:absolute;z-index:60;box-sizing:border-box;padding:1px 3px;border:1.5px solid #2f7fd0;border-radius:3px;background:#ffffff;color:#14202e;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.35);line-height:1.25;font-size:"+fsPx+"px;";
-  ed.style.left=(cell.x-2)+"px";
-  ed.style.top=(cell.y-2)+"px";
-  ed.style.width=Math.max(multi?140:64, cell.w+8)+"px";
-  if(multi) ed.style.height=Math.max(54, cell.h+6)+"px";
-  var fam=target.getAttribute("font-family"); if(fam) ed.style.fontFamily=fam;
-  if(target.getAttribute("font-weight")==="700") ed.style.fontWeight="700";
+  ed.style.cssText="position:absolute;z-index:60;box-sizing:border-box;min-height:0;padding:1px 3px;border:1.5px solid #2f7fd0;border-radius:3px;background:#ffffff;color:#14202e;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.35);line-height:1.25;";
   wrap.appendChild(ed);
-  ILE.el=ed; ILE.field=field;
-  ed.focus(); if(ed.select) ed.select();
+  ILE.el=ed; ILE.field=field; ILE.target=target;
+  ileLayout();
+  ed.focus();
+  /* Keep the START of the text on screen: select all only when the whole
+     value is visible in the box; otherwise park the caret at the start.
+     A too-narrow box plus select-all is what scrolled the title to its
+     end and clipped its beginning off. */
+  requestAnimationFrame(function(){
+    if(ILE.el!==ed) return;
+    ileFitScroll();
+    if(ed.scrollWidth<=ed.clientWidth+1){ try{ ed.select(); }catch(e){} }
+    else { try{ ed.setSelectionRange(0,0); }catch(e){} ed.scrollLeft=0; }
+  });
   ileEnsureVisible(ed);
+  /* The stage refits on window resize in fit mode — re-glue the editor
+     to its cell once the app's own 180ms refit has run. */
+  var rzT=null;
+  var onWinRz=function(){ clearTimeout(rzT); rzT=setTimeout(function(){ if(ILE.el===ed){ ileLayout(); ileFitScroll(); } }, 230); };
+  window.addEventListener("resize", onWinRz);
+  ILE._rzOff=function(){ window.removeEventListener("resize", onWinRz); clearTimeout(rzT); };
   ed.addEventListener("keydown", function(ev){
     if(ev.key==="Escape"){ ev.preventDefault(); ileClose(false); }
     else if(ev.key==="Enter" && !multi){ ev.preventDefault(); ileClose(true); }
     ev.stopPropagation();
   });
+  if(!multi) ed.addEventListener("input", function(){ ileFitScroll(); });
   ed.addEventListener("blur", function(){ ileClose(true); });
   ed.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
   ed.addEventListener("click", function(ev){ ev.stopPropagation(); });
