@@ -160,6 +160,43 @@
   .sheetShadow svg{display:block;width:100%;height:auto}
   .sheetMeta{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center;margin:.7rem auto 0;max-width:900px;
     font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink2)}
+  /* ---------- markup studio ---------- */
+  .sheetShadow{position:relative}
+  #mkOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none;z-index:5}
+  .sheetShadow.mkOn #mkOverlay{pointer-events:auto}
+  .sheetShadow.mkOn.mkDraw #mkOverlay{cursor:crosshair}
+  .sheetShadow.mkOn.mkSelect #mkOverlay{cursor:default}
+  #mkOverlay .mkHandle{fill:#fff;stroke:var(--accent);stroke-width:0.014;cursor:grab}
+  #mkTextEd{position:absolute;z-index:6;display:none;background:rgba(255,255,255,.97);border:1.5px solid var(--accent);
+    border-radius:4px;padding:2px 4px;font-family:Barlow,Arial,sans-serif;font-weight:600;color:#16283c;
+    min-width:120px;max-width:60%;resize:both;line-height:1.25}
+  .mkTools{max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
+  .mkTools .mkrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+  .mkTools .mkrow + .mkrow{margin-top:.45rem}
+  .mkTools .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+  .mkTools .grp{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-left:.35rem}
+  .mkTools .grp:first-child{margin-left:0}
+  .mkbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:7px;padding:.34rem .6rem;
+    font-size:.82rem;font-weight:600;min-height:2.15rem;cursor:pointer;font-family:inherit;line-height:1.15}
+  .mkbtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .mkbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mkbtn:disabled{opacity:.42;cursor:not-allowed}
+  .mkbtn.danger:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
+  .mksw{width:1.55rem;height:1.55rem;border-radius:50%;border:2px solid var(--line2);cursor:pointer;padding:0;flex:none}
+  .mksw.active{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+  .mkTools input[type="color"]{width:2rem;height:2rem;border:1px solid var(--line2);border-radius:6px;background:var(--panel2);padding:2px;cursor:pointer}
+  .mkTools select{font-family:inherit;font-size:.85rem;min-height:2.15rem}
+  #mkStamps,#mkLines{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+  .mkchip{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:999px;padding:.26rem .6rem;
+    font-size:.78rem;font-weight:600;min-height:1.95rem;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:.35rem}
+  .mkchip:hover{border-color:var(--accent)}
+  .mkchip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mkchip .dot{width:.62rem;height:.62rem;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
+  #mkReadout{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink);min-height:1.1rem}
+  #mkReadout:empty{display:none}
+  .mkHintLine{font-size:.78rem;color:var(--ink2)}
+  @media print{ #mkOverlay{display:none !important} .mkTools{display:none !important} #mkTextEd{display:none !important} }
+
   .dropActive{outline:3px dashed var(--accent);outline-offset:-6px}
   .crswarn{display:none;margin:.55rem 0;padding:.55rem .65rem;border:1px solid #d8a13a;background:#fdf6e0;color:#5c430a;border-radius:.45rem;font-size:.86rem;line-height:1.45}
   .crswarn.show{display:block}
@@ -737,8 +774,52 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <button class="btn small" id="btnSetView" type="button">Preview whole set</button>
       <span class="hint2">Ctrl + mouse wheel zooms · drag to pan when zoomed in · view zoom never changes the plotted scale — the PDF still prints true at 1″ = scale shown</span>
     </div>
+    <div class="mkTools" id="mkTools">
+      <div class="mkrow" role="toolbar" aria-label="Markup tools">
+        <span class="lbl">Markup</span>
+        <span class="grp">Draw</span>
+        <button class="mkbtn" type="button" data-mktool="select" title="Select, move and edit markups">Select</button>
+        <button class="mkbtn" type="button" data-mktool="line" title="Straight line between two clicks">Line</button>
+        <button class="mkbtn" type="button" data-mktool="polyline" title="Multi-point line — double-click or Finish to end">Polyline</button>
+        <button class="mkbtn" type="button" data-mktool="rect" title="Drag a rectangle">Rectangle</button>
+        <button class="mkbtn" type="button" data-mktool="ellipse" title="Drag an ellipse">Ellipse</button>
+        <button class="mkbtn" type="button" data-mktool="freehand" title="Draw freehand while holding the pointer down">Freehand</button>
+        <button class="mkbtn" type="button" data-mktool="text" title="Click the sheet, then type">Text</button>
+        <button class="mkbtn" type="button" data-mktool="arrow" title="Drag an arrow">Arrow</button>
+        <span class="grp">Measure</span>
+        <button class="mkbtn" type="button" data-mktool="dist" title="True-scale distance — click points, double-click to pin the label">Distance</button>
+        <button class="mkbtn" type="button" data-mktool="area" title="True-scale area — click the corners, double-click to pin the label">Area</button>
+        <span class="grp">Edit</span>
+        <button class="mkbtn" type="button" id="mkUndo" title="Undo (Ctrl+Z)">↩ Undo</button>
+        <button class="mkbtn" type="button" id="mkRedo" title="Redo (Ctrl+Shift+Z)">↪ Redo</button>
+        <button class="mkbtn" type="button" id="mkRotate" title="Rotate the selected stamp or arrow 45°">⟳ Rotate</button>
+        <button class="mkbtn" type="button" id="mkFinish" title="Finish the current polyline / measurement">✓ Finish</button>
+        <button class="mkbtn danger" type="button" id="mkDelete" title="Delete the selected markup (Del)">Delete</button>
+        <button class="mkbtn danger" type="button" id="mkClear" title="Remove every markup on this sheet">Clear sheet</button>
+      </div>
+      <div class="mkrow">
+        <span class="grp">Toolbox</span>
+        <select id="mkTrade" aria-label="Trade toolbox"></select>
+        <span id="mkLines" aria-label="Line presets"></span>
+        <span id="mkStamps" aria-label="Symbol stamps"></span>
+      </div>
+      <div class="mkrow">
+        <span class="grp">Style</span>
+        <span id="mkColors" aria-label="Markup color"></span>
+        <input type="color" id="mkColorCustom" value="#e03131" title="Custom color" aria-label="Custom color" />
+        <select id="mkWeight" aria-label="Line weight">
+          <option value="0.012">Fine line</option>
+          <option value="0.022" selected>Medium line</option>
+          <option value="0.035">Bold line</option>
+          <option value="0.05">Heavy line</option>
+        </select>
+        <label class="checkrow" style="margin:0"><input type="checkbox" id="mkFill" /><span>Fill shapes</span></label>
+        <span id="mkReadout" aria-live="polite"></span>
+      </div>
+      <div class="mkrow"><span class="mkHintLine" id="mkHint"></span></div>
+    </div>
     <div class="sheetViewport" id="sheetViewport">
-      <div class="sheetShadow" id="sheetShadow"><div id="sheetHost"></div></div>
+      <div class="sheetShadow" id="sheetShadow"><div id="sheetHost"></div><svg id="mkOverlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><textarea id="mkTextEd" rows="2" spellcheck="false" placeholder="Type the note — Enter for a new line, click away when done"></textarea></div>
     </div>
     <div class="sheetMeta" id="sheetMeta"></div>
     <div id="setStack" hidden></div>
@@ -844,6 +925,25 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <li><strong>Photo points</strong> — pin field photos to their shots; they print on a Site Photos sheet.</li>
         <li><strong>Revisions</strong> — log each revision, the table prints on the cover, the title blocks carry the REV, and revision clouds mark what changed.</li>
       </ul>
+    </section>
+
+    <section class="block">
+      <h2>Markup, Measurement &amp; Toolboxes</h2>
+      <p>Every plan sheet carries a <strong>markup studio</strong> — the Markup toolbar above the sheet. It works the way a plan-review tool should: draw over the sheet, measure off it, stamp trade symbols on it, and everything you place <strong>prints with the sheet</strong> and saves with the job, sheet by sheet.</p>
+      <h3>Drawing &amp; editing</h3>
+      <ul>
+        <li><strong>Line, Polyline, Rectangle, Ellipse, Freehand, Text and Arrow</strong> — pick a tool and work right on the sheet. Polylines end with a double-click, the Finish button, or Enter; Esc cancels.</li>
+        <li><strong>Select</strong> moves any markup — drag it, drag its corner/point handles to reshape it, restyle it with the color and line-weight controls, rotate stamps and arrows, or delete it. Double-click a text note to retype it. Undo/redo (Ctrl+Z / Ctrl+Shift+Z) covers every markup change on the sheet.</li>
+        <li><strong>Colors &amp; weights</strong> — eight plan-marking colors plus a custom picker, four line weights, and an optional translucent fill for shapes and areas.</li>
+      </ul>
+      <h3>True-scale measurement</h3>
+      <ul>
+        <li><strong>Distance</strong> — click along a run and the readout totals it live, in feet and in feet/inches. Finish and the dimension pins onto the sheet as a label that prints.</li>
+        <li><strong>Area</strong> — click the corners of a pad, bed or removal area; the label pins square feet and acres.</li>
+        <li>Measurements are computed from the sheet's own coordinate data at its plotted scale — never from screen pixels — so a number you read here is the number on the ground. A sheet with no points or converted linework yet has no scale to measure from, and the tools say so instead of guessing.</li>
+      </ul>
+      <h3>Trade toolboxes</h3>
+      <p>One markup engine, trade presets on top — pick <strong>Civil, Plumbing, Electrical, Landscape, Demolition, Erosion Control or General</strong> and the palette swaps to that trade's line presets (a polyline that starts in the trade's color, labelled with the line's name) and symbol stamps: cleanouts, valves and backflows for plumbing; panels, poles and junction boxes for electrical; trees and irrigation heads for landscape; X marks and hazard stamps for demolition; silt fence, inlet protection and check dams for erosion control. Stamps drop at a click, in plan-symbol style, and repeat as fast as you click.</p>
     </section>
 
     <section class="block">
@@ -1042,7 +1142,7 @@ function makeSheet(type){
   return { uid: nextUid(), type:type, title:meta.title, no:num,
     paperSize:"36x24", orient:"land", scaleMode:(type==="detail"?"manual":"auto"), scaleManual:(type==="detail"?"10":"30"),
     bgType:defaultBgFor(type), notes:SHEET_NOTES[type]||"", opts:defaultOptsFor(type),
-    detailUid:"", sheetImg:"", imgCaption:"" };
+    detailUid:"", sheetImg:"", imgCaption:"", markups:[] };
 }
 function addSheet(type, activate){
   var sh=makeSheet(type); S.sheets.push(sh);
@@ -3032,6 +3132,11 @@ function buildPlanSVG(){
       }
     });
     out.push(labOut.join(""));
+
+    /* markup studio layer — drawn last inside the drawing area so markups
+       sit on top of shots, linework and labels, and print with the sheet */
+    var bsh=S._buildingSheet||activeSheet();
+    if(bsh && bsh.markups && bsh.markups.length) out.push(markupsSVG(bsh, SX, SY, scale, blueprint));
   } else {
     out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2-0.15)+'" text-anchor="middle" font-size="0.24" fill="'+faint+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.06">NOTHING ON THE SHEET YET</text>');
     out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of shots, convert a whole DXF / KML / KMZ / GeoJSON file, or add another kind of sheet in the Sheet Set panel.</text>');
@@ -3885,6 +3990,7 @@ function buildBlankSVG(sh){
 function buildPagesForSheet(sh){
   if(!sh) sh=makeSheet("topo");
   loadSheetIntoControls(sh);
+  S._buildingSheet=sh;
   if(sh.type==="cover") return [buildCoverSVG(sh)];
   if(sh.type==="notes") return [buildNotesSVG(sh)];
   if(sh.type==="pttable") return buildTableSVGs(sh,"points");
@@ -3906,6 +4012,7 @@ function renderSheet(){
   var sh=activeSheet()||makeSheet("topo");
   var pages=buildPagesForSheet(sh);
   $("sheetHost").innerHTML=pages.join("");
+  mkSyncOverlay();
   var dims=paperDims(); applyViewZoom(dims.W, dims.H);
   updateContourInfo(); updatePageStyle(); updateStatus();
   renderSetStrip(); renderSheetSetList();
@@ -4334,6 +4441,7 @@ function syncClickModeUI(){
   $("sheetViewport").classList.toggle("placeMode", !!(S.placeMode||S.alignMode||S.slopeMode||S.photoMode||S.cloudMode));
 }
 function setClickMode(mode){
+  if(mode && typeof MK!=="undefined" && MK.tool){ MK.tool=null; MK.draft=null; MK.sel=null; mkSyncUI(); mkRenderOverlay(); }
   S.placeMode = mode==="place";
   S.alignMode = mode==="align";
   S.slopeMode = mode==="slope";
@@ -4451,7 +4559,7 @@ $("sheetHost").addEventListener("click",function(e){
 (function(){
   var vp=$("sheetViewport"), drag=null;
   vp.addEventListener("pointerdown",function(e){
-    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode || S.viewZoom==null || S.viewZoom<=1) return;
+    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode || (typeof MK!=="undefined" && MK.tool) || S.viewZoom==null || S.viewZoom<=1) return;
     drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
     vp.classList.add("panning");
   });
@@ -4473,7 +4581,7 @@ $("btnZoomOut").addEventListener("click",function(){ setViewZoom((S.viewZoom==nu
 $("btnZoomFit").addEventListener("click",function(){ setViewZoom(null); $("sheetViewport").scrollLeft=0; $("sheetViewport").scrollTop=0; });
 $("btnZoom100").addEventListener("click",function(){ setViewZoom(1); });
 $("zoomRange").addEventListener("input",function(){ setViewZoom(parseInt(val("zoomRange"),10)/100); });
-$("sheetShadow").addEventListener("dblclick",function(){ if(!S.placeMode) setViewZoom(S.viewZoom==null?1.75:null); });
+$("sheetShadow").addEventListener("dblclick",function(){ if(!S.placeMode && !(typeof MK!=="undefined" && MK.tool)) setViewZoom(S.viewZoom==null?1.75:null); });
 ["mapPt","mapX","mapY","mapZ","mapDesc"].forEach(function(id){
   $(id).addEventListener("change",function(){
     S.mapping={ pt:parseInt(val("mapPt"),10), x:parseInt(val("mapX"),10), y:parseInt(val("mapY"),10), z:parseInt(val("mapZ"),10), desc:parseInt(val("mapDesc"),10) };
@@ -4728,7 +4836,7 @@ function collectJobData(){
   SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el) f[id]=el.checked; });
   return {
     v:2, fields:f,
-    sheets:S.sheets.map(function(sh){ return {uid:sh.uid, type:sh.type, title:sh.title, no:sh.no, paperSize:sh.paperSize, orient:sh.orient, scaleMode:sh.scaleMode, scaleManual:sh.scaleManual, bgType:sh.bgType, notes:sh.notes, opts:sh.opts, detailUid:sh.detailUid||"", sheetImg:sh.sheetImg||"", imgCaption:sh.imgCaption||""}; }),
+    sheets:S.sheets.map(function(sh){ return {uid:sh.uid, type:sh.type, title:sh.title, no:sh.no, paperSize:sh.paperSize, orient:sh.orient, scaleMode:sh.scaleMode, scaleManual:sh.scaleManual, bgType:sh.bgType, notes:sh.notes, opts:sh.opts, detailUid:sh.detailUid||"", sheetImg:sh.sheetImg||"", imgCaption:sh.imgCaption||"", markups:sh.markups||[]}; }),
     activeSheetUid:S.activeSheetUid,
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
@@ -4881,6 +4989,7 @@ function applyJobData(d){
       sh.bgType=s2.bgType||sh.bgType; sh.notes=(s2.notes!=null?s2.notes:sh.notes);
       if(s2.opts) sh.opts=s2.opts;
       sh.detailUid=s2.detailUid||""; sh.sheetImg=s2.sheetImg||""; sh.imgCaption=s2.imgCaption||"";
+      sh.markups=Array.isArray(s2.markups)?s2.markups:[];
       return sh;
     });
     S.activeSheetUid = S.sheets.some(function(x){ return x.uid===d.activeSheetUid; }) ? d.activeSheetUid : S.sheets[0].uid;
@@ -4898,6 +5007,7 @@ function applyJobData(d){
   }
   var _actSh=activeSheet(); if(_actSh) loadSheetIntoControls(_actSh);
   S.selected={};
+  if(typeof MK!=="undefined"){ MK.hist={}; MK.sel=null; MK.draft=null; MK.drag=null; }
   syncStructures();
   var sl=$("structLabel"); if(sl) sl.value=nextStructLabel(val("structType"));
   S._loading=false;
@@ -5238,6 +5348,749 @@ function initAccounts(){
   });
 }
 
+
+/* ============================== markup studio ==============================
+   A plan-review markup layer for plan sheets, in the FieldSight pattern:
+   ONE shared marking engine, with trade toolboxes as presets (line colors /
+   labels + symbol stamps) on top. Markups live on the sheet object
+   (sh.markups) in PLOT FEET (fx/fy), so they render identically at any
+   paper size or scale, print with the sheet (markupsSVG is called from
+   buildPlanSVG), save with the job, and MEASURE TRUE — distances and areas
+   are computed from the sheet's own coordinate data, never screen pixels.
+   A sheet with no points or converted linework has no scale reference;
+   the studio says so instead of inventing numbers. */
+var MK = { tool:null, trade:"general", color:"#e03131", lw:0.022, fill:false,
+  stampId:null, linePreset:null, sel:null, draft:null, drag:null, hover:null,
+  hist:{}, sheetUid:null, textEditing:null, _textCancel:false, _palTrade:null };
+var MK_PLAN_TYPES = { topo:1, demo:1, grading:1, utility:1, erosion:1, site:1, detail:1 };
+var MK_COLORS = ["#e03131","#f08c00","#1971c2","#2f9e44","#9333ea","#0e7c86","#111111","#ffffff"];
+var MK_TRADES = {
+  general: { label:"General", hint:"Everyday redlines and utility marks in APWA colors.",
+    lines:[
+      {id:"water", label:"Water", color:"#0044FF"}, {id:"sewer", label:"Sewer", color:"#00AA00"},
+      {id:"electric", label:"Electric", color:"#FF0000"}, {id:"gas", label:"Gas / Oil", color:"#D9A400"},
+      {id:"comms", label:"Comms", color:"#FF8000"}, {id:"survey", label:"Survey / control", color:"#FF44AA"}
+    ],
+    stamps:[
+      {id:"san_mh", label:"Manhole", prefix:"MH", color:"#0b5fa5"}, {id:"storm_mh", label:"Storm manhole", prefix:"SMH", color:"#0b5fa5"},
+      {id:"cb", label:"Catch basin", prefix:"CB", color:"#0b5fa5"}, {id:"inlet", label:"Inlet", prefix:"INL", color:"#0b5fa5"},
+      {id:"hydrant", label:"Hydrant", prefix:"HYD", color:"#c62f1d"}, {id:"cleanout", label:"Cleanout", prefix:"CO", color:"#2f9e44"},
+      {id:"valve", label:"Valve", prefix:"VLV", color:"#0044FF"}, {id:"pole", label:"Pole", prefix:"POLE", color:"#7A4A1E"},
+      {id:"junction", label:"Junction box", prefix:"JB", color:"#FF8000"}, {id:"transformer", label:"Transformer", prefix:"XFMR", color:"#c62f1d"},
+      {id:"xmark", label:"X mark", prefix:"X", color:"#e03131"}, {id:"flowarrow", label:"Flow arrow", prefix:"FLOW", color:"#0e7c86"}
+    ]},
+  civil: { label:"Civil", hint:"Structures, curb and pavement marks for site civil sheets.",
+    lines:[
+      {id:"curb", label:"Curb", color:"#455A64"}, {id:"eop", label:"Edge of pavement", color:"#212121"},
+      {id:"cl", label:"Centerline", color:"#1E88E5", dash:"0.18 0.05 0.03 0.05"},
+      {id:"water", label:"Water", color:"#0044FF"}, {id:"sewer", label:"Sewer", color:"#00AA00"}, {id:"storm", label:"Storm", color:"#00ACC1"}
+    ],
+    stamps:[
+      {id:"san_mh", label:"Manhole", prefix:"MH", color:"#0b5fa5"}, {id:"storm_mh", label:"Storm manhole", prefix:"SMH", color:"#0b5fa5"},
+      {id:"cb", label:"Catch basin", prefix:"CB", color:"#0b5fa5"}, {id:"inlet", label:"Curb inlet", prefix:"INL", color:"#0b5fa5"},
+      {id:"hydrant", label:"Hydrant", prefix:"HYD", color:"#c62f1d"}, {id:"cleanout", label:"Cleanout", prefix:"CO", color:"#2f9e44"},
+      {id:"controlpt", label:"Control point", prefix:"CP", color:"#FF44AA"}, {id:"bench", label:"Benchmark", prefix:"BM", color:"#FF44AA"},
+      {id:"sign", label:"Sign", prefix:"SIGN", color:"#f08c00"}, {id:"flowarrow", label:"Flow arrow", prefix:"FLOW", color:"#0e7c86"}
+    ]},
+  plumbing: { label:"Plumbing", hint:"Pipe runs, cleanouts, valves and fixtures.",
+    lines:[
+      {id:"water", label:"Water", color:"#0044FF"}, {id:"sewer", label:"Sewer", color:"#00AA00"},
+      {id:"storm", label:"Storm", color:"#00CCCC"}, {id:"gas", label:"Gas", color:"#D9A400"},
+      {id:"vent", label:"Vent", color:"#9333ea", dash:"0.14 0.06"}
+    ],
+    stamps:[
+      {id:"cleanout", label:"Cleanout", prefix:"CO", color:"#2f9e44"}, {id:"valve", label:"Valve", prefix:"VLV", color:"#0044FF"},
+      {id:"meter", label:"Meter", prefix:"MTR", color:"#0044FF"}, {id:"backflow", label:"Backflow", prefix:"BF", color:"#0044FF"},
+      {id:"fixture", label:"Fixture", prefix:"FIX", color:"#0044FF"}, {id:"floordrain", label:"Floor drain", prefix:"FD", color:"#455A64"},
+      {id:"wvalve", label:"Gate valve", prefix:"GV", color:"#0044FF"}
+    ]},
+  electrical: { label:"Electrical", hint:"Conduit runs, panels, poles and boxes.",
+    lines:[
+      {id:"primary", label:"Primary", color:"#FF0000"}, {id:"secondary", label:"Secondary", color:"#FF8000"},
+      {id:"trench", label:"Conduit trench", color:"#D9A400", dash:"0.16 0.06"}, {id:"duct", label:"Duct bank", color:"#B71C1C"}
+    ],
+    stamps:[
+      {id:"panel", label:"Panel", prefix:"PNL", color:"#c62f1d"}, {id:"transformer", label:"Transformer", prefix:"XFMR", color:"#c62f1d"},
+      {id:"pole", label:"Pole", prefix:"POLE", color:"#7A4A1E"}, {id:"lightpole", label:"Light pole", prefix:"LP", color:"#FF8000"},
+      {id:"junction", label:"Junction box", prefix:"JB", color:"#c62f1d"}, {id:"meter", label:"Meter", prefix:"MTR", color:"#c62f1d"},
+      {id:"vault", label:"Vault / handhole", prefix:"VLT", color:"#FF8000"}
+    ]},
+  landscape: { label:"Landscape", hint:"Plantings, irrigation and hardscape marks.",
+    lines:[
+      {id:"irrmain", label:"Irrigation main", color:"#0044FF"}, {id:"irrlat", label:"Irrigation lateral", color:"#4dabf7", dash:"0.12 0.05"},
+      {id:"edging", label:"Edging", color:"#7A4A1E"}, {id:"lighting", label:"Lighting", color:"#FF8000"}
+    ],
+    stamps:[
+      {id:"tree", label:"Tree", prefix:"TREE", color:"#1E7A1E"}, {id:"shrub", label:"Shrub", prefix:"SHRUB", color:"#2E9E2E"},
+      {id:"irrhead", label:"Irrigation head", prefix:"IRR", color:"#0044FF"}, {id:"boulder", label:"Boulder", prefix:"BLDR", color:"#777777"},
+      {id:"bed", label:"Planting bed", prefix:"BED", color:"#880088"}, {id:"lightpole", label:"Light", prefix:"LT", color:"#FF8000"}
+    ]},
+  demolition: { label:"Demolition", hint:"Demo limits, hazards and cut/cap points.",
+    lines:[
+      {id:"demobnd", label:"Demo boundary", color:"#FF0000", dash:"0.16 0.06"},
+      {id:"cutcap", label:"Cut & cap", color:"#D9A400"}, {id:"haul", label:"Haul route", color:"#FF8000"}
+    ],
+    stamps:[
+      {id:"xmark", label:"Structure to demo", prefix:"DEMO", color:"#FF0000"}, {id:"hazard", label:"Hazard", prefix:"HAZ", color:"#FF8000"},
+      {id:"cutcap", label:"Cut / cap point", prefix:"CAP", color:"#D9A400"}, {id:"debris", label:"Debris pile", prefix:"DEBRIS", color:"#7A4A1E"}
+    ]},
+  erosion: { label:"Erosion Control", hint:"Silt fence, inlet protection and sediment controls.",
+    lines:[
+      {id:"siltfence", label:"Silt fence", color:"#FF9800"}, {id:"diversion", label:"Diversion berm / swale", color:"#8D6E63"},
+      {id:"treefence", label:"Tree protection fence", color:"#4CAF50"}
+    ],
+    stamps:[
+      {id:"siltfence", label:"Silt fence point", prefix:"SF", color:"#FF9800"}, {id:"inletprot", label:"Inlet protection", prefix:"INP", color:"#FF9800"},
+      {id:"checkdam", label:"Check dam", prefix:"CHK", color:"#8D6E63"}, {id:"sedtrap", label:"Sediment trap", prefix:"ST", color:"#78909C"},
+      {id:"treeprot", label:"Tree protection", prefix:"TP", color:"#4CAF50"}, {id:"insp", label:"Inspection point", prefix:"INSP", color:"#E53935"}
+    ]}
+};
+function mkTrade(){ return MK_TRADES[MK.trade]||MK_TRADES.general; }
+function mkStampPreset(id){
+  var tr=mkTrade(), i;
+  for(i=0;i<tr.stamps.length;i++) if(tr.stamps[i].id===id) return tr.stamps[i];
+  for(var k in MK_TRADES){ var s=MK_TRADES[k].stamps; for(i=0;i<s.length;i++) if(s[i].id===id) return s[i]; }
+  return null;
+}
+
+/* ---------- measurement math — plot feet in, true values out ---------- */
+function mkDistFt(pts){
+  var d=0; for(var i=1;i<pts.length;i++) d+=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  return d;
+}
+function mkAreaSF(pts){
+  var a=0; for(var i=0;i<pts.length;i++){ var p=pts[i], q=pts[(i+1)%pts.length]; a+=p[0]*q[1]-q[0]*p[1]; }
+  return Math.abs(a/2);
+}
+function mkFtIn(ft){
+  var f=Math.floor(ft), inch=(ft-f)*12;
+  return f+"' "+inch.toFixed(1)+'"';
+}
+function mkDistText(ft){ return fmt(ft,2)+" ft · "+mkFtIn(ft); }
+function mkAreaText(sf){
+  var ac=sf/43560;
+  return Math.round(sf).toLocaleString("en-US")+" SF · "+ac.toFixed(ac<0.1?4:3)+" AC";
+}
+function mkCentroid(pts){
+  var x=0,y=0; pts.forEach(function(p){ x+=p[0]; y+=p[1]; });
+  return [x/pts.length, y/pts.length];
+}
+
+/* ---------- shape rendering (shared: print SVG + screen overlay) ---------- */
+function mkPtStr(pts, SX, SY){
+  return pts.map(function(p){ return SX(p[0]).toFixed(2)+" "+SY(p[1]).toFixed(2); }).join(" ");
+}
+function mkLabelSVG(x, y, text, fs, col, halo){
+  return '<text x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+col+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+halo+'" stroke-width="'+(fs*0.24).toFixed(3)+'">'+esc(text)+'</text>';
+}
+function mkGlyphSVG(m, X, Y, blueprint){
+  var sym=m.stamp, col=m.color||"#e03131", hs=m.hs||0.11, rot=m.rot||0;
+  var out="";
+  if(STRUCT_TYPES[sym]){
+    var core=structSymbolSVG(sym, X.toFixed(2), Y.toFixed(2), hs.toFixed(3), col, blueprint?"#17457c":"#ffffff");
+    out = rot ? '<g transform="rotate('+rot+' '+X.toFixed(2)+' '+Y.toFixed(2)+')">'+core+'</g>' : core;
+  } else {
+    var w='stroke="'+col+'" stroke-width="0.15" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+    var g="";
+    switch(sym){
+      case "valve": g='<path d="M-0.9 -0.62 L0.9 0.62 L0.9 -0.62 L-0.9 0.62 Z" '+w+'/><line x1="0" y1="0" x2="0" y2="-0.95" '+w+'/>'; break;
+      case "meter": g='<circle cx="0" cy="0" r="0.8" '+w+'/><line x1="0" y1="0" x2="0.42" y2="-0.42" '+w+'/><circle cx="0" cy="0" r="0.1" fill="'+col+'" stroke="none"/>'; break;
+      case "panel": g='<rect x="-0.68" y="-0.9" width="1.36" height="1.8" '+w+'/><rect x="-0.4" y="-0.6" width="0.8" height="1.2" '+w+'/>'; break;
+      case "backflow": g='<rect x="-0.95" y="-0.55" width="1.9" height="1.1" '+w+'/><path d="M-0.68 -0.38 L-0.68 0.38 L-0.08 0 Z" '+w+'/><path d="M0.12 -0.38 L0.12 0.38 L0.72 0 Z" '+w+'/>'; break;
+      case "fixture": g='<circle cx="0" cy="0" r="0.8" '+w+'/><line x1="-0.8" y1="0" x2="0.8" y2="0" '+w+'/><line x1="0" y1="-0.8" x2="0" y2="0.8" '+w+'/>'; break;
+      case "floordrain": g='<rect x="-0.8" y="-0.8" width="1.6" height="1.6" '+w+'/><path d="M0 -0.55 L0.55 0 L0 0.55 L-0.55 0 Z" '+w+'/>'; break;
+      case "tree": g='<circle cx="0" cy="0" r="0.92" '+w+'/><circle cx="0" cy="0" r="0.44" '+w+'/><line x1="0" y1="0.44" x2="0" y2="0.98" '+w+'/>'; break;
+      case "shrub": g='<circle cx="0" cy="-0.32" r="0.55" '+w+'/><circle cx="-0.45" cy="0.3" r="0.5" '+w+'/><circle cx="0.45" cy="0.3" r="0.5" '+w+'/>'; break;
+      case "irrhead": g='<circle cx="0" cy="0.55" r="0.28" '+w+'/><path d="M-0.92 -0.55 A 1.12 1.12 0 0 1 0.92 -0.55" '+w+'/><path d="M-0.62 -0.18 A 0.72 0.72 0 0 1 0.62 -0.18" '+w+'/>'; break;
+      case "boulder": g='<polygon points="-0.9,0.5 -0.6,-0.5 0.1,-0.85 0.85,-0.3 0.95,0.55 0.2,0.85" '+w+'/>'; break;
+      case "bed": g='<rect x="-0.92" y="-0.68" width="1.84" height="1.36" '+w+'/><circle cx="-0.4" cy="0" r="0.3" '+w+'/><circle cx="0.42" cy="0" r="0.3" '+w+'/>'; break;
+      case "xmark": g='<rect x="-0.85" y="-0.85" width="1.7" height="1.7" '+w+'/><line x1="-0.85" y1="-0.85" x2="0.85" y2="0.85" '+w+'/><line x1="0.85" y1="-0.85" x2="-0.85" y2="0.85" '+w+'/>'; break;
+      case "flowarrow": g='<path d="M0 0.88 L0 -0.62 M-0.34 -0.34 L0 -0.92 L0.34 -0.34" '+w+'/>'; break;
+      case "hazard": g='<path d="M0 -0.95 L0.92 0.72 L-0.92 0.72 Z" '+w+'/><line x1="0" y1="-0.32" x2="0" y2="0.22" '+w+'/><circle cx="0" cy="0.5" r="0.08" fill="'+col+'" stroke="none"/>'; break;
+      case "checkdam": g='<path d="M-0.95 0.6 L-0.42 -0.5 L0 0.6 L0.42 -0.5 L0.95 0.6" '+w+'/>'; break;
+      case "inletprot": g='<rect x="-0.9" y="-0.68" width="1.8" height="1.36" '+w+'/><line x1="-0.9" y1="0.25" x2="-0.15" y2="-0.68" '+w+'/><line x1="-0.35" y1="0.68" x2="0.5" y2="-0.68" '+w+'/><line x1="0.35" y1="0.68" x2="0.9" y2="0.05" '+w+'/>'; break;
+      case "sedtrap": g='<rect x="-0.9" y="-0.68" width="1.8" height="1.36" '+w+'/><path d="M-0.9 0.08 Q -0.45 -0.28 0 0.08 T 0.9 0.08" '+w+'/>'; break;
+      case "controlpt": case "bench": g='<path d="M0 -0.9 L0.9 0 L0 0.9 L-0.9 0 Z" '+w+'/><circle cx="0" cy="0" r="0.13" fill="'+col+'" stroke="none"/>'; break;
+      case "cutcap": g='<circle cx="0" cy="0" r="0.8" '+w+'/><line x1="-0.58" y1="0.58" x2="0.58" y2="-0.58" '+w+'/>'; break;
+      case "lightpole": g='<circle cx="0" cy="0" r="0.34" '+w+'/><line x1="-0.95" y1="0" x2="-0.4" y2="0" '+w+'/><line x1="0.4" y1="0" x2="0.95" y2="0" '+w+'/><line x1="0" y1="-0.95" x2="0" y2="-0.4" '+w+'/><line x1="0" y1="0.4" x2="0" y2="0.95" '+w+'/>'; break;
+      case "sign": g='<line x1="0" y1="0.95" x2="0" y2="-0.15" '+w+'/><rect x="-0.56" y="-0.95" width="1.12" height="0.78" '+w+'/>'; break;
+      case "siltfence": g='<line x1="-0.95" y1="0" x2="0.95" y2="0" '+w+'/><line x1="-0.6" y1="-0.5" x2="-0.6" y2="0.5" '+w+'/><line x1="0" y1="-0.5" x2="0" y2="0.5" '+w+'/><line x1="0.6" y1="-0.5" x2="0.6" y2="0.5" '+w+'/>'; break;
+      case "treeprot": g='<rect x="-0.9" y="-0.9" width="1.8" height="1.8" '+w+'/><circle cx="0" cy="0" r="0.5" '+w+'/><line x1="0" y1="0.5" x2="0" y2="0.85" '+w+'/>'; break;
+      case "debris": g='<path d="M-0.92 0.7 L0 -0.62 L0.92 0.7 Z" '+w+'/><line x1="-0.5" y1="0.7" x2="0.15" y2="-0.05" '+w+'/>'; break;
+      case "insp": g='<circle cx="0" cy="0" r="0.82" '+w+'/><line x1="0" y1="-0.45" x2="0" y2="0.12" '+w+'/><circle cx="0" cy="0.48" r="0.09" fill="'+col+'" stroke="none"/>'; break;
+      default: g='<circle cx="0" cy="0" r="0.8" '+w+'/><circle cx="0" cy="0" r="0.12" fill="'+col+'" stroke="none"/>';
+    }
+    out='<g transform="translate('+X.toFixed(2)+' '+Y.toFixed(2)+') rotate('+rot+') scale('+hs.toFixed(3)+')">'+g+'</g>';
+  }
+  if(m.prefix) out+='<text x="'+X.toFixed(2)+'" y="'+(Y+hs+0.13).toFixed(2)+'" text-anchor="middle" font-size="0.085" font-weight="700" fill="'+col+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#17457c":"rgba(255,255,255,.92)")+'" stroke-width="0.028">'+esc(m.prefix)+'</text>';
+  return out;
+}
+function mkShapeSVG(m, SX, SY, scale, blueprint){
+  var col=m.color||"#e03131", lw=m.lw||0.022;
+  var halo=blueprint?"#17457c":"rgba(255,255,255,.92)";
+  var dash = m.dash ? ' stroke-dasharray="'+m.dash+'"' : (m._draft ? ' stroke-dasharray="0.07 0.05"' : "");
+  var P=function(p){ return [SX(p[0]), SY(p[1])]; };
+  var o="";
+  if(m.kind==="line" || m.kind==="arrow"){
+    var a=P(m.pts[0]), b=P(m.pts[1]);
+    o+='<line x1="'+a[0].toFixed(2)+'" y1="'+a[1].toFixed(2)+'" x2="'+b[0].toFixed(2)+'" y2="'+b[1].toFixed(2)+'" stroke="'+col+'" stroke-width="'+lw+'" stroke-linecap="round"'+dash+'/>';
+    if(m.kind==="arrow"){
+      var ang=Math.atan2(b[1]-a[1], b[0]-a[0]), hl=0.11, hw=0.05;
+      var ux=Math.cos(ang), uy=Math.sin(ang), px=-uy, py=ux;
+      var bx=b[0]-hl*ux, by=b[1]-hl*uy;
+      o+='<polygon points="'+b[0].toFixed(2)+','+b[1].toFixed(2)+' '+(bx+hw*px).toFixed(2)+','+(by+hw*py).toFixed(2)+' '+(bx-hw*px).toFixed(2)+','+(by-hw*py).toFixed(2)+'" fill="'+col+'"/>';
+    }
+  } else if(m.kind==="polyline" || m.kind==="freehand"){
+    o+='<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="'+col+'" stroke-width="'+lw+'" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>';
+    if(m.label && m.pts.length>=2){
+      var bi=0, bl=-1;
+      for(var i=1;i<m.pts.length;i++){ var L=Math.hypot(m.pts[i][0]-m.pts[i-1][0], m.pts[i][1]-m.pts[i-1][1]); if(L>bl){ bl=L; bi=i; } }
+      var mx=(SX(m.pts[bi-1][0])+SX(m.pts[bi][0]))/2, my=(SY(m.pts[bi-1][1])+SY(m.pts[bi][1]))/2;
+      o+=mkLabelSVG(mx, my-0.05, String(m.label).toUpperCase(), 0.082, col, halo);
+    }
+  } else if(m.kind==="rect" || m.kind==="ellipse"){
+    var x1=Math.min(SX(m.pts[0][0]), SX(m.pts[1][0])), x2=Math.max(SX(m.pts[0][0]), SX(m.pts[1][0]));
+    var y1=Math.min(SY(m.pts[0][1]), SY(m.pts[1][1])), y2=Math.max(SY(m.pts[0][1]), SY(m.pts[1][1]));
+    var fillAttr = m.fill ? ' fill="'+col+'" fill-opacity="0.16"' : ' fill="none"';
+    if(m.kind==="rect") o+='<rect x="'+x1.toFixed(2)+'" y="'+y1.toFixed(2)+'" width="'+(x2-x1).toFixed(2)+'" height="'+(y2-y1).toFixed(2)+'"'+fillAttr+' stroke="'+col+'" stroke-width="'+lw+'"'+dash+'/>';
+    else o+='<ellipse cx="'+((x1+x2)/2).toFixed(2)+'" cy="'+((y1+y2)/2).toFixed(2)+'" rx="'+((x2-x1)/2).toFixed(2)+'" ry="'+((y2-y1)/2).toFixed(2)+'"'+fillAttr+' stroke="'+col+'" stroke-width="'+lw+'"'+dash+'/>';
+  } else if(m.kind==="text"){
+    var fs=(m.th||scale*0.11)/scale, tx=P(m.pts[0]);
+    var lines=String(m.text||"").split("\n");
+    var tsp=lines.map(function(ln,i){ return '<tspan x="'+tx[0].toFixed(2)+'" dy="'+(i===0?(fs*0.92).toFixed(3):(fs*1.28).toFixed(3))+'">'+esc(ln)+'</tspan>'; }).join("");
+    o+='<text y="'+tx[1].toFixed(2)+'" font-size="'+fs.toFixed(3)+'" font-weight="600" fill="'+col+'" font-family="Barlow, Arial, sans-serif" style="paint-order:stroke" stroke="'+halo+'" stroke-width="'+(fs*0.16).toFixed(3)+'">'+tsp+'</text>';
+  } else if(m.kind==="stamp"){
+    var sp=P(m.pts[0]);
+    o+=mkGlyphSVG(m, sp[0], sp[1], blueprint);
+  } else if(m.kind==="dist"){
+    o+='<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="'+col+'" stroke-width="'+lw+'" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>';
+    m.pts.forEach(function(p){ var q=P(p); o+='<circle cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="0.032" fill="'+col+'"/>'; });
+    if(m.pts.length>=2){ var c=mkCentroid(m.pts); o+=mkLabelSVG(SX(c[0]), SY(c[1])-0.09, mkDistText(mkDistFt(m.pts)), 0.105, col, halo); }
+  } else if(m.kind==="area"){
+    o+='<polygon points="'+mkPtStr(m.pts, SX, SY)+'" fill="'+col+'" fill-opacity="'+(m.fill?0.3:0.15)+'" stroke="'+col+'" stroke-width="'+lw+'" stroke-linejoin="round"'+dash+'/>';
+    if(m.pts.length>=3){ var c2=mkCentroid(m.pts); o+=mkLabelSVG(SX(c2[0]), SY(c2[1])+0.04, mkAreaText(mkAreaSF(m.pts)), 0.105, col, halo); }
+  }
+  return o;
+}
+function markupsSVG(sh, SX, SY, scale, blueprint){
+  if(!sh || !sh.markups) return "";
+  return '<g>'+sh.markups.map(function(m){ return mkShapeSVG(m, SX, SY, scale, blueprint); }).join("")+'</g>';
+}
+
+/* ---------- overlay (screen-only editing layer over the sheet) ---------- */
+function mkSheet(){ var sh=activeSheet(); return (sh && MK_PLAN_TYPES[sh.type]) ? sh : null; }
+function mkReady(){ return !!(mkSheet() && S._geom && S.bounds && !S.setView); }
+function mkSX(fx){ var g=S._geom; return g.dx0+g.drawW/2+(fx-g.cxF)/g.scale; }
+function mkSY(fy){ var g=S._geom; return g.dy0+g.drawH/2-(fy-g.cyF)/g.scale; }
+function mkFx(vx){ var g=S._geom; return g.cxF+(vx-(g.dx0+g.drawW/2))*g.scale; }
+function mkFy(vy){ var g=S._geom; return g.cyF-(vy-(g.dy0+g.drawH/2))*g.scale; }
+function mkFind(sh, id){ if(!sh||!id) return null; for(var i=0;i<(sh.markups||[]).length;i++) if(sh.markups[i].id===id) return sh.markups[i]; return null; }
+function mkSetReadout(t){ var r=$("mkReadout"); if(r) r.textContent=t||""; }
+
+function mkHitSVG(m, SX, SY, scale){
+  var id=' data-mk="'+m.id+'"';
+  if(m.kind==="line"||m.kind==="arrow"||m.kind==="polyline"||m.kind==="freehand"||m.kind==="dist"){
+    return '<polyline points="'+mkPtStr(m.pts, SX, SY)+'" fill="none" stroke="#000" stroke-opacity="0" stroke-width="0.22" pointer-events="stroke"'+id+'/>';
+  }
+  if(m.kind==="area"){
+    return '<polygon points="'+mkPtStr(m.pts, SX, SY)+'" fill="#000" fill-opacity="0" stroke="#000" stroke-opacity="0" stroke-width="0.22" pointer-events="all"'+id+'/>';
+  }
+  if(m.kind==="rect"||m.kind==="ellipse"){
+    var x1=Math.min(SX(m.pts[0][0]),SX(m.pts[1][0])), x2=Math.max(SX(m.pts[0][0]),SX(m.pts[1][0]));
+    var y1=Math.min(SY(m.pts[0][1]),SY(m.pts[1][1])), y2=Math.max(SY(m.pts[0][1]),SY(m.pts[1][1]));
+    if(m.kind==="rect") return '<rect x="'+x1.toFixed(2)+'" y="'+y1.toFixed(2)+'" width="'+(x2-x1).toFixed(2)+'" height="'+(y2-y1).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+    return '<ellipse cx="'+((x1+x2)/2).toFixed(2)+'" cy="'+((y1+y2)/2).toFixed(2)+'" rx="'+((x2-x1)/2).toFixed(2)+'" ry="'+((y2-y1)/2).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+  }
+  if(m.kind==="text"){
+    var fs=(m.th||scale*0.11)/scale, lines=String(m.text||"").split("\n"), mw=0;
+    lines.forEach(function(ln){ mw=Math.max(mw, ln.length*fs*0.58); });
+    var ax=SX(m.pts[0][0]), ay=SY(m.pts[0][1]);
+    return '<rect x="'+(ax-0.03).toFixed(2)+'" y="'+(ay-0.03).toFixed(2)+'" width="'+(mw+0.08).toFixed(2)+'" height="'+(lines.length*fs*1.28+0.06).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+  }
+  if(m.kind==="stamp"){
+    var sx=SX(m.pts[0][0]), sy=SY(m.pts[0][1]), hh=(m.hs||0.11)+0.09;
+    return '<rect x="'+(sx-hh).toFixed(2)+'" y="'+(sy-hh).toFixed(2)+'" width="'+(2*hh).toFixed(2)+'" height="'+(2*hh+0.14).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
+  }
+  return "";
+}
+function mkSelSVG(m, SX, SY, scale){
+  var xs=m.pts.map(function(p){ return SX(p[0]); }), ys=m.pts.map(function(p){ return SY(p[1]); });
+  var x1=Math.min.apply(null,xs)-0.06, x2=Math.max.apply(null,xs)+0.06;
+  var y1=Math.min.apply(null,ys)-0.06, y2=Math.max.apply(null,ys)+0.06;
+  if(m.kind==="text"){ var fs=(m.th||scale*0.11)/scale; y2=Math.max(y2, ys[0]+String(m.text||"").split("\n").length*fs*1.28); x2=Math.max(x2, xs[0]+0.3); }
+  if(m.kind==="stamp"){ var hh=(m.hs||0.11)+0.05; x1=Math.min(x1,xs[0]-hh); x2=Math.max(x2,xs[0]+hh); y1=Math.min(y1,ys[0]-hh); y2=Math.max(y2,ys[0]+hh+0.16); }
+  var o='<rect x="'+x1.toFixed(2)+'" y="'+y1.toFixed(2)+'" width="'+(x2-x1).toFixed(2)+'" height="'+(y2-y1).toFixed(2)+'" fill="none" stroke="#1971c2" stroke-width="0.015" stroke-dasharray="0.05 0.035" pointer-events="none"/>';
+  var vertexKinds={line:1,arrow:1,polyline:1,freehand:1,rect:1,ellipse:1,dist:1,area:1};
+  if(vertexKinds[m.kind]){
+    m.pts.forEach(function(p,i){
+      var hx=SX(p[0]), hy=SY(p[1]);
+      o+='<rect class="mkHandle" x="'+(hx-0.04).toFixed(2)+'" y="'+(hy-0.04).toFixed(2)+'" width="0.08" height="0.08" data-mk="'+m.id+'" data-handle="'+i+'"/>';
+    });
+  }
+  return o;
+}
+function mkRenderOverlay(){
+  var ov=$("mkOverlay"); if(!ov) return;
+  var sh=mkSheet();
+  if(!sh || !S._geom || ov.style.display==="none"){ if(ov.innerHTML) ov.innerHTML=""; return; }
+  var g=S._geom;
+  var SX=function(fx){ return g.dx0+g.drawW/2+(fx-g.cxF)/g.scale; };
+  var SY=function(fy){ return g.dy0+g.drawH/2-(fy-g.cyF)/g.scale; };
+  var out=[];
+  (sh.markups||[]).forEach(function(m){
+    out.push(mkHitSVG(m, SX, SY, g.scale));
+    if(MK.drag && MK.drag.preview && MK.drag.id===m.id){
+      var pm={}; for(var k in m) pm[k]=m[k]; pm.pts=MK.drag.preview;
+      out.push(mkShapeSVG(pm, SX, SY, g.scale, false));
+      out.push(mkSelSVG(pm, SX, SY, g.scale));
+    } else if(MK.sel===m.id){
+      out.push(mkSelSVG(m, SX, SY, g.scale));
+    }
+  });
+  if(MK.draft){
+    out.push(mkShapeSVG(MK.draft, SX, SY, g.scale, false));
+    if(MK.hover && (MK.draft.kind==="polyline"||MK.draft.kind==="dist"||MK.draft.kind==="area") && MK.draft.pts.length){
+      var lp=MK.draft.pts[MK.draft.pts.length-1];
+      out.push('<line x1="'+SX(lp[0]).toFixed(2)+'" y1="'+SY(lp[1]).toFixed(2)+'" x2="'+SX(MK.hover.fx).toFixed(2)+'" y2="'+SY(MK.hover.fy).toFixed(2)+'" stroke="'+MK.draft.color+'" stroke-width="'+(MK.draft.lw||0.022)+'" stroke-dasharray="0.05 0.04" opacity="0.65" pointer-events="none"/>');
+      if(MK.draft.kind==="area" && MK.draft.pts.length>=2){
+        var fp=MK.draft.pts[0];
+        out.push('<line x1="'+SX(MK.hover.fx).toFixed(2)+'" y1="'+SY(MK.hover.fy).toFixed(2)+'" x2="'+SX(fp[0]).toFixed(2)+'" y2="'+SY(fp[1]).toFixed(2)+'" stroke="'+MK.draft.color+'" stroke-width="'+(MK.draft.lw||0.022)+'" stroke-dasharray="0.05 0.04" opacity="0.4" pointer-events="none"/>');
+      }
+    }
+    MK.draft.pts.forEach(function(p){ out.push('<circle cx="'+SX(p[0]).toFixed(2)+'" cy="'+SY(p[1]).toFixed(2)+'" r="0.035" fill="#fff" stroke="'+MK.draft.color+'" stroke-width="0.016" pointer-events="none"/>'); });
+  }
+  ov.innerHTML=out.join("");
+}
+function mkSyncOverlay(){
+  var ov=$("mkOverlay"), shadow=$("sheetShadow"); if(!ov||!shadow) return;
+  var sh=activeSheet();
+  if(sh && MK.sheetUid!==sh.uid){ MK.sheetUid=sh.uid; MK.sel=null; MK.draft=null; MK.drag=null; MK.hover=null; }
+  var svg=$("sheetSvg");
+  if(!sh || !svg || S.setView || !MK_PLAN_TYPES[sh.type]){
+    ov.style.display="none"; shadow.classList.remove("mkOn"); shadow.classList.remove("mkDraw"); shadow.classList.remove("mkSelect");
+    if(ov.innerHTML) ov.innerHTML="";
+    mkSyncUI(); return;
+  }
+  ov.style.display="";
+  var dims=paperDimsFor(sh);
+  ov.setAttribute("viewBox","0 0 "+dims.W+" "+dims.H);
+  shadow.classList.toggle("mkOn", !!MK.tool);
+  shadow.classList.toggle("mkDraw", !!MK.tool && MK.tool!=="select");
+  shadow.classList.toggle("mkSelect", MK.tool==="select");
+  mkRenderOverlay();
+  mkSyncUI();
+}
+
+/* ---------- history (per sheet, snapshot based) ---------- */
+function mkHist(sh){ var h=MK.hist[sh.uid]; if(!h){ h=MK.hist[sh.uid]={undo:[],redo:[]}; } return h; }
+function mkPush(sh){
+  if(!sh) return;
+  var h=mkHist(sh);
+  h.undo.push(JSON.stringify(sh.markups||[]));
+  if(h.undo.length>80) h.undo.shift();
+  h.redo.length=0;
+}
+function mkUndo(){
+  var sh=mkSheet(); if(!sh) return;
+  var h=mkHist(sh); if(!h.undo.length) return;
+  h.redo.push(JSON.stringify(sh.markups||[]));
+  sh.markups=JSON.parse(h.undo.pop());
+  MK.sel=null; MK.draft=null; renderSheet(); scheduleAutosave(); mkSyncUI();
+}
+function mkRedo(){
+  var sh=mkSheet(); if(!sh) return;
+  var h=mkHist(sh); if(!h.redo.length) return;
+  h.undo.push(JSON.stringify(sh.markups||[]));
+  sh.markups=JSON.parse(h.redo.pop());
+  MK.sel=null; MK.draft=null; renderSheet(); scheduleAutosave(); mkSyncUI();
+}
+
+/* ---------- toolbar UI ---------- */
+function mkSyncUI(){
+  var shadow=$("sheetShadow");
+  if(shadow){
+    shadow.classList.toggle("mkOn", !!MK.tool);
+    shadow.classList.toggle("mkDraw", !!MK.tool && MK.tool!=="select");
+    shadow.classList.toggle("mkSelect", MK.tool==="select");
+  }
+  var sh=mkSheet(), ready=mkReady();
+  document.querySelectorAll("[data-mktool]").forEach(function(b){
+    var t=b.getAttribute("data-mktool");
+    b.classList.toggle("active", MK.tool===t);
+    b.disabled = !ready;
+  });
+  var h=sh?mkHist(sh):{undo:[],redo:[]};
+  var selM=sh?mkFind(sh, MK.sel):null;
+  $("mkUndo").disabled = !(ready && h.undo.length);
+  $("mkRedo").disabled = !(ready && h.redo.length);
+  $("mkDelete").disabled = !(ready && selM);
+  $("mkRotate").disabled = !(ready && selM && (selM.kind==="stamp"||selM.kind==="arrow"));
+  $("mkFinish").disabled = !(ready && MK.draft);
+  $("mkClear").disabled = !(ready && sh && (sh.markups||[]).length);
+  $("mkTrade").disabled = !ready;
+  $("mkWeight").disabled = !ready;
+  $("mkFill").disabled = !ready;
+  $("mkColorCustom").disabled = !ready;
+  document.querySelectorAll("#mkColors .mksw").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-color")===MK.color);
+    b.disabled=!ready;
+  });
+  if($("mkWeight").value!==String(MK.lw)) $("mkWeight").value=String(MK.lw);
+  if($("mkFill").checked!==MK.fill) $("mkFill").checked=MK.fill;
+  if(MK._palTrade!==MK.trade || !$("mkStamps").children.length) mkBuildPalettes();
+  document.querySelectorAll("#mkStamps .mkchip").forEach(function(b){
+    b.classList.toggle("active", MK.tool==="stamp" && MK.stampId===b.getAttribute("data-stamp"));
+    b.disabled=!ready;
+  });
+  document.querySelectorAll("#mkLines .mkchip").forEach(function(b){
+    b.classList.toggle("active", MK.tool==="polyline" && MK.linePreset && MK.linePreset.id===b.getAttribute("data-line"));
+    b.disabled=!ready;
+  });
+  var hint=$("mkHint");
+  if(hint){
+    if(!sh) hint.textContent="Markup studio works on plan sheets — topo, demolition, grading, utility, erosion, site and detail sheets.";
+    else if(!S._geom || !S.bounds) hint.textContent="Load points or convert a CAD / GIS file first — markup and measurement need the sheet's true scale, and this sheet has no scale reference yet.";
+    else if(S.setView) hint.textContent="Markup editing works in the single-sheet view — go back to the active sheet to draw and measure.";
+    else hint.textContent=mkTrade().hint+" Markups print with the sheet and save with the job.";
+  }
+}
+function mkBuildPalettes(){
+  MK._palTrade=MK.trade;
+  var tr=mkTrade();
+  $("mkLines").innerHTML=tr.lines.map(function(l){
+    return '<button class="mkchip" type="button" data-line="'+l.id+'" title="Polyline preset — '+esc(l.label)+'"><span class="dot" style="background:'+l.color+'"></span>'+esc(l.label)+'</button>';
+  }).join("");
+  $("mkStamps").innerHTML=tr.stamps.map(function(s){
+    return '<button class="mkchip" type="button" data-stamp="'+s.id+'" title="Stamp — '+esc(s.label)+'"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.label)+'</button>';
+  }).join("");
+}
+function mkSetTool(t){
+  if(MK.draft && t!==MK.tool && !mkFinishDraft(true)){ MK.draft=null; mkRenderOverlay(); }
+  if(t) setClickMode(null);
+  MK.tool=t;
+  if(t==="stamp" && !mkStampPreset(MK.stampId)){ var tr=mkTrade(); if(tr.stamps.length) MK.stampId=tr.stamps[0].id; }
+  mkSyncUI(); mkRenderOverlay();
+}
+function mkNewMarkup(kind, pts){
+  var m={ id:nextUid(), kind:kind, pts:pts, color:MK.color, lw:MK.lw, fill:MK.fill };
+  if(kind==="polyline" && MK.linePreset){ m.label=MK.linePreset.label; if(MK.linePreset.dash) m.dash=MK.linePreset.dash; }
+  return m;
+}
+function mkCommitNew(m){
+  var sh=mkSheet(); if(!sh) return;
+  mkPush(sh);
+  sh.markups.push(m);
+  MK.sel=m.id;
+  renderSheet(); scheduleAutosave(); mkSyncUI();
+}
+function mkFinishDraft(silent){
+  var d=MK.draft; if(!d) return false;
+  var sh=mkSheet(); if(!sh){ MK.draft=null; return false; }
+  var ok = d.kind==="area" ? d.pts.length>=3 : d.pts.length>=2;
+  if(!ok){ if(!silent) toast("Not enough points yet — keep clicking, double-click to finish."); return false; }
+  MK.draft=null;
+  var m={}; for(var k in d){ if(k!=="_draft") m[k]=d[k]; }
+  mkCommitNew(m);
+  if(m.kind==="dist") mkSetReadout("Distance pinned: "+mkDistText(mkDistFt(m.pts)));
+  else if(m.kind==="area") mkSetReadout("Area pinned: "+mkAreaText(mkAreaSF(m.pts)));
+  else mkSetReadout("");
+  return true;
+}
+function mkDeleteSel(){
+  var sh=mkSheet(); if(!sh || !MK.sel) return;
+  mkPush(sh);
+  sh.markups=sh.markups.filter(function(x){ return x.id!==MK.sel; });
+  MK.sel=null;
+  renderSheet(); scheduleAutosave(); mkSyncUI();
+  toast("Markup deleted — Undo brings it back.");
+}
+function mkClearSheet(){
+  var sh=mkSheet(); if(!sh || !(sh.markups||[]).length) return;
+  mkPush(sh);
+  sh.markups=[]; MK.sel=null; MK.draft=null;
+  renderSheet(); scheduleAutosave(); mkSyncUI();
+  toast("All markups cleared on this sheet — Undo brings them back.");
+}
+function mkRotateSel(){
+  var sh=mkSheet(); if(!sh) return;
+  var m=mkFind(sh, MK.sel); if(!m) return;
+  if(m.kind==="stamp"){ mkPush(sh); m.rot=((m.rot||0)-45+360)%360; }
+  else if(m.kind==="arrow"){
+    mkPush(sh);
+    var c=Math.cos(Math.PI/4), s=Math.sin(Math.PI/4);
+    var dx=m.pts[1][0]-m.pts[0][0], dy=m.pts[1][1]-m.pts[0][1];
+    m.pts[1]=[m.pts[0][0]+dx*c-dy*s, m.pts[0][1]+dx*s+dy*c];
+  } else return;
+  renderSheet(); scheduleAutosave();
+}
+function mkApplyStyle(fn){
+  var sh=mkSheet(); if(!sh) return;
+  var m=mkFind(sh, MK.sel); if(!m) return;
+  mkPush(sh); fn(m);
+  renderSheet(); scheduleAutosave(); mkSyncUI();
+}
+
+/* ---------- text editor ---------- */
+function mkOpenText(fx, fy, existing){
+  var ed=$("mkTextEd"), shadow=$("sheetShadow"), g=S._geom;
+  if(!ed || !g) return;
+  var X=mkSX(fx), Y=mkSY(fy);
+  var thIn=existing ? ((existing.th||g.scale*0.11)/g.scale) : 0.11;
+  ed.style.display="block";
+  ed.style.left=(X/g.W*100)+"%";
+  ed.style.top=(Y/g.H*100)+"%";
+  ed.style.fontSize=Math.max(10, shadow.clientWidth*(thIn/g.W))+"px";
+  ed.value=existing?existing.text:"";
+  MK.textEditing={fx:fx, fy:fy, id:existing?existing.id:null};
+  MK._textCancel=false;
+  setTimeout(function(){ ed.focus(); ed.select(); },0);
+}
+function mkCommitText(){
+  var te=MK.textEditing; if(!te) return;
+  MK.textEditing=null;
+  var ed=$("mkTextEd");
+  var txt=ed.value.replace(/\s+$/,"");
+  ed.style.display="none"; ed.value="";
+  if(MK._textCancel){ MK._textCancel=false; return; }
+  var sh=mkSheet(); if(!sh) return;
+  if(te.id){
+    var m=mkFind(sh, te.id); if(!m) return;
+    if(!txt){ mkPush(sh); sh.markups=sh.markups.filter(function(x){ return x.id!==te.id; }); MK.sel=null; toast("Note removed."); }
+    else if(txt!==m.text){ mkPush(sh); m.text=txt; }
+    else return;
+  } else {
+    if(!txt) return;
+    var g=S._geom;
+    var nm={ id:nextUid(), kind:"text", pts:[[te.fx,te.fy]], color:MK.color, lw:MK.lw, text:txt, th:g.scale*0.11 };
+    mkPush(sh); sh.markups.push(nm); MK.sel=nm.id;
+  }
+  renderSheet(); scheduleAutosave(); mkSyncUI();
+}
+
+/* ---------- pointer interaction ---------- */
+function mkEvt(e){
+  var ov=$("mkOverlay"); if(!ov || !S._geom) return null;
+  var r=ov.getBoundingClientRect(), g=S._geom;
+  if(!r.width || !r.height) return null;
+  var vx=(e.clientX-r.left)/r.width*g.W, vy=(e.clientY-r.top)/r.height*g.H;
+  return { vx:vx, vy:vy, fx:mkFx(vx), fy:mkFy(vy) };
+}
+function mkInDraw(pt){ var g=S._geom; return pt.vx>=g.dx0 && pt.vx<=g.dx1 && pt.vy>=g.dy0 && pt.vy<=g.dy1; }
+function mkDraftReadout(){
+  var d=MK.draft; if(!d) return;
+  if(d.kind==="dist"){
+    var pts=d.pts.slice();
+    if(MK.hover) pts.push([MK.hover.fx, MK.hover.fy]);
+    mkSetReadout("Distance: "+mkDistText(mkDistFt(pts))+" · "+d.pts.length+" pt"+(d.pts.length===1?"":"s")+" — double-click or Finish to pin the label");
+  } else if(d.kind==="area"){
+    mkSetReadout(d.pts.length>=3 ? "Area so far: "+mkAreaText(mkAreaSF(d.pts))+" · click the first point or Finish to close" : "Area: click the corners of the area to measure");
+  } else if(d.kind==="polyline"){
+    mkSetReadout("Polyline: "+d.pts.length+" pt"+(d.pts.length===1?"":"s")+" · length "+mkDistText(mkDistFt(d.pts))+" — double-click or Finish to end");
+  }
+}
+function mkPointerDown(e){
+  if(!mkReady() || MK.textEditing) return;
+  if(e.button!==undefined && e.button>0) return;
+  var pt=mkEvt(e); if(!pt) return;
+  var ov=$("mkOverlay"), tool=MK.tool;
+  function capture(){ try{ ov.setPointerCapture(e.pointerId); }catch(err){} }
+  if(tool==="stamp"){
+    if(!mkInDraw(pt)) return;
+    var pr=mkStampPreset(MK.stampId); if(!pr) return;
+    mkCommitNew({ id:nextUid(), kind:"stamp", stamp:pr.id, prefix:pr.prefix, label:pr.label, color:pr.color, lw:MK.lw, pts:[[pt.fx,pt.fy]], rot:0, hs:0.11 });
+    e.preventDefault(); return;
+  }
+  if(tool==="text"){
+    if(mkInDraw(pt)) mkOpenText(pt.fx, pt.fy, null);
+    e.preventDefault(); return;
+  }
+  if(tool==="line"||tool==="arrow"||tool==="rect"||tool==="ellipse"){
+    if(!mkInDraw(pt)) return;
+    MK.draft=mkNewMarkup(tool, [[pt.fx,pt.fy],[pt.fx,pt.fy]]); MK.draft._draft=true;
+    MK.drag={mode:"draw"};
+    capture(); e.preventDefault(); return;
+  }
+  if(tool==="freehand"){
+    if(!mkInDraw(pt)) return;
+    MK.draft=mkNewMarkup("freehand", [[pt.fx,pt.fy]]); MK.draft._draft=true;
+    MK.drag={mode:"draw", lastVx:pt.vx, lastVy:pt.vy};
+    capture(); e.preventDefault(); return;
+  }
+  if(tool==="polyline"||tool==="dist"||tool==="area"){
+    if(!mkInDraw(pt)) return;
+    if(!MK.draft){
+      MK.draft=mkNewMarkup(tool, [[pt.fx,pt.fy]]); MK.draft._draft=true;
+    } else {
+      if(tool==="area" && MK.draft.pts.length>=3){
+        var f=MK.draft.pts[0];
+        if(Math.hypot(mkSX(f[0])-pt.vx, mkSY(f[1])-pt.vy)<0.16){ mkFinishDraft(); e.preventDefault(); return; }
+      }
+      var lp=MK.draft.pts[MK.draft.pts.length-1];
+      if(Math.hypot(mkSX(lp[0])-pt.vx, mkSY(lp[1])-pt.vy)>0.03) MK.draft.pts.push([pt.fx,pt.fy]);
+    }
+    mkDraftReadout(); mkRenderOverlay(); mkSyncUI();
+    e.preventDefault(); return;
+  }
+  if(tool==="select"){
+    var sh=mkSheet(); if(!sh) return;
+    var t=e.target, hid=null, hidx=null;
+    if(t && t.getAttribute){ hid=t.getAttribute("data-mk"); hidx=t.getAttribute("data-handle"); }
+    if(hid && hidx!=null){
+      var m1=mkFind(sh, hid); if(!m1) return;
+      MK.sel=hid;
+      MK.drag={mode:"vertex", id:hid, idx:parseInt(hidx,10), preview:m1.pts.map(function(p){ return [p[0],p[1]]; }), moved:false};
+      capture();
+    } else if(hid){
+      var m2=mkFind(sh, hid); if(!m2) return;
+      MK.sel=hid;
+      MK.drag={mode:"move", id:hid, startFx:pt.fx, startFy:pt.fy, preview:m2.pts.map(function(p){ return [p[0],p[1]]; }), moved:false};
+      capture();
+    } else {
+      MK.sel=null; MK.drag=null;
+    }
+    mkRenderOverlay(); mkSyncUI();
+    e.preventDefault(); return;
+  }
+}
+function mkPointerMove(e){
+  var pt=mkEvt(e); if(!pt) return;
+  if(MK.draft && !MK.drag && (MK.draft.kind==="polyline"||MK.draft.kind==="dist"||MK.draft.kind==="area")){
+    MK.hover={fx:pt.fx, fy:pt.fy};
+    mkDraftReadout(); mkRenderOverlay();
+  }
+  var d=MK.drag; if(!d) return;
+  if(d.mode==="draw" && MK.draft){
+    if(MK.draft.kind==="freehand"){
+      if(Math.hypot(pt.vx-d.lastVx, pt.vy-d.lastVy)>0.04){ MK.draft.pts.push([pt.fx,pt.fy]); d.lastVx=pt.vx; d.lastVy=pt.vy; }
+    } else {
+      MK.draft.pts[1]=[pt.fx,pt.fy];
+    }
+    mkRenderOverlay(); return;
+  }
+  if(d.mode==="move"){
+    var sh=mkSheet(); var m=sh?mkFind(sh, d.id):null; if(!m) return;
+    var dx=pt.fx-d.startFx, dy=pt.fy-d.startFy;
+    d.preview=m.pts.map(function(p){ return [p[0]+dx, p[1]+dy]; });
+    if(Math.abs(dx)>0.001 || Math.abs(dy)>0.001) d.moved=true;
+    mkRenderOverlay(); return;
+  }
+  if(d.mode==="vertex"){
+    d.preview[d.idx]=[pt.fx,pt.fy]; d.moved=true;
+    mkRenderOverlay(); return;
+  }
+}
+function mkPointerUp(e){
+  var d=MK.drag; if(!d) return;
+  MK.drag=null;
+  if(d.mode==="draw" && MK.draft){
+    var dr=MK.draft; MK.draft=null;
+    var ok=false;
+    if(dr.kind==="freehand") ok=dr.pts.length>=2;
+    else { var a=dr.pts[0], b=dr.pts[1]; ok=Math.hypot(mkSX(b[0])-mkSX(a[0]), mkSY(b[1])-mkSY(a[1]))>0.03; }
+    if(ok){ var m={}; for(var k in dr){ if(k!=="_draft") m[k]=dr[k]; } mkCommitNew(m); }
+    else { mkRenderOverlay(); mkSyncUI(); }
+    return;
+  }
+  if((d.mode==="move"||d.mode==="vertex") && d.moved){
+    var sh=mkSheet(); var m=sh?mkFind(sh, d.id):null;
+    if(m){ mkPush(sh); m.pts=d.preview; renderSheet(); scheduleAutosave(); }
+  }
+  mkRenderOverlay(); mkSyncUI();
+}
+function mkDblClick(e){
+  if(MK.draft){ mkFinishDraft(); return; }
+  if(MK.tool==="select"){
+    var t=e.target, hid=(t && t.getAttribute) ? t.getAttribute("data-mk") : null;
+    var sh=mkSheet(); var m=(hid && sh) ? mkFind(sh, hid) : null;
+    if(m && m.kind==="text"){ MK.sel=m.id; mkRenderOverlay(); mkOpenText(m.pts[0][0], m.pts[0][1], m); }
+  }
+}
+document.addEventListener("keydown", function(e){
+  if(MK.textEditing) return;
+  var t=e.target, tag=t&&t.tagName;
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)) return;
+  if((e.ctrlKey||e.metaKey) && !e.shiftKey && (e.key==="z"||e.key==="Z")){ if(mkReady()){ e.preventDefault(); mkUndo(); } return; }
+  if((e.ctrlKey||e.metaKey) && (e.key==="y" || (e.shiftKey && (e.key==="Z"||e.key==="z")))){ if(mkReady()){ e.preventDefault(); mkRedo(); } return; }
+  if(!MK.tool) return;
+  if(e.key==="Escape"){
+    if(MK.draft){ MK.draft=null; MK.hover=null; mkSetReadout(""); mkRenderOverlay(); mkSyncUI(); }
+    else if(MK.sel){ MK.sel=null; mkRenderOverlay(); mkSyncUI(); }
+    else mkSetTool(null);
+  }
+  if(e.key==="Enter" && MK.draft){ e.preventDefault(); mkFinishDraft(); }
+  if((e.key==="Delete"||e.key==="Backspace") && MK.sel){ e.preventDefault(); mkDeleteSel(); }
+});
+
+/* ---------- init ---------- */
+(function mkInit(){
+  var tradeSel=$("mkTrade");
+  Object.keys(MK_TRADES).forEach(function(k){
+    var o=document.createElement("option"); o.value=k; o.textContent=MK_TRADES[k].label; tradeSel.appendChild(o);
+  });
+  tradeSel.value=MK.trade;
+  $("mkColors").innerHTML=MK_COLORS.map(function(c){
+    return '<button class="mksw" type="button" data-color="'+c+'" style="background:'+c+'" title="Color '+c+'" aria-label="Markup color '+c+'"></button>';
+  }).join("");
+  $("mkTools").addEventListener("click", function(e){
+    var c=e.target.closest ? e.target : null; if(!c) return;
+    var tb=c.closest("[data-mktool]");
+    if(tb){ var t=tb.getAttribute("data-mktool"); mkSetTool(MK.tool===t?null:t); return; }
+    var sw=c.closest("#mkColors .mksw");
+    if(sw){ MK.color=sw.getAttribute("data-color"); $("mkColorCustom").value=MK.color;
+      if(MK.sel) mkApplyStyle(function(m){ m.color=MK.color; }); mkSyncUI(); return; }
+    var ln=c.closest("#mkLines .mkchip");
+    if(ln){ var tr=mkTrade();
+      for(var i=0;i<tr.lines.length;i++) if(tr.lines[i].id===ln.getAttribute("data-line")){
+        MK.linePreset=tr.lines[i]; MK.color=tr.lines[i].color; $("mkColorCustom").value=MK.color; mkSetTool("polyline");
+      }
+      return; }
+    var st=c.closest("#mkStamps .mkchip");
+    if(st){ var pr=mkStampPreset(st.getAttribute("data-stamp")); if(pr){ MK.stampId=pr.id; mkSetTool("stamp"); } return; }
+  });
+  tradeSel.addEventListener("change", function(){
+    MK.trade=tradeSel.value; MK.linePreset=null;
+    if(MK.tool==="stamp") MK.stampId=null;
+    mkBuildPalettes(); mkSyncUI();
+  });
+  $("mkColorCustom").addEventListener("change", function(){
+    MK.color=this.value;
+    if(MK.sel) mkApplyStyle(function(m){ m.color=MK.color; });
+    mkSyncUI();
+  });
+  $("mkWeight").addEventListener("change", function(){
+    MK.lw=parseFloat(this.value)||0.022;
+    if(MK.sel) mkApplyStyle(function(m){ m.lw=MK.lw; });
+    mkSyncUI();
+  });
+  $("mkFill").addEventListener("change", function(){
+    MK.fill=this.checked;
+    var sh=mkSheet(); var m=sh?mkFind(sh, MK.sel):null;
+    if(m && (m.kind==="rect"||m.kind==="ellipse"||m.kind==="area")) mkApplyStyle(function(mm){ mm.fill=MK.fill; });
+    mkSyncUI();
+  });
+  $("mkUndo").addEventListener("click", mkUndo);
+  $("mkRedo").addEventListener("click", mkRedo);
+  $("mkDelete").addEventListener("click", mkDeleteSel);
+  $("mkRotate").addEventListener("click", mkRotateSel);
+  $("mkFinish").addEventListener("click", function(){ mkFinishDraft(); });
+  $("mkClear").addEventListener("click", mkClearSheet);
+  var ov=$("mkOverlay");
+  ov.addEventListener("pointerdown", mkPointerDown);
+  ov.addEventListener("pointermove", mkPointerMove);
+  ov.addEventListener("pointerup", mkPointerUp);
+  ov.addEventListener("pointercancel", function(){ MK.drag=null; mkRenderOverlay(); });
+  ov.addEventListener("dblclick", mkDblClick);
+  var ed=$("mkTextEd");
+  ed.addEventListener("blur", mkCommitText);
+  ed.addEventListener("keydown", function(e){
+    if(e.key==="Escape"){ MK._textCancel=true; ed.blur(); }
+    e.stopPropagation();
+  });
+  ed.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  mkBuildPalettes();
+  mkSyncUI();
+})();
+
 /* init */
 try{ initAccounts(); }catch(e){ /* the account panel must never take the tool down with it */ }
 S._loading=true;
@@ -5323,5 +6176,6 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
   });
 })();
 </script>
+
 </body>
 </html>
