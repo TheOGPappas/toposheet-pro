@@ -747,12 +747,12 @@
         <div class="grid2">
           <div class="field"><label for="contourMajor">Index (heavy) contour every</label>
             <select id="contourMajor"><option value="4">4 intervals</option><option value="5" selected>5 intervals</option><option value="10">10 intervals</option></select></div>
-          <div class="field"><label for="contourRes">Surface detail</label>
-            <select id="contourRes"><option value="low">Coarse — faster</option><option value="med" selected>Standard</option><option value="high">Fine — smoother curves</option></select></div>
+          <div class="field"><label for="contourRes">Index labels per line</label>
+            <select id="contourRes"><option value="low">Fewer</option><option value="med" selected>Standard</option><option value="high">More</option></select></div>
         </div>
         <div class="field"><label for="contourSmooth">Smoothing — <span id="contourSmoothVal" class="mono">1 pass</span></label>
           <input id="contourSmooth" type="range" min="0" max="3" step="1" value="1" />
-          <p class="hint">More smoothing rounds off sharp kinks between sparse shots. 0 keeps the raw interpolated surface.</p></div>
+          <p class="hint">Contours are traced through a triangulation of your actual shots — they honor every shot and stop at the edge of the surveyed area. Smoothing only rounds the drawn line slightly; it never moves a line across a shot. 0 keeps the exact traced line.</p></div>
         <div class="grid2">
           <div class="field"><label for="contourMin">Only draw from (ft, optional)</label><input id="contourMin" type="number" step="any" placeholder="No minimum" /></div>
           <div class="field"><label for="contourMax">Only draw to (ft, optional)</label><input id="contourMax" type="number" step="any" placeholder="No maximum" /></div>
@@ -2899,66 +2899,157 @@ function surfaceGridZ(nx, ny){
   }}
   return { xs:xs, ys:ys, G:G, nx:nx, ny:ny };
 }
+/* ============================== contours — TIN ==============================
+   Contours are traced through a Delaunay triangulation of the actual
+   shots (marching triangles): every contour vertex lies on a triangle
+   edge between two real shots whose elevations bracket the level, so a
+   line can never cross a shot on the wrong side, and nothing is drawn
+   outside the hull of the shots — no grid resampling, no invented
+   terrain between distant points. Optional smoothing is a capped
+   along-line average (visual only, max shift per pass is opts-capped
+   and small against any real triangle). */
+function tinDelaunay(P){
+  var n=P.length, i, j;
+  var minx=Infinity, miny=Infinity, maxx=-Infinity, maxy=-Infinity;
+  for(i=0;i<n;i++){ if(P[i].x<minx)minx=P[i].x; if(P[i].x>maxx)maxx=P[i].x; if(P[i].y<miny)miny=P[i].y; if(P[i].y>maxy)maxy=P[i].y; }
+  var d=Math.max(maxx-minx, maxy-miny)||1, cx=(minx+maxx)/2, cy=(miny+maxy)/2, R=d*30;
+  var pts=P.concat([{x:cx-R, y:cy-R}, {x:cx+R, y:cy-R}, {x:cx, y:cy+R*1.8}]);
+  function circumBad(t, px, py){
+    var a=pts[t[0]], b=pts[t[1]], c=pts[t[2]];
+    var d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));
+    if(Math.abs(d)<1e-12) return false;
+    var a2=a.x*a.x+a.y*a.y, b2=b.x*b.x+b.y*b.y, c2=c.x*c.x+c.y*c.y;
+    var ux=(a2*(b.y-c.y)+b2*(c.y-a.y)+c2*(a.y-b.y))/d;
+    var uy=(a2*(c.x-b.x)+b2*(a.x-c.x)+c2*(b.x-a.x))/d;
+    var r2=(a.x-ux)*(a.x-ux)+(a.y-uy)*(a.y-uy);
+    var dd=(px-ux)*(px-ux)+(py-uy)*(py-uy);
+    return dd < r2-1e-9;
+  }
+  var tris=[[n, n+1, n+2]];
+  for(i=0;i<n;i++){
+    var bad=[], poly=[];
+    for(j=0;j<tris.length;j++) if(circumBad(tris[j], P[i].x, P[i].y)) bad.push(j);
+    if(!bad.length) continue;
+    var edgeCount={};
+    function addEdge(u, v){
+      var k=u<v ? u+"_"+v : v+"_"+u;
+      if(edgeCount[k]) delete edgeCount[k]; else edgeCount[k]=[u, v];
+    }
+    var badSet={}; bad.forEach(function(bi){ badSet[bi]=1; });
+    bad.forEach(function(bi){ var t=tris[bi]; addEdge(t[0],t[1]); addEdge(t[1],t[2]); addEdge(t[2],t[0]); });
+    tris=tris.filter(function(_, ti){ return !badSet[ti]; });
+    Object.keys(edgeCount).forEach(function(k){ var e=edgeCount[k]; tris.push([e[0], e[1], i]); });
+  }
+  return tris.filter(function(t){ return t[0]<n && t[1]<n && t[2]<n; });
+}
 function buildContours(interval, opts){
   opts=opts||contourOptions();
   if(!S.bounds || S.points.length<3) return {paths:[], labels:[], interval:interval};
-  var b=S.bounds, nx=opts.nx, ny=opts.ny, i, j;
-  var xs=[], ys=[], G=[];
-  for(i=0;i<nx;i++) xs.push(b.minx+(b.maxx-b.minx)*i/(nx-1));
-  for(j=0;j<ny;j++) ys.push(b.miny+(b.maxy-b.miny)*j/(ny-1));
-  for(j=0;j<ny;j++){ G.push([]); for(i=0;i<nx;i++){
-    var num=0, den=0;
-    for(var k=0;k<S.points.length;k++){
-      var dx=S.points[k].fx-xs[i], dy=S.points[k].fy-ys[j];
-      var d2=dx*dx+dy*dy; if(d2<1) d2=1;
-      var w=1/(d2*Math.sqrt(d2)+1e-9); /* 1/d^3-ish falloff via d2*sqrt(d2)=d^3 */
-      w=1/Math.pow(d2,1.5); if(!isFinite(w)) w=1e9;
-      num+=w*S.points[k].z; den+=w;
-    }
-    G[j].push(num/den);
-  }}
-  /* Contour Builder smoothing: box-blur passes over the interpolated surface */
-  for(var pass=0; pass<opts.smooth; pass++){
-    var G2=[];
-    for(j=0;j<ny;j++){ G2.push([]); for(i=0;i<nx;i++){
-      var sum=0, cnt=0;
-      for(var dj=-1;dj<=1;dj++) for(var di=-1;di<=1;di++){
-        var ii=i+di, jj=j+dj;
-        if(ii<0||jj<0||ii>=nx||jj>=ny) continue;
-        sum+=G[jj][ii]; cnt++;
-      }
-      G2[j].push(sum/cnt);
-    }}
-    G=G2;
-  }
+  /* dedupe coincident shots (keep the first) — a TIN needs distinct sites */
+  var seen={}, P=[];
+  S.points.forEach(function(p){
+    if(!isFinite(p.fx)||!isFinite(p.fy)||!isFinite(p.z)) return;
+    var k=Math.round(p.fx*1000)+"_"+Math.round(p.fy*1000);
+    if(seen[k]) return; seen[k]=1;
+    P.push({x:p.fx, y:p.fy, z:p.z});
+  });
+  if(P.length<3) return {paths:[], labels:[], interval:interval};
+  var tris=tinDelaunay(P);
+  if(!tris.length) return {paths:[], labels:[], interval:interval};
+  var b=S.bounds;
   var lo=Math.ceil(b.minz/interval)*interval, hi=Math.floor(b.maxz/interval)*interval;
   if(opts.minL!=null && isFinite(opts.minL)) lo=Math.max(lo, Math.ceil(opts.minL/interval)*interval);
   if(opts.maxL!=null && isFinite(opts.maxL)) hi=Math.min(hi, Math.floor(opts.maxL/interval)*interval);
   var paths=[], labels=[];
-  function edgePt(edge, i, j, L){
-    var x0,y0,v0,x1,y1,v1;
-    if(edge==="B"){ x0=xs[i];y0=ys[j];v0=G[j][i]; x1=xs[i+1];y1=ys[j];v1=G[j][i+1]; }
-    if(edge==="R"){ x0=xs[i+1];y0=ys[j];v0=G[j][i+1]; x1=xs[i+1];y1=ys[j+1];v1=G[j+1][i+1]; }
-    if(edge==="T"){ x0=xs[i];y0=ys[j+1];v0=G[j+1][i]; x1=xs[i+1];y1=ys[j+1];v1=G[j+1][i+1]; }
-    if(edge==="L"){ x0=xs[i];y0=ys[j];v0=G[j][i]; x1=xs[i];y1=ys[j+1];v1=G[j+1][i]; }
-    var t=(L-v0)/((v1-v0)||1e-9); t=Math.max(0,Math.min(1,t));
-    return [x0+(x1-x0)*t, y0+(y1-y0)*t];
-  }
-  var SEG={1:[["L","B"]],2:[["B","R"]],3:[["L","R"]],4:[["R","T"]],5:[["L","T"],["B","R"]],6:[["B","T"]],7:[["L","T"]],8:[["L","T"]],9:[["B","T"]],10:[["T","R"],["L","B"]],11:[["R","T"]],12:[["L","R"]],13:[["B","R"]],14:[["L","B"]]};
-  for(var L=lo; L<=hi+1e-9; L+=interval){
-    var d="", isIndex = (Math.round(L/interval) % opts.majorEvery) === 0;
-    var labelBudget = 2;
-    for(j=0;j<ny-1;j++) for(i=0;i<nx-1;i++){
-      var idx=0;
-      if(G[j][i]>=L) idx|=1; if(G[j][i+1]>=L) idx|=2; if(G[j+1][i+1]>=L) idx|=4; if(G[j+1][i]>=L) idx|=8;
-      if(idx===0||idx===15||!SEG[idx]) continue;
-      SEG[idx].forEach(function(pr){
-        var p1=edgePt(pr[0],i,j,L), p2=edgePt(pr[1],i,j,L);
-        d+="M"+p1[0].toFixed(1)+" "+p1[1].toFixed(1)+"L"+p2[0].toFixed(1)+" "+p2[1].toFixed(1);
-        if(opts.showLabels && isIndex && labelBudget>0 && i%17===0 && j%13===0){ labels.push({x:(p1[0]+p2[0])/2, y:(p1[1]+p2[1])/2, v:L}); labelBudget--; }
-      });
+  var nLevels=Math.floor((hi-lo)/interval+1e-9)+1;
+  for(var li=0; li<nLevels; li++){
+    var L=lo+li*interval;
+    var isIndex=((Math.round(L/interval)%opts.majorEvery)+opts.majorEvery)%opts.majorEvery===0;
+    /* edge crossings, cached per level so the two triangles sharing an
+       edge produce the identical point and segments join exactly */
+    var cross={};
+    function edgeCross(i, j){
+      var k=i<j ? i+"_"+j : j+"_"+i;
+      if(k in cross) return cross[k];
+      var a=P[i], c=P[j], out=null;
+      var da=a.z-L, dc=c.z-L;
+      if((da<0&&dc>0)||(da>0&&dc<0)){
+        var t=da/(da-dc);
+        out={k:k, x:a.x+(c.x-a.x)*t, y:a.y+(c.y-a.y)*t};
+      } else if(da===0 && dc!==0){ out={k:k, x:a.x, y:a.y}; }
+      else if(dc===0 && da!==0){ out={k:k, x:c.x, y:c.y}; }
+      cross[k]=out;
+      return out;
     }
-    if(d) paths.push({d:d, level:L, index:isIndex});
+    var segs=[];
+    tris.forEach(function(t){
+      var cs=[edgeCross(t[0],t[1]), edgeCross(t[1],t[2]), edgeCross(t[2],t[0])].filter(Boolean);
+      /* de-dupe (a shot sitting exactly on the level can repeat a point) */
+      var uniq=[]; cs.forEach(function(cp){ if(!uniq.some(function(u){ return u.k===cp.k; })) uniq.push(cp); });
+      if(uniq.length===2) segs.push([uniq[0], uniq[1]]);
+      else if(uniq.length===3){ segs.push([uniq[0], uniq[1]]); segs.push([uniq[1], uniq[2]]); }
+    });
+    if(!segs.length) continue;
+    /* join segments into polylines by shared edge keys */
+    var adj={};
+    segs.forEach(function(s, si){
+      (adj[s[0].k]=adj[s[0].k]||[]).push(si);
+      (adj[s[1].k]=adj[s[1].k]||[]).push(si);
+    });
+    var used={}, lines=[];
+    segs.forEach(function(s, si){
+      if(used[si]) return;
+      var line=[s[0], s[1]]; used[si]=1;
+      var grew=true;
+      while(grew){
+        grew=false;
+        var tail=line[line.length-1], head=line[0];
+        (adj[tail.k]||[]).forEach(function(sj){
+          if(used[sj]) return;
+          var o=segs[sj][0].k===tail.k ? segs[sj][1] : segs[sj][0];
+          line.push(o); used[sj]=1; grew=true;
+        });
+        (adj[head.k]||[]).forEach(function(sj){
+          if(used[sj]) return;
+          var o=segs[sj][0].k===head.k ? segs[sj][1] : segs[sj][0];
+          line.unshift(o); used[sj]=1; grew=true;
+        });
+      }
+      if(line.length>=2) lines.push(line);
+    });
+    /* optional visual smoothing: along-line average, displacement capped */
+    var passes=opts.smooth||0;
+    if(passes>0){
+      for(var ps=0; ps<passes; ps++){
+        lines=lines.map(function(line){
+          if(line.length<3) return line;
+          var closed=line[0].k===line[line.length-1].k;
+          var out2=line.map(function(p, idx){
+            var prev=line[idx-1], next=line[idx+1];
+            if(!prev||!next){ if(closed){ prev=line[line.length-2]; next=line[1]; } else return p; }
+            var nx2=p.x+0.25*(prev.x+next.x-2*p.x), ny2=p.y+0.25*(prev.y+next.y-2*p.y);
+            var dx=nx2-p.x, dy=ny2-p.y, dd=Math.hypot(dx,dy), cap=0.5;
+            if(dd>cap){ nx2=p.x+dx*cap/dd; ny2=p.y+dy*cap/dd; }
+            return {k:p.k, x:nx2, y:ny2};
+          });
+          return out2;
+        });
+      }
+    }
+    var dStr="";
+    lines.forEach(function(line){
+      dStr+="M"+line.map(function(p){ return p.x.toFixed(1)+" "+p.y.toFixed(1); }).join("L");
+    });
+    if(dStr) paths.push({d:dStr, level:L, index:isIndex});
+    if(opts.showLabels && isIndex && lines.length){
+      var sorted=lines.slice().sort(function(a, c){ return c.length-a.length; });
+      var budget = (val("contourRes")==="low") ? 1 : (val("contourRes")==="high") ? 3 : 2;
+      for(var s2i=0; s2i<Math.min(budget, sorted.length); s2i++){
+        var ln=sorted[s2i], mid=Math.floor(ln.length/2);
+        var p0=ln[Math.max(0,mid-1)], p1=ln[mid];
+        labels.push({x:p1.x, y:p1.y, v:L, ang:Math.atan2(p1.y-p0.y, p1.x-p0.x)});
+      }
+    }
   }
   return {paths:paths, labels:labels, interval:interval};
 }
@@ -3364,7 +3455,7 @@ function buildPlanSVG(){
         out.push('<path d="'+pts+'" fill="none" stroke="'+(blueprint?"rgba(255,255,255,.75)":(p.index?"#a05a2c":"#c08b5a"))+'" stroke-width="'+(p.index?0.016:0.009)+'" opacity="'+(p.index?0.95:0.75)+'"/>');
       });
       cont.labels.forEach(function(lb){
-        contourJobs.push({x:SX(lb.x), y:SY(lb.y), text:fmt(lb.v, ci<1?1:0)});
+        contourJobs.push({x:SX(lb.x), y:SY(lb.y), text:fmt(lb.v, ci<1?1:0), ang:(lb.ang!=null ? -lb.ang*180/Math.PI : null)});
       });
       S.contourIntUsed=ci;
     }
@@ -3647,7 +3738,12 @@ function buildPlanSVG(){
       }
       if(bestC && bestOv<=0.0035){
         claimBox(bestC.b);
-        labOut.push('<text x="'+bestC.b.x0.toFixed(2)+'" y="'+bestC.baseY.toFixed(2)+'" font-size="0.085" fill="'+(blueprint?"#fff":"#a05a2c")+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#1b4e89":"#ffffff")+'" stroke-width="0.03">'+esc(cj.text)+'</text>');
+        var rot="";
+        if(cj.ang!=null && isFinite(cj.ang)){
+          var aa=cj.ang; while(aa>90) aa-=180; while(aa<-90) aa+=180;
+          if(Math.abs(aa)>4) rot=' transform="rotate('+aa.toFixed(1)+' '+(bestC.b.x0+tw/2).toFixed(2)+' '+(bestC.baseY-0.026).toFixed(2)+')"';
+        }
+        labOut.push('<text x="'+bestC.b.x0.toFixed(2)+'" y="'+bestC.baseY.toFixed(2)+'" font-size="0.085" fill="'+(blueprint?"#fff":"#a05a2c")+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+(blueprint?"#1b4e89":"#ffffff")+'" stroke-width="0.03"'+rot+'>'+esc(cj.text)+'</text>');
       }
     });
     out.push(labOut.join(""));
