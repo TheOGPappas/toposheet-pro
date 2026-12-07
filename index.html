@@ -406,8 +406,8 @@
 <div id="tab-sheets" class="tabpanel">
 <div class="toolbar">
   <button class="btn" id="btnSample" type="button">Load sample points</button>
-  <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import CSV<input id="csvFileTop" type="file" accept=".csv,.txt,text/csv" hidden /></label>
-  <label class="btn" for="cadFileTop" style="margin:0;color:inherit">Import DXF / KML<input id="cadFileTop" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" hidden /></label>
+  <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import points<input id="csvFileTop" type="file" accept=".csv,.txt,.xyz,.pts,text/csv" hidden /></label>
+  <label class="btn" for="cadFileTop" style="margin:0;color:inherit">Import a file<input id="cadFileTop" type="file" accept=".dxf,.kml,.kmz,.geojson,.json,.xml,.pdf,.zip,.png,.jpg,.jpeg,.gif,.webp,.dwg" hidden /></label>
   <div class="spacer"></div>
   <span class="statusline" id="statusLine">No points loaded</span>
   <button class="btn" id="btnPng" type="button">Download PNG</button>
@@ -554,7 +554,7 @@
         <p class="hint">Pick NEZ if your file is just northing, easting, elevation — the points get numbered automatically on the sheet.</p>
       </div>
       <div class="field"><label for="csvFile">Upload CSV file</label>
-        <input id="csvFile" type="file" accept=".csv,.txt,text/csv" />
+        <input id="csvFile" type="file" accept=".csv,.txt,.xyz,.pts,text/csv" />
         <p class="hint">…or drag &amp; drop the CSV anywhere on the sheet. Headers are detected automatically (PNEZD, PENZD, Lat/Lon all work).</p>
       </div>
       <div class="field"><label for="csvPaste">…or paste CSV rows</label>
@@ -600,8 +600,8 @@
 
     <section class="block">
       <h2><span class="n">3</span> Import — CAD, GIS &amp; Plans</h2>
-      <div class="field"><label for="cadFile">Import an entire file onto the sheet — DXF, KML, KMZ, GeoJSON</label>
-        <input id="cadFile" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" />
+      <div class="field"><label for="cadFile">Import a file — CAD, GIS, points, or a PDF print / photo to mark up</label>
+        <input id="cadFile" type="file" accept=".dxf,.kml,.kmz,.geojson,.json,.xml,.pdf,.zip,.png,.jpg,.jpeg,.gif,.webp,.dwg" />
         <p class="hint">Every line, polyline, polygon, circle, arc, point and text label in the file is drawn on the sheet, organized by its CAD layer / KML folder. The sheet auto-fits the file's full extent. You can import several files into the same job — each one adds its layers. …or drag &amp; drop the file anywhere on the sheet.</p>
       </div>
       <div class="field"><label for="cadCoord">Coordinates inside that file</label>
@@ -618,6 +618,7 @@
           <input type="hidden" id="cadCrsCode" value="" />
         </div>
         <p class="hint">DXF drawings are drawn in the units of the system picked here. KML/KMZ are always lat/lon by definition and are converted for you. A GeoJSON that names its own system (a “crs” member) is honoured automatically. If a converted file lands in the wrong place, re-import with a different system picked.</p>
+        <p class="hint"><strong>Import a PDF print and mark it up / edit it:</strong> drop any plan PDF (or a JPG/PNG photo or scan), pick the page, and it becomes a sheet — draw, measure, highlight, cover up and re-type right on it. Calibrate its scale from the Active Sheet panel and measurements read true. LandXML (.xml) imports as survey points; a zipped shapefile (.zip with .shp/.shx/.dbf) imports as linework. DWG: export it as DXF from your CAD program first, then import the DXF.</p>
       </div>
       <label class="checkrow"><input type="checkbox" id="optImportLabels" checked /><span>Imported names &amp; text labels on the sheet</span></label>
       <label class="checkrow"><input type="checkbox" id="optImportFill" checked /><span>Light fill inside imported polygons</span></label>
@@ -666,6 +667,15 @@
         <input id="bgFile" type="file" accept="image/*" /></div>
       <div class="field"><label for="bgFade">Imagery fade — <span id="bgFadeVal" class="mono">35%</span> white wash for label readability</label>
         <input id="bgFade" type="range" min="0" max="85" value="35" /></div>
+      <div id="printCalibPanel" style="display:none;border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
+        <label>Imported print — scale</label>
+        <p class="hint" id="printCalibStatus" style="margin:.3rem 0 .55rem"></p>
+        <div class="btnrow">
+          <button class="btn" id="btnCalibrate" type="button">Calibrate scale</button>
+          <button class="btn" id="btnCheckScale" type="button">Check scale</button>
+        </div>
+        <p class="hint">Calibrate: tap the two ends of a distance you know on the print — a lot line, a door, the printed scale bar — and enter it. Check: measure a second known distance and the app shows the error, so a stretched scan can't quietly lie to you.</p>
+      </div>
     </section>
 
     <section class="block">
@@ -1093,8 +1103,17 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 
     <section class="block">
       <h2>Getting Started</h2>
-      <p>Three ways in. <strong>Load sample points</strong> (top toolbar) builds a full sample set so you can see how everything fits together. <strong>Import CSV</strong> brings in your own topo points. <strong>Import DXF / KML</strong> drops a whole CAD or GIS file onto sheets.</p>
+      <p>Three ways in. <strong>Load sample points</strong> (top toolbar) builds a full sample set so you can see how everything fits together. <strong>Import points</strong> brings in your own topo points. <strong>Import a file</strong> drops a whole CAD or GIS file onto sheets — or turns a PDF print into a sheet of its own.</p>
       <p>Point files can be PNEZD, PENZD, NEZ or NEZD — or map the columns yourself during import. Points land in the job's coordinate system, ready to sheet.</p>
+      <h3>Importing files</h3>
+      <ul>
+        <li><strong>Points:</strong> CSV, TXT, XYZ and PTS files — comma, tab, semicolon or plain spaces between the columns; the delimiter is detected for you. LandXML (.xml) imports its CgPoints as shots.</li>
+        <li><strong>CAD / GIS:</strong> DXF, KML, KMZ and GeoJSON come in whole — layers, colors and text carried over. A zipped shapefile (.zip holding the .shp, .shx and .dbf) imports as points, lines and polygons.</li>
+        <li><strong>PDF prints &amp; photos:</strong> import a PDF print and mark it up / edit it — pick a page and it becomes a sheet with the full markup toolbox over it: draw, highlight, measure, stamp, cover up what's wrong and type over it. JPG and PNG images (a site photo, an aerial screenshot, a scanned sketch) work the same way.</li>
+        <li><strong>DWG:</strong> can't be imported directly yet — export it as DXF from your CAD program, then import the DXF. Everything comes across the same.</li>
+      </ul>
+      <h3>Calibrating an imported print</h3>
+      <p>A print only measures true once you tell it its scale. On the print's sheet, open <strong>Active Sheet &amp; Scale → Calibrate scale</strong>, tap the two ends of a distance you know on the print (a lot line, a door width, the printed scale bar) and enter it in feet/inches. Then run <strong>Check scale</strong> on a second known distance: the app shows the error in feet and percent. Until a check passes, the sheet is honestly labeled <em>unverified</em>; before any calibration, measurements are labeled <em>approximate</em>. If a check is off by more than about 1%, the print itself may be stretched or skewed — scanned prints do this — so calibrate on the longest known dimension you have.</p>
       <p>Everything runs right in your browser. Your work autosaves to this browser on this device, and saved jobs live here too — they don't follow you to another computer.</p>
     </section>
 
@@ -1192,7 +1211,8 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <h3>What SiteSheets does</h3>
       <ul>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import CSV topo points — PNEZD, PENZD, NEZ, or your own column layout</span></li>
-        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import whole DXF, KML, KMZ, and GeoJSON files onto sheets — layers, colors, and text carried over</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import whole DXF, KML, KMZ, GeoJSON and shapefile files onto sheets — layers, colors, and text carried over</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import a PDF print or a photo and mark it up — with a 2-point scale calibration and a built-in accuracy check, so measurements on it read true</span></li>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Sheets fit themselves to standard engineer's scales — ARCH C, D, and E</span></li>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Full print sets: cover and index, topo, detail tiles, point tables, structure schedules, and general notes</span></li>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Profiles and cross-sections from your points</span></li>
@@ -1235,7 +1255,7 @@ var ADMIN_EMAILS = ["justin@greatlakessitelogic.com"];
    anywhere else. Keys are used at the call sites. */
 var PRO_FEATURES = {
   print_set:   "Full print sets — PDF / Plot output",
-  cad_convert: "CAD / GIS import — DXF, KML, KMZ, GeoJSON"
+  cad_convert: "File import — CAD, GIS, LandXML, shapefiles, PDF prints & images"
 };
 
 /* ============================== state ============================== */
@@ -1312,6 +1332,7 @@ var SHEET_TYPES = {
   pttable:{name:"Point Table", title:"POINT TABLE", prefix:"C"},
   structtable:{name:"Structure Schedule", title:"STRUCTURE SCHEDULE", prefix:"C"},
   image:{name:"Photo / Detail Image", title:"DETAILS", prefix:"C"},
+  print:{name:"Imported Print / PDF", title:"IMPORTED PRINT", prefix:"P"},
   blank:{name:"Blank / Sketch Sheet", title:"SKETCH SHEET", prefix:"C"}
 };
 var SHEET_NOTES = {
@@ -1860,6 +1881,17 @@ function applyPrjText(text){
 function parseCSVText(text){
   var rows=[], row=[], cur="", inQ=false, i, c;
   text = text.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  /* delimiter auto-detect for point files: comma is the classic CSV
+     path below; tab/semicolon files normalize to commas; whitespace
+     files (.txt/.xyz/.pts — the survey-standard exports) split on
+     whitespace runs */
+  var firstLine=(text.split("\n").filter(function(l){ return l.trim(); })[0]||"");
+  var hasComma=firstLine.indexOf(",")>=0, hasTab=firstLine.indexOf("\t")>=0, hasSemi=firstLine.indexOf(";")>=0;
+  if(!hasComma && !hasTab && !hasSemi && /\S\s+\S/.test(firstLine)){
+    return text.split("\n").map(function(l){ return l.trim(); }).filter(function(l){ return l; })
+      .map(function(l){ return l.split(/\s+/); });
+  }
+  if(text.indexOf('"')<0){ if(hasTab && !hasComma) text=text.replace(/\t/g,","); else if(hasSemi && !hasComma) text=text.replace(/;/g,","); }
   for(i=0;i<text.length;i++){ c=text[i];
     if(inQ){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false; } else cur+=c; }
     else if(c==='"'){ inQ=true; }
@@ -1874,7 +1906,10 @@ function isNum(s){ return s!=="" && s!=null && !isNaN(parseFloat(s)) && isFinite
 
 function guessMapping(rows){
   var first = rows[0]||[];
-  var headerish = first.some(function(c){ return !isNum(c) && /[a-z]/i.test(c); });
+  /* a header row carries text in the leading (id/coordinate) columns;
+     a data row with a trailing description is numeric there — don't
+     mistake the description for a header and eat the first point */
+  var headerish = first.slice(0,4).some(function(c){ return !isNum(c) && /[a-z]/i.test(c); });
   var ncolAll = Math.max.apply(null, rows.map(function(r){return r.length;}).concat([1]));
   if(S.colFormat && S.colFormat!=="auto"){
     /* forced column order — mapping is positional; x = Easting/Lon, y = Northing/Lat */
@@ -2329,6 +2364,19 @@ function handleCADFile(file){
   if(!file) return;
   if(!requirePro("cad_convert")) return;
   var ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(ext==="dwg"){
+    toast("DWG can't be imported directly yet — in your CAD program, export or Save As DXF, then import the DXF here. Everything else (lines, layers, text) comes across the same.");
+    return;
+  }
+  if(ext==="pdf"){ handlePDFFile(file); return; }
+  if(ext==="png"||ext==="jpg"||ext==="jpeg"||ext==="gif"||ext==="webp"){ handleImageFile(file); return; }
+  if(ext==="zip"){ handleShapefileZip(file); return; }
+  if(ext==="xml"){
+    readFileAsText(file, function(t){
+      try{ parseLandXML(t); }catch(e){ toast("Couldn't import "+file.name+": "+e.message); }
+    });
+    return;
+  }
   IMP_SINK=[];
   IMP_STAMP=resolveCadStamp(ext);
   if(ext==="kmz"){
@@ -4443,6 +4491,7 @@ function buildPagesForSheet(sh){
   if(sh.type==="section") return buildSectionSVGs(sh);
   if(sh.type==="photos") return buildPhotoSVGs(sh);
   if(sh.type==="image") return [buildImageSVG(sh)];
+  if(sh.type==="print") return [buildPrintSVG(sh)];
   if(sh.type==="blank") return [buildBlankSVG(sh)];
   if(sh.type==="detail"){
     var c=detailCenter(sh);
@@ -4458,6 +4507,7 @@ function renderSheet(){
   $("sheetHost").innerHTML=pages.join("");
   mkSyncOverlay();
   var dims=paperDims(); applyViewZoom(dims.W, dims.H);
+  if(typeof updatePrintPanel==="function") updatePrintPanel();
   updateContourInfo(); updatePageStyle(); updateStatus();
   renderSetStrip(); renderSheetSetList();
   if(S.setView) renderSetStack();
@@ -5174,7 +5224,7 @@ $("btnClearImport").addEventListener("click",function(){
       function go(){
         rest.forEach(function(f){
           var ext=(f.name.split(".").pop()||"").toLowerCase();
-          if(ext==="dxf"||ext==="kml"||ext==="kmz"||ext==="geojson"||ext==="json") handleCADFile(f);
+          if(ext==="dxf"||ext==="kml"||ext==="kmz"||ext==="geojson"||ext==="json"||ext==="xml"||ext==="pdf"||ext==="zip"||ext==="png"||ext==="jpg"||ext==="jpeg"||ext==="gif"||ext==="webp"||ext==="dwg") handleCADFile(f);
           else handleCSVFile(f);
         });
       }
@@ -5439,6 +5489,7 @@ function applyJobData(d){
       sh.bgType=s2.bgType||sh.bgType; sh.notes=(s2.notes!=null?s2.notes:sh.notes);
       if(s2.opts) sh.opts=s2.opts;
       sh.detailUid=s2.detailUid||""; sh.sheetImg=s2.sheetImg||""; sh.imgCaption=s2.imgCaption||"";
+      sh.underlay=s2.underlay||null;
       sh.markups=Array.isArray(s2.markups)?s2.markups:[];
       return sh;
     });
@@ -5847,7 +5898,7 @@ var MK = { tool:null, trade:"general", color:"#e03131", lw:0.022, fill:false,
 function mkLSGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function mkLSSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
 function mkSignature(){ return mkLSGet("sitesheets.mk.signature"); }
-var MK_PLAN_TYPES = { topo:1, demo:1, grading:1, utility:1, erosion:1, site:1, detail:1 };
+var MK_PLAN_TYPES = { topo:1, demo:1, grading:1, utility:1, erosion:1, site:1, detail:1, print:1 };
 var MK_COLORS = ["#e03131","#f08c00","#1971c2","#2f9e44","#9333ea","#0e7c86","#111111","#ffffff"];
 var MK_TRADES = {
   general: { label:"General", group:"General", hint:"Everyday redlines and utility marks in APWA colors.",
@@ -6009,7 +6060,7 @@ function mkFtIn(ft){
   var f=Math.floor(ft), inch=(ft-f)*12;
   return f+"' "+inch.toFixed(1)+'"';
 }
-function mkDistText(ft){ return fmt(ft,2)+" ft · "+mkFtIn(ft); }
+function mkDistText(ft){ return fmt(ft,2)+" ft · "+mkFtIn(ft)+mkMeasNote(); }
 function mkAreaText(sf, depthIn){
   var ac=sf/43560, sy=sf/9;
   var t=Math.round(sf).toLocaleString("en-US")+" SF · "+sy.toFixed(sy<100?2:1)+" SY · "+ac.toFixed(ac<0.1?4:3)+" AC";
@@ -6017,7 +6068,7 @@ function mkAreaText(sf, depthIn){
     var cy=sf*(depthIn/12)/27;
     t+=" · "+cy.toFixed(cy<10?2:1)+" CY @ "+depthIn+" in";
   }
-  return t;
+  return t+mkMeasNote();
 }
 function mkCentroid(pts){
   var x=0,y=0; pts.forEach(function(p){ x+=p[0]; y+=p[1]; });
@@ -6228,7 +6279,7 @@ function markupsSVG(sh, SX, SY, scale, blueprint){
 
 /* ---------- overlay (screen-only editing layer over the sheet) ---------- */
 function mkSheet(){ var sh=activeSheet(); return (sh && MK_PLAN_TYPES[sh.type]) ? sh : null; }
-function mkReady(){ return !!(mkSheet() && S._geom && S.bounds && !S.setView); }
+function mkReady(){ var sh=activeSheet(); return !!(mkSheet() && S._geom && (S.bounds || (sh && sh.type==="print")) && !S.setView); }
 function mkSX(fx){ var g=S._geom; return g.dx0+g.drawW/2+(fx-g.cxF)/g.scale; }
 function mkSY(fy){ var g=S._geom; return g.dy0+g.drawH/2-(fy-g.cyF)/g.scale; }
 function mkFx(vx){ var g=S._geom; return g.cxF+(vx-(g.dx0+g.drawW/2))*g.scale; }
@@ -6323,6 +6374,10 @@ function mkRenderOverlay(){
     }
     MK.draft.pts.forEach(function(p){ out.push('<circle cx="'+SX(p[0]).toFixed(2)+'" cy="'+SY(p[1]).toFixed(2)+'" r="0.035" fill="#fff" stroke="'+MK.draft.color+'" stroke-width="0.016" pointer-events="none"/>'); });
   }
+  if(typeof CALIB!=="undefined" && CALIB.pts && CALIB.pts.length){
+    if(CALIB.pts.length===2) out.push('<line x1="'+SX(CALIB.pts[0][0]).toFixed(2)+'" y1="'+SY(CALIB.pts[0][1]).toFixed(2)+'" x2="'+SX(CALIB.pts[1][0]).toFixed(2)+'" y2="'+SY(CALIB.pts[1][1]).toFixed(2)+'" stroke="#e8590c" stroke-width="0.03" stroke-dasharray="0.07 0.05" pointer-events="none"/>');
+    CALIB.pts.forEach(function(p){ out.push('<circle cx="'+SX(p[0]).toFixed(2)+'" cy="'+SY(p[1]).toFixed(2)+'" r="0.055" fill="#e8590c" stroke="#fff" stroke-width="0.02" pointer-events="none"/>'); });
+  }
   ov.innerHTML=out.join("");
 }
 function mkSyncOverlay(){
@@ -6338,7 +6393,7 @@ function mkSyncOverlay(){
   ov.style.display="";
   var dims=paperDimsFor(sh);
   ov.setAttribute("viewBox","0 0 "+dims.W+" "+dims.H);
-  shadow.classList.toggle("mkOn", !!MK.tool);
+  shadow.classList.toggle("mkOn", !!MK.tool || (typeof CALIB!=="undefined" && !!CALIB.mode));
   shadow.classList.toggle("mkDraw", !!MK.tool && MK.tool!=="select");
   shadow.classList.toggle("mkSelect", MK.tool==="select");
   mkRenderOverlay();
@@ -6375,7 +6430,7 @@ function mkRedo(){
 function mkSyncUI(){
   var shadow=$("sheetShadow");
   if(shadow){
-    shadow.classList.toggle("mkOn", !!MK.tool);
+    shadow.classList.toggle("mkOn", !!MK.tool || (typeof CALIB!=="undefined" && !!CALIB.mode));
     shadow.classList.toggle("mkDraw", !!MK.tool && MK.tool!=="select");
     shadow.classList.toggle("mkSelect", MK.tool==="select");
   }
@@ -6447,6 +6502,7 @@ function mkBuildPalettes(){
   }).join("");
 }
 function mkSetTool(t){
+  if(typeof CALIB!=="undefined" && CALIB.mode){ CALIB={mode:null, pts:[]}; hideCalibBar(); }
   if(MK.draft && t!==MK.tool && !mkFinishDraft(true)){ MK.draft=null; mkRenderOverlay(); }
   if(t==="initials" && !MK.initials){ toast("Set your initials first — they're in the Style row of the markup toolbar."); return; }
   if(t==="sign" && !mkSignature()){ toast("No signature saved yet — add one in the Account tab, under Review identity."); if(window.ssShowTab) ssShowTab("account"); return; }
@@ -6618,6 +6674,14 @@ function mkPointerDown(e){
   if(!mkReady() || MK.textEditing) return;
   if(e.button!==undefined && e.button>0) return;
   var pt=mkEvt(e); if(!pt) return;
+  if(typeof CALIB!=="undefined" && CALIB.mode){
+    if(!mkInDraw(pt)) return;
+    CALIB.pts.push([pt.fx,pt.fy]);
+    mkSetReadout(CALIB.pts.length===1 ? (CALIB.mode==="cal" ? "Calibrate: now click the SECOND end of that distance." : "Check scale: now click the SECOND end.") : "");
+    mkRenderOverlay();
+    if(CALIB.pts.length>=2){ var cmode=CALIB.mode, cpts=CALIB.pts; CALIB={mode:null, pts:[]}; calibFinish(cmode, cpts); mkRenderOverlay(); }
+    e.preventDefault(); return;
+  }
   var ov=$("mkOverlay"), tool=MK.tool;
   function capture(){ try{ ov.setPointerCapture(e.pointerId); }catch(err){} }
   if(tool==="stamp"){
@@ -7040,6 +7104,351 @@ S._loading=false;
 renderSavedJobs();
 if(restoredAutosave) refreshAutosaveStatus("Welcome back — your last sheet was restored from this browser.");
 else if(!LS_OK) refreshAutosaveStatus("");
+
+/* ============================== imported prints (PDF / image underlays) ==============================
+   An imported print becomes its own sheet: the full markup studio works
+   over it, and measurements run through a 2-point scale calibration so
+   the numbers are honest — uncalibrated prints say so, calibrated ones
+   carry a verification state, and a failed check warns about skew
+   instead of quietly reporting bad numbers. */
+function printCal(sh){ var u=sh&&sh.underlay; return (u&&u.cal)?u.cal:null; }
+function printFtPerPx(sh){
+  var u=sh&&sh.underlay; if(!u||!u.imgW) return 1;
+  var c=u.cal;
+  if(c){ var d=Math.hypot(c.x2-c.x1, c.y2-c.y1); if(d>0) return c.ft/d; }
+  return 100/u.imgW;   /* uncalibrated placeholder: print width reads as 100 units until calibrated */
+}
+function mkMeasNote(){
+  var sh=S._buildingSheet||activeSheet();
+  if(!sh || sh.type!=="print") return "";
+  var c=printCal(sh);
+  if(!c) return " · approx — no scale set on this print";
+  if(!c.verified) return " · scale unverified";
+  return "";
+}
+function buildPrintSVG(sh){
+  var dims=paperDimsFor(sh), W=dims.W, H=dims.H;
+  var m=Math.min(W,H)<=9?0.32:0.5;
+  var sty=jobStyle();
+  var tbH=tbBandH(H), stripW=tbStripW(W);
+  var dx0=m, dy0=m, dx1=W-m, dy1=H-m-tbH;
+  var tbRect={x:m, y:H-m-tbH, w:W-2*m, h:tbH, vertical:false};
+  if(sty.tbPos==="top"){ dy0=m+tbH; dy1=H-m; tbRect={x:m, y:m, w:W-2*m, h:tbH, vertical:false}; }
+  else if(sty.tbPos==="left"){ dx0=m+stripW; dy1=H-m; tbRect={x:m, y:m, w:stripW, h:H-2*m, vertical:true}; }
+  else if(sty.tbPos==="right"){ dx1=W-m-stripW; dy1=H-m; tbRect={x:W-m-stripW, y:m, w:stripW, h:H-2*m, vertical:true}; }
+  var drawW=dx1-dx0, drawH=dy1-dy0;
+  var blueprint=sh.bgType==="blue";
+  var ink=blueprint?"#ffffff":"#16283c", faint=blueprint?"rgba(255,255,255,.6)":"#7d8fa3";
+  var out=['<svg id="sheetSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" font-family="Barlow, Arial, sans-serif">'];
+  out.push('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+(blueprint?"#17457c":"#ffffff")+'"/>');
+  var u=sh.underlay, scaleText="—";
+  if(u && u.img){
+    var fpp=printFtPerPx(sh);
+    var ia=u.imgW/u.imgH, aa=drawW/drawH, iw, ih;
+    if(ia>aa){ iw=drawW; ih=drawW/ia; } else { ih=drawH; iw=drawH*ia; }
+    var ix0=dx0+(drawW-iw)/2, iy0=dy0+(drawH-ih)/2;
+    var wft=u.imgW*fpp, hft=u.imgH*fpp, scale=wft/iw;
+    S._geom={dx0:ix0, dy0:iy0, dx1:ix0+iw, dy1:iy0+ih, drawW:iw, drawH:ih, scale:scale, cxF:wft/2, cyF:hft/2, W:W, H:H};
+    S.bounds={minx:0, miny:0, maxx:wft, maxy:hft};
+    out.push('<image href="'+u.img+'" x="'+ix0.toFixed(2)+'" y="'+iy0.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+ih.toFixed(2)+'" preserveAspectRatio="none"/>');
+    out.push('<rect x="'+ix0.toFixed(2)+'" y="'+iy0.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+ih.toFixed(2)+'" fill="none" stroke="'+ink+'" stroke-width="0.014"/>');
+    var SX=function(fx){ return ix0+iw/2+(fx-wft/2)/scale; }, SY=function(fy){ return iy0+ih/2-(fy-hft/2)/scale; };
+    if(sh.markups && sh.markups.length) out.push(markupsSVG(sh, SX, SY, scale, blueprint));
+    if(u.cal) scaleText='1" = '+fmt(scale,1)+"'";
+    var cst, ccol;
+    if(!u.cal){ cst="PRINT SCALE NOT SET — MEASUREMENTS ARE APPROXIMATE UNTIL CALIBRATED"; ccol="#c62f1d"; }
+    else if(!u.cal.verified){ cst="PRINT SCALE SET — UNVERIFIED (RUN CHECK SCALE)"; ccol="#b26a00"; }
+    else { cst="PRINT SCALE VERIFIED — CHECK ERROR "+(u.cal.checkErr!=null?u.cal.checkErr.toFixed(2):"0.00")+"%"; ccol="#1d7a3a"; }
+    out.push('<text x="'+(ix0+0.12).toFixed(2)+'" y="'+(iy0+ih-0.14).toFixed(2)+'" font-size="0.13" font-weight="700" fill="'+ccol+'" font-family="IBM Plex Mono, monospace">'+cst+'</text>');
+  } else {
+    S._geom={dx0:dx0, dy0:dy0, dx1:dx1, dy1:dy1, drawW:drawW, drawH:drawH, scale:20, cxF:0, cyF:0, W:W, H:H};
+    out.push('<text x="'+(W/2)+'" y="'+(H/2-0.15)+'" text-anchor="middle" font-size="0.21" fill="'+faint+'">NO PRINT ON THIS SHEET YET</text>');
+    out.push('<text x="'+(W/2)+'" y="'+(H/2+0.2)+'" text-anchor="middle" font-size="0.14" fill="'+faint+'">Import a PDF print or a photo from the Import panel and it lands here, ready to mark up.</text>');
+  }
+  out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="none" stroke="'+ink+'" stroke-width="0.022"/>');
+  tbRect.blueprint=blueprint; tbRect.scaleText=scaleText;
+  tbRect.midTitle=sh.title||"IMPORTED PRINT";
+  tbRect.midSub="IMPORTED PRINT";
+  tbRect.midSub2=(u&&u.name)?String(u.name).slice(0,42):"";
+  tbRect.sheetNo=(sh.no||"P-1")+revSuffix();
+  out.push(renderTitleBlock(tbRect));
+  out.push('<rect x="'+(m*0.45)+'" y="'+(m*0.45)+'" width="'+(W-m*0.9)+'" height="'+(H-m*0.9)+'" fill="none" stroke="'+ink+'" stroke-width="0.03"/>');
+  out.push('<rect x="'+m+'" y="'+m+'" width="'+(W-2*m)+'" height="'+(H-2*m)+'" fill="none" stroke="'+ink+'" stroke-width="0.012"/>');
+  out.push('</svg>');
+  return out.join("");
+}
+function importPrintSheet(dataUrl, w, h, name){
+  var sh=addSheet("print", true);
+  sh.underlay={img:dataUrl, imgW:w, imgH:h, name:name, cal:null};
+  loadSheetIntoControls(sh);
+  renderAll();
+  toast("Print added as a sheet — mark it up, measure it, cover up and re-type right on it. Calibrate its scale from the Active Sheet panel to measure true.");
+}
+
+/* ---------- scale calibration ---------- */
+var CALIB={mode:null, pts:[]};
+function calibArm(mode){
+  var sh=activeSheet();
+  if(!sh || sh.type!=="print" || !sh.underlay){ toast("Open an imported print sheet first, then calibrate it."); return; }
+  if(mode==="check" && !sh.underlay.cal){ toast("Calibrate the scale first — Check scale proves a calibration that's already set."); return; }
+  CALIB={mode:mode, pts:[]};
+  hideCalibBar();
+  mkSetReadout(mode==="cal" ? "Calibrate: click the FIRST end of a known distance on the print." : "Check scale: click the FIRST end of a second known distance.");
+  toast(mode==="cal" ? "Calibrate: click the two ends of a distance you know on the print." : "Check scale: click the two ends of a second distance you know.");
+  if(document.body.classList.contains("mDrawer")){ document.body.classList.remove("mDrawer"); document.body.removeAttribute("data-mcat"); }
+  mkSyncOverlay();
+}
+function calibFinish(mode, pts){
+  var sh=activeSheet(); if(!sh || !sh.underlay) return;
+  var u=sh.underlay, fpp=printFtPerPx(sh);
+  function toPx(p){ return [p[0]/fpp, u.imgH - p[1]/fpp]; }
+  if(mode==="cal"){
+    var a=toPx(pts[0]), b=toPx(pts[1]);
+    showCalibBar("cal", {x1:a[0], y1:a[1], x2:b[0], y2:b[1]});
+  } else {
+    showCalibBar("check", {measured: mkDistFt(pts)});
+  }
+}
+function hideCalibBar(){ var b=$("calibBar"); if(b) b.remove(); var p=$("pdfBar"); if(p) p.remove(); }
+function calibReadFt(){
+  var f=parseFloat(($("calFt")||{}).value)||0, i=parseFloat(($("calIn")||{}).value)||0;
+  return f + i/12;
+}
+function showCalibBar(mode, data){
+  hideCalibBar();
+  var bar=document.createElement("div");
+  bar.id="calibBar";
+  bar.style.cssText="position:absolute;z-index:65;left:50%;transform:translateX(-50%);bottom:10px;background:rgba(18,32,48,.97);color:#eaf2fa;border-radius:10px;padding:10px 12px;display:flex;gap:7px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4);flex-wrap:wrap;justify-content:center;max-width:94%;font-size:13px";
+  var inp='style="width:70px;padding:5px 6px;border-radius:5px;border:1px solid #5b7a99;background:#fff;color:#14202e"';
+  if(mode==="cal"){
+    bar.innerHTML='<span>Distance between those two points:</span><input id="calFt" type="number" min="0" step="any" placeholder="ft" '+inp+' /><span>ft</span><input id="calIn" type="number" min="0" step="any" placeholder="in" '+inp+' /><span>in</span><button class="btn small primary" id="calApply" type="button">Set scale</button><button class="btn small" id="calCancel" type="button">Cancel</button>';
+  } else {
+    bar.innerHTML='<span>That line measures <b>'+fmt(data.measured,2)+' ft</b> on the current scale. True distance:</span><input id="calFt" type="number" min="0" step="any" placeholder="ft" '+inp+' /><span>ft</span><input id="calIn" type="number" min="0" step="any" placeholder="in" '+inp+' /><span>in</span><button class="btn small primary" id="calApply" type="button">Check</button><button class="btn small" id="calCancel" type="button">Skip check</button>';
+  }
+  $("sheetShadow").appendChild(bar);
+  var ftEl=$("calFt"); if(ftEl) ftEl.focus();
+  $("calCancel").addEventListener("click", hideCalibBar);
+  $("calApply").addEventListener("click", function(){
+    var sh=activeSheet(); if(!sh || !sh.underlay){ hideCalibBar(); return; }
+    var u=sh.underlay, total=calibReadFt();
+    if(!(total>0)){ toast("Enter the known distance first."); return; }
+    if(mode==="cal"){
+      u.cal={x1:data.x1, y1:data.y1, x2:data.x2, y2:data.y2, ft:total, verified:false, checkErr:null};
+      hideCalibBar();
+      renderSheet(); scheduleAutosave();
+      toast("Scale set: this print now measures true. Run Check scale on a second known distance to verify it.");
+    } else {
+      var measured=data.measured, err=Math.abs(measured-total), pct=total>0 ? err/total*100 : 0;
+      u.cal.checkErr=pct;
+      u.cal.verified = pct<=1;
+      hideCalibBar();
+      renderSheet(); scheduleAutosave();
+      if(pct>1){
+        toast("Check FAILED: expected "+fmt(total,2)+" ft, measured "+fmt(measured,2)+" ft — off by "+fmt(err,2)+" ft ("+pct.toFixed(2)+"%). This print may be stretched or skewed (common with scanned prints). Calibrate on the longest known dimension you have, and treat measurements on this print with care.");
+      } else {
+        toast("Scale verified ✓ — expected "+fmt(total,2)+" ft, measured "+fmt(measured,2)+" ft (error "+fmt(err,2)+" ft, "+pct.toFixed(2)+"%).");
+      }
+    }
+    updatePrintPanel();
+  });
+}
+function updatePrintPanel(){
+  var p=$("printCalibPanel"); if(!p) return;
+  var sh=activeSheet();
+  if(!sh || sh.type!=="print" || !sh.underlay){ p.style.display="none"; return; }
+  p.style.display="";
+  var st=$("printCalibStatus"); if(!st) return;
+  var c=sh.underlay.cal;
+  if(!c) st.innerHTML="<b style='color:#c62f1d'>No scale set.</b> Measurements on this print are approximate until you calibrate.";
+  else if(!c.verified) st.innerHTML="<b style='color:#b26a00'>Calibrated — unverified.</b> Run Check scale on a second known distance to prove it.";
+  else st.innerHTML="<b style='color:#1d7a3a'>Calibrated ✓ verified</b> — check error "+(c.checkErr!=null?c.checkErr.toFixed(2):"0.00")+"%. Measurements read to 0.01 ft.";
+}
+(function(){
+  var b1=$("btnCalibrate"), b2=$("btnCheckScale");
+  if(b1) b1.addEventListener("click", function(){ calibArm("cal"); });
+  if(b2) b2.addEventListener("click", function(){ calibArm("check"); });
+})();
+
+/* ---------- PDF import (pdf.js, loaded on first use) ---------- */
+var PDFDOC=null;
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise(function(res, rej){
+    var s=document.createElement("script");
+    s.src="pdf.min.js";
+    s.onload=function(){ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js"; }catch(e){} res(window.pdfjsLib); };
+    s.onerror=function(){ rej(new Error("couldn't load the PDF reader — check your connection and try again")); };
+    document.head.appendChild(s);
+  });
+}
+function handlePDFFile(file){
+  if(!requirePro("cad_convert")) return;
+  toast("Reading "+file.name+"…");
+  loadPdfJs().then(function(lib){
+    return file.arrayBuffer().then(function(buf){ return lib.getDocument({data:buf}).promise; });
+  }).then(function(doc){
+    PDFDOC={doc:doc, name:file.name};
+    showPdfBar(doc.numPages, file.name);
+  }).catch(function(e){ toast("Couldn't import that PDF: "+(e&&e.message?e.message:e)); });
+}
+function showPdfBar(nPages, name){
+  hideCalibBar();
+  var bar=document.createElement("div");
+  bar.id="pdfBar";
+  bar.style.cssText="position:absolute;z-index:65;left:50%;transform:translateX(-50%);bottom:10px;background:rgba(18,32,48,.97);color:#eaf2fa;border-radius:10px;padding:10px 12px;display:flex;gap:7px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4);flex-wrap:wrap;justify-content:center;max-width:94%;font-size:13px";
+  var opts=""; for(var i=1;i<=nPages;i++) opts+='<option value="'+i+'">Page '+i+'</option>';
+  bar.innerHTML='<span><b>'+esc(name)+'</b> — '+nPages+' page'+(nPages===1?"":"s")+'</span><select id="pdfPageSel" style="padding:5px 6px;border-radius:5px;border:1px solid #5b7a99;background:#fff;color:#14202e">'+opts+'</select><button class="btn small primary" id="pdfAdd" type="button">Add page as a sheet</button><button class="btn small" id="pdfClose" type="button">Done</button>';
+  $("sheetShadow").appendChild(bar);
+  $("pdfClose").addEventListener("click", hideCalibBar);
+  $("pdfAdd").addEventListener("click", function(){
+    var n=parseInt(($("pdfPageSel")||{}).value,10)||1;
+    addPdfPage(n);
+  });
+}
+function addPdfPage(n){
+  if(!PDFDOC) return;
+  toast("Rendering page "+n+"…");
+  PDFDOC.doc.getPage(n).then(function(page){
+    var vp1=page.getViewport({scale:1});
+    var scale=Math.min(2200/Math.max(vp1.width,1), 2.6);
+    var vp=page.getViewport({scale:scale});
+    var cv=document.createElement("canvas"); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+    var ctx=cv.getContext("2d");
+    ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
+    return page.render({canvasContext:ctx, viewport:vp}).promise.then(function(){
+      importPrintSheet(cv.toDataURL("image/jpeg",0.86), cv.width, cv.height, PDFDOC.name+" — page "+n);
+    });
+  }).catch(function(e){ toast("Couldn't render that page: "+(e&&e.message?e.message:e)); });
+}
+
+/* ---------- image underlay ---------- */
+function handleImageFile(file){
+  if(!requirePro("cad_convert")) return;
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    var max=2400, sc=Math.min(1, max/Math.max(img.naturalWidth||1, img.naturalHeight||1));
+    var cv=document.createElement("canvas");
+    cv.width=Math.max(1, Math.round(img.naturalWidth*sc)); cv.height=Math.max(1, Math.round(img.naturalHeight*sc));
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    importPrintSheet(cv.toDataURL("image/jpeg",0.87), cv.width, cv.height, file.name);
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); toast("Couldn't read that image."); };
+  img.src=url;
+}
+
+/* ---------- LandXML (CgPoints → shots) ---------- */
+function parseLandXML(text){
+  var doc=new DOMParser().parseFromString(text, "text/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("that XML didn't parse");
+  var nodes=doc.getElementsByTagName("CgPoint"), pts=[], skipped=0;
+  for(var i=0;i<nodes.length;i++){
+    var nd=nodes[i], raw=(nd.textContent||"").trim().split(/\s+/), toks=raw.map(Number);
+    if(toks.length<2 || !isFinite(toks[0]) || !isFinite(toks[1])){ skipped++; continue; }
+    pts.push({_uid:nextUid(), _row:i, id:(nd.getAttribute("name")||String(i+1)), ox:toks[1], oy:toks[0], z:(toks.length>2 && isFinite(toks[2])?toks[2]:0), desc:(nd.getAttribute("desc")||nd.getAttribute("code")||"")});
+  }
+  if(!pts.length) throw new Error("no CgPoint points found in that LandXML file");
+  S.points=pts; S.rawRows=[]; S.sampleLoaded=false; S.selected={};
+  convertPoints(); renderAll();
+  toast("Imported "+pts.length+" points from LandXML"+(skipped? " — "+skipped+" skipped (no coordinates)":"")+".");
+}
+
+/* ---------- Shapefile (zipped .shp/.shx/.dbf) ---------- */
+function unzipEntries(buf){
+  var dv=new DataView(buf), u8=new Uint8Array(buf), eocd=-1, i;
+  for(i=buf.byteLength-22; i>=Math.max(0, buf.byteLength-66000); i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) return Promise.reject(new Error("no zip directory found in that file"));
+  var count=dv.getUint16(eocd+10,true), off=dv.getUint32(eocd+16,true), entries=[];
+  for(var n=0;n<count;n++){
+    if(dv.getUint32(off,true)!==0x02014b50) break;
+    var nlen=dv.getUint16(off+28,true), elen=dv.getUint16(off+30,true), clen=dv.getUint16(off+32,true);
+    entries.push({ name:new TextDecoder().decode(u8.subarray(off+46, off+46+nlen)),
+      method:dv.getUint16(off+10,true), csize:dv.getUint32(off+20,true), lho:dv.getUint32(off+42,true) });
+    off+=46+nlen+elen+clen;
+  }
+  var out={};
+  var chain=Promise.resolve();
+  entries.forEach(function(e){
+    chain=chain.then(function(){
+      var lh=e.lho, dataOff=lh+30+dv.getUint16(lh+26,true)+dv.getUint16(lh+28,true);
+      var comp=buf.slice(dataOff, dataOff+e.csize);
+      if(e.method===0){ out[e.name]=comp; return; }
+      if(e.method===8){
+        if(typeof DecompressionStream==="undefined") throw new Error("this browser can't unzip files here");
+        return new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function(b){ out[e.name]=b; });
+      }
+      throw new Error("unsupported zip compression in "+e.name);
+    });
+  });
+  return chain.then(function(){ return out; });
+}
+function parseDBFLabels(buf){
+  if(!buf) return [];
+  try{
+    var dv=new DataView(buf), nRec=dv.getUint32(4,true), hLen=dv.getUint16(8,true), rLen=dv.getUint16(10,true);
+    var fields=[], off=32;
+    while(off+32<=hLen && dv.getUint8(off)!==0x0D){
+      var nm=""; for(var i=0;i<11;i++){ var c=dv.getUint8(off+i); if(c) nm+=String.fromCharCode(c); }
+      fields.push({name:nm.trim(), type:String.fromCharCode(dv.getUint8(off+11)), len:dv.getUint8(off+16)});
+      off+=32;
+    }
+    var ci=-1, coff=1;
+    fields.forEach(function(f,idx){ if(ci<0 && f.type==="C"){ ci=idx; } });
+    if(ci<0) return [];
+    var pos=1; for(var j=0;j<ci;j++) pos+=fields[j].len;
+    var dec=new TextDecoder(), labels=[];
+    for(var r=0;r<nRec;r++){
+      var ro=hLen+r*rLen+pos;
+      labels.push(dec.decode(new Uint8Array(buf, ro, fields[ci].len)).trim());
+    }
+    return labels;
+  }catch(e){ return []; }
+}
+function parseSHP(shpBuf, dbfBuf, layerName){
+  var dv=new DataView(shpBuf);
+  if(shpBuf.byteLength<100) throw new Error("that .shp looks empty");
+  var labels=parseDBFLabels(dbfBuf), off=100, rec=0, made=0;
+  while(off+8<=shpBuf.byteLength){
+    var lenWords=dv.getInt32(off+4,false), recStart=off+8, end=recStart+lenWords*2;
+    if(lenWords<=0 || end>shpBuf.byteLength+8) break;
+    var rt=dv.getInt32(recStart,true);
+    if(rt===1 || rt===11){
+      addEnt("point", layerName, null, "proj", [[dv.getFloat64(recStart+4,true), dv.getFloat64(recStart+12,true)]], {name:labels[rec]||""});
+      made++;
+    } else if(rt===3 || rt===5 || rt===13 || rt===15){
+      var nParts=dv.getInt32(recStart+36,true), nPts=dv.getInt32(recStart+40,true), parts=[], all=[], i2, k2;
+      for(i2=0;i2<nParts;i2++) parts.push(dv.getInt32(recStart+44+i2*4,true));
+      var pOff=recStart+44+nParts*4;
+      for(i2=0;i2<nPts;i2++) all.push([dv.getFloat64(pOff+i2*16,true), dv.getFloat64(pOff+i2*16+8,true)]);
+      parts.push(nPts);
+      for(k2=0;k2<nParts;k2++){
+        var seg=all.slice(parts[k2], parts[k2+1]);
+        if(rt===5 || rt===15){ if(seg.length>=3){ addEnt("poly", layerName, null, "proj", seg, {closed:true}); made++; } }
+        else if(seg.length>=2){ addEnt("line", layerName, null, "proj", seg, {}); made++; }
+      }
+    } else if(rt===8 || rt===18){
+      var np=dv.getInt32(recStart+36,true);
+      for(var q=0;q<np;q++){ addEnt("point", layerName, null, "proj", [[dv.getFloat64(recStart+40+q*16,true), dv.getFloat64(recStart+40+q*16+8,true)]], {}); made++; }
+    }
+    off=end; rec++;
+  }
+  if(!made) throw new Error("no points, lines or polygons found in that shapefile");
+}
+function handleShapefileZip(file){
+  file.arrayBuffer().then(function(buf){ return unzipEntries(buf); }).then(function(files){
+    var shpName=null, dbfName=null;
+    Object.keys(files).forEach(function(n){
+      if(/\.shp$/i.test(n)) shpName=n;
+      if(/\.dbf$/i.test(n)) dbfName=n;
+    });
+    if(!shpName) throw new Error("no .shp inside that zip — a shapefile needs its .shp, .shx and .dbf together");
+    IMP_SINK=[]; IMP_STAMP=resolveCadStamp("shp");
+    parseSHP(files[shpName], dbfName?files[dbfName]:null, shpName.split("/").pop().replace(/\.shp$/i,""));
+    importEntities(file.name);
+  }).catch(function(err){ IMP_SINK=[]; IMP_STAMP=null; toast("Couldn't import that shapefile — "+(err&&err.message?err.message:err)); });
+}
+
 </script>
 <script>
 /* ============================== welcome overlay ==============================
