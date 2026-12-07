@@ -890,9 +890,11 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <span class="grp">Measure</span>
         <button class="mkbtn" type="button" data-mktool="dist" title="True-scale distance — click points, double-click to pin the label">Distance</button>
         <button class="mkbtn" type="button" data-mktool="area" title="True-scale area — click the corners, double-click to pin the label">Area</button>
+        <input type="number" id="mkDepthIn" min="0" step="0.5" placeholder="Depth in" aria-label="Depth in inches for cubic yards" title="Optional depth (inches) — area results add cubic yards for clearing, landscape and excavation quantities" style="width:5.2rem;flex:none" />
         <span class="grp">Edit</span>
         <button class="mkbtn" type="button" id="mkUndo" title="Undo (Ctrl+Z)">↩ Undo</button>
         <button class="mkbtn" type="button" id="mkRedo" title="Redo (Ctrl+Shift+Z)">↪ Redo</button>
+        <button class="mkbtn" type="button" id="mkFinish" title="Finish the current polyline / measurement">✓ Finish</button>
         <button class="mkbtn" type="button" id="mkListBtn" title="List every markup on this sheet">☰ List</button>
         <button class="mkbtn" type="button" id="mkMoreBtn" title="More markup tools" aria-expanded="false">More ▾</button>
       </div>
@@ -916,7 +918,6 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <button class="mkbtn" type="button" data-mktool="sign" title="Signature stamp — places your saved signature (Account tab)">Signature</button>
         <span class="grp">Edit</span>
         <button class="mkbtn" type="button" id="mkRotate" title="Rotate the selected stamp or arrow 45°">⟳ Rotate</button>
-        <button class="mkbtn" type="button" id="mkFinish" title="Finish the current polyline / measurement">✓ Finish</button>
         <button class="mkbtn danger" type="button" id="mkDelete" title="Delete the selected markup (Del)">Delete</button>
         <button class="mkbtn danger" type="button" id="mkClear" title="Remove every markup on this sheet">Clear sheet</button>
       </div>
@@ -1097,7 +1098,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <h3>True-scale measurement</h3>
       <ul>
         <li><strong>Distance</strong> — click along a run and the readout totals it live, in feet and in feet/inches. Finish and the dimension pins onto the sheet as a label that prints.</li>
-        <li><strong>Area</strong> — click the corners of a pad, bed or removal area; the label pins square feet and acres.</li>
+        <li><strong>Area</strong> — click the corners of a pad, bed, clearing or removal area; the label pins <strong>square feet, square yards and acres</strong>. Type a depth (inches) in the Depth box next to the Area tool and it also pins <strong>cubic yards</strong> — how clearing, landscape and excavation quantities get priced. It works the same on an imported, calibrated print as on a native sheet: a tree company can import a blueprint, calibrate it, outline the clearing and read the quantities.</li>
         <li>Measurements are computed from the sheet's own coordinate data at its plotted scale — never from screen pixels — so a number you read here is the number on the ground. A sheet with no points or imported linework yet has no scale to measure from, and the tools say so instead of guessing.</li>
       </ul>
       <h3>More tools — under More ▾</h3>
@@ -5529,7 +5530,7 @@ var MK = { tool:null, trade:"general", color:"#e03131", lw:0.022, fill:false,
   stampId:null, linePreset:null, sel:null, draft:null, drag:null, hover:null,
   hist:{}, sheetUid:null, textEditing:null, _textCancel:false, _palTrade:null,
   initials:"", initialsOn:true, expanded:false, listOpen:false,
-  countGroup:"Count 1", hlColor:"#ffe135", _initialsPrompted:false };
+  countGroup:"Count 1", hlColor:"#ffe135", _initialsPrompted:false, areaDepth:0 };
 function mkLSGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function mkLSSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
 function mkSignature(){ return mkLSGet("sitesheets.mk.signature"); }
@@ -5586,15 +5587,17 @@ var MK_TRADES = {
       {id:"junction", label:"Junction box", prefix:"JB", color:"#c62f1d"}, {id:"meter", label:"Meter", prefix:"MTR", color:"#c62f1d"},
       {id:"vault", label:"Vault / handhole", prefix:"VLT", color:"#FF8000"}
     ]},
-  landscape: { label:"Landscape", group:"Site Trades", hint:"Plantings, irrigation and hardscape marks.",
+  landscape: { label:"Landscape", group:"Site Trades", hint:"Plantings, irrigation, clearing and hardscape marks. Area tool reads SF / SY / acres — add a depth for cubic yards.",
     lines:[
       {id:"irrmain", label:"Irrigation main", color:"#0044FF"}, {id:"irrlat", label:"Irrigation lateral", color:"#4dabf7", dash:"0.12 0.05"},
-      {id:"edging", label:"Edging", color:"#7A4A1E"}, {id:"lighting", label:"Lighting", color:"#FF8000"}
+      {id:"edging", label:"Edging", color:"#7A4A1E"}, {id:"lighting", label:"Lighting", color:"#FF8000"},
+      {id:"clearing", label:"Clearing", color:"#33691E"}, {id:"treeline", label:"Tree line", color:"#558B2F", dash:"0.16 0.06"}
     ],
     stamps:[
       {id:"tree", label:"Tree", prefix:"TREE", color:"#1E7A1E"}, {id:"shrub", label:"Shrub", prefix:"SHRUB", color:"#2E9E2E"},
       {id:"irrhead", label:"Irrigation head", prefix:"IRR", color:"#0044FF"}, {id:"boulder", label:"Boulder", prefix:"BLDR", color:"#777777"},
-      {id:"bed", label:"Planting bed", prefix:"BED", color:"#880088"}, {id:"lightpole", label:"Light", prefix:"LT", color:"#FF8000"}
+      {id:"bed", label:"Planting bed", prefix:"BED", color:"#880088"}, {id:"lightpole", label:"Light", prefix:"LT", color:"#FF8000"},
+      {id:"stump", label:"Stump", prefix:"STUMP", color:"#7A4A1E"}, {id:"canopy", label:"Canopy / dripline", prefix:"DRIP", color:"#1E7A1E"}
     ]},
   demolition: { label:"Demolition", group:"Site Trades", hint:"Demo limits, hazards and cut/cap points.",
     lines:[
@@ -5694,9 +5697,14 @@ function mkFtIn(ft){
   return f+"' "+inch.toFixed(1)+'"';
 }
 function mkDistText(ft){ return fmt(ft,2)+" ft · "+mkFtIn(ft); }
-function mkAreaText(sf){
-  var ac=sf/43560;
-  return Math.round(sf).toLocaleString("en-US")+" SF · "+ac.toFixed(ac<0.1?4:3)+" AC";
+function mkAreaText(sf, depthIn){
+  var ac=sf/43560, sy=sf/9;
+  var t=Math.round(sf).toLocaleString("en-US")+" SF · "+sy.toFixed(sy<100?2:1)+" SY · "+ac.toFixed(ac<0.1?4:3)+" AC";
+  if(depthIn && depthIn>0){
+    var cy=sf*(depthIn/12)/27;
+    t+=" · "+cy.toFixed(cy<10?2:1)+" CY @ "+depthIn+" in";
+  }
+  return t;
 }
 function mkCentroid(pts){
   var x=0,y=0; pts.forEach(function(p){ x+=p[0]; y+=p[1]; });
@@ -5774,6 +5782,8 @@ function mkGlyphSVG(m, X, Y, blueprint){
       case "blockwall": g='<line x1="-0.95" y1="-0.26" x2="0.95" y2="-0.26" '+w+'/><line x1="-0.95" y1="0.26" x2="0.95" y2="0.26" '+w+'/><line x1="-0.48" y1="-0.26" x2="-0.48" y2="0.26" '+w+'/><line x1="0" y1="-0.26" x2="0" y2="0.26" '+w+'/><line x1="0.48" y1="-0.26" x2="0.48" y2="0.26" '+w+'/>'; break;
       case "lintel": g='<rect x="-0.95" y="-0.22" width="1.9" height="0.44" '+w+'/><rect x="-0.95" y="-0.22" width="0.3" height="0.44" fill="'+col+'" stroke="none" opacity="0.5"/><rect x="0.65" y="-0.22" width="0.3" height="0.44" fill="'+col+'" stroke="none" opacity="0.5"/>'; break;
       case "veneer": g='<line x1="-0.95" y1="-0.15" x2="0.95" y2="-0.15" '+w+'/><line x1="-0.95" y1="0.2" x2="0.95" y2="0.2" '+w+' stroke-dasharray="0.05 0.16"/>'; break;
+      case "stump": g='<ellipse cx="0" cy="0" rx="0.8" ry="0.55" '+w+'/><ellipse cx="0" cy="0" rx="0.45" ry="0.28" '+w+'/><path d="M-0.8 0.15 L-1 0.5 M0.8 0.15 L1 0.5 M0 0.55 L0 0.9" '+w+'/>'; break;
+      case "canopy": g='<circle cx="0" cy="0" r="0.9" '+w+' stroke-dasharray="0.18 0.12"/><circle cx="0" cy="0" r="0.16" '+w+'/><line x1="0" y1="0.16" x2="0" y2="0.5" '+w+'/>'; break;
       default: g='<circle cx="0" cy="0" r="0.8" '+w+'/><circle cx="0" cy="0" r="0.12" fill="'+col+'" stroke="none"/>';
     }
     out='<g transform="translate('+X.toFixed(2)+' '+Y.toFixed(2)+') rotate('+rot+') scale('+hs.toFixed(3)+')">'+g+'</g>';
@@ -5893,7 +5903,7 @@ function mkShapeSVG(m, SX, SY, scale, blueprint){
     if(m.pts.length>=2){ var c=mkCentroid(m.pts); o+=mkLabelSVG(SX(c[0]), SY(c[1])-0.09, mkDistText(mkDistFt(m.pts)), 0.105, col, halo); }
   } else if(m.kind==="area"){
     o+='<polygon points="'+mkPtStr(m.pts, SX, SY)+'" fill="'+col+'" fill-opacity="'+(m.fill?0.3:0.15)+'" stroke="'+col+'" stroke-width="'+lw+'" stroke-linejoin="round"'+dash+'/>';
-    if(m.pts.length>=3){ var c2=mkCentroid(m.pts); o+=mkLabelSVG(SX(c2[0]), SY(c2[1])+0.04, mkAreaText(mkAreaSF(m.pts)), 0.105, col, halo); }
+    if(m.pts.length>=3){ var c2=mkCentroid(m.pts); o+=mkLabelSVG(SX(c2[0]), SY(c2[1])+0.04, mkAreaText(mkAreaSF(m.pts), m.depthIn||0), 0.105, col, halo); }
   }
   o+=mkTagSVG(m, SX, SY, scale, blueprint);
   return o;
@@ -6184,9 +6194,10 @@ function mkFinishDraft(silent){
   if(!ok){ if(!silent) toast("Not enough points yet — keep clicking, double-click to finish."); return false; }
   MK.draft=null;
   var m={}; for(var k in d){ if(k!=="_draft") m[k]=d[k]; }
+  if(m.kind==="area") m.depthIn=MK.areaDepth||0;
   mkCommitNew(m);
   if(m.kind==="dist") mkSetReadout("Distance pinned: "+mkDistText(mkDistFt(m.pts)));
-  else if(m.kind==="area") mkSetReadout("Area pinned: "+mkAreaText(mkAreaSF(m.pts)));
+  else if(m.kind==="area") mkSetReadout("Area pinned: "+mkAreaText(mkAreaSF(m.pts), m.depthIn||0));
   else mkSetReadout("");
   return true;
 }
@@ -6285,7 +6296,7 @@ function mkDraftReadout(){
     if(MK.hover) pts.push([MK.hover.fx, MK.hover.fy]);
     mkSetReadout("Distance: "+mkDistText(mkDistFt(pts))+" · "+d.pts.length+" pt"+(d.pts.length===1?"":"s")+" — double-click or Finish to pin the label");
   } else if(d.kind==="area"){
-    mkSetReadout(d.pts.length>=3 ? "Area so far: "+mkAreaText(mkAreaSF(d.pts))+" · click the first point or Finish to close" : "Area: click the corners of the area to measure");
+    mkSetReadout(d.pts.length>=3 ? "Area so far: "+mkAreaText(mkAreaSF(d.pts), MK.areaDepth||0)+" · click the first point or Finish to close" : "Area: click the corners of the area to measure");
   } else if(d.kind==="polyline"){
     mkSetReadout("Polyline: "+d.pts.length+" pt"+(d.pts.length===1?"":"s")+" · length "+mkDistText(mkDistFt(d.pts))+" — double-click or Finish to end");
   }
@@ -6472,7 +6483,7 @@ function mkDescribe(m){
   if(m.kind==="text" || m.kind==="callout") return m.text||"";
   if(m.kind==="count") return (m.group||"Count 1")+" #"+(m.n||1);
   if(m.kind==="dist") return mkDistText(mkDistFt(m.pts));
-  if(m.kind==="area") return mkAreaText(mkAreaSF(m.pts));
+  if(m.kind==="area") return mkAreaText(mkAreaSF(m.pts), m.depthIn||0);
   if(m.kind==="stamp") return m.label||m.prefix||"Stamp";
   if(m.kind==="initials") return m.text||"";
   if(m.kind==="sign") return "Signed";
@@ -6616,6 +6627,11 @@ function mkDeleteById(id){
   $("mkHiColors").addEventListener("click", function(e){
     var b=e.target.closest ? e.target.closest("[data-hicolor]") : null;
     if(b){ MK.hlColor=b.getAttribute("data-hicolor"); mkSetTool("highlight"); }
+  });
+  /* area depth (inches) -> cubic yards on area measurements */
+  $("mkDepthIn").addEventListener("change", function(){
+    MK.areaDepth=Math.max(0, parseFloat(this.value)||0);
+    if(MK.draft && MK.draft.kind==="area") mkDraftReadout();
   });
   /* count group name */
   $("mkCountGroup").addEventListener("change", function(){
