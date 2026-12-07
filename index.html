@@ -909,6 +909,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <button class="mkbtn" type="button" data-mktool="arrow" title="Drag an arrow">Arrow</button>
         <button class="mkbtn" type="button" data-mktool="revcloud" title="Revision cloud — drag a box around the change">Rev cloud</button>
         <button class="mkbtn" type="button" data-mktool="callout" title="Callout — drag from the thing to the note, then type">Callout</button>
+        <button class="mkbtn" type="button" data-mktool="cover" title="Cover-up — drag a paper-colored patch over print content, then type or draw over it">Cover-up</button>
         <button class="mkbtn" type="button" data-mktool="count" title="Count — click to drop numbered markers into the current group">Count</button>
         <input type="text" id="mkCountGroup" value="Count 1" maxlength="24" aria-label="Count group name" title="Count group name" style="width:7.5rem;flex:none" />
         <button class="mkbtn" type="button" data-mktool="initials" title="Initials stamp — tap to sign off with your initials">Initials</button>
@@ -1108,7 +1109,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <h3>Initials &amp; signature</h3>
       <p>Set your initials in the Style row (or the Account tab) and every markup you make carries a small initials tag on the sheet and in print — the review trail. The <strong>Initials</strong> stamp signs off anywhere with one tap. Draw your <strong>signature</strong> once in the Account tab (Review Identity) and the <strong>Signature</strong> tool stamps it onto any sheet, resizable, printing with the set.</p>
       <h3>Trade toolboxes</h3>
-      <p>One markup engine, trade presets on top — pick <strong>Civil, Plumbing, Electrical, Landscape, Demolition, Erosion Control or General</strong> and the palette swaps to that trade's line presets (a polyline that starts in the trade's color, labelled with the line's name) and symbol stamps: cleanouts, valves and backflows for plumbing; panels, poles and junction boxes for electrical; trees and irrigation heads for landscape; X marks and hazard stamps for demolition; silt fence, inlet protection and check dams for erosion control. Stamps drop at a click, in plan-symbol style, and repeat as fast as you click.</p>
+      <p>One markup engine, trade presets on top — the picker is grouped <strong>Site Trades / Building Trades / General</strong> and covers inside and outside work alike: Civil / Site, Plumbing and Electrical (each in Exterior and Interior flavors), Landscape, Demolition, Erosion Control, Framing / Carpentry, Foundation / Concrete and Masonry / Brick. Each toolbox swaps in that trade's line presets (a polyline that starts in the trade's color, labelled with the line's name) and symbol stamps in standard plan conventions: cleanouts, valves and backflows for plumbing; water closets, tubs and water heaters for interior plumbing; panels, outlets, switches and detectors for interior electrical; headers, beams and door swings for framing; footings and piers for foundation; brick and block walls for masonry. Stamps drop at a click and repeat as fast as you click. Interior trades work over an imported floor plan exactly like site trades work over a topo sheet.</p>
     </section>
 
     <section class="block">
@@ -5535,7 +5536,7 @@ function mkSignature(){ return mkLSGet("sitesheets.mk.signature"); }
 var MK_PLAN_TYPES = { topo:1, demo:1, grading:1, utility:1, erosion:1, site:1, detail:1 };
 var MK_COLORS = ["#e03131","#f08c00","#1971c2","#2f9e44","#9333ea","#0e7c86","#111111","#ffffff"];
 var MK_TRADES = {
-  general: { label:"General", hint:"Everyday redlines and utility marks in APWA colors.",
+  general: { label:"General", group:"General", hint:"Everyday redlines and utility marks in APWA colors.",
     lines:[
       {id:"water", label:"Water", color:"#0044FF"}, {id:"sewer", label:"Sewer", color:"#00AA00"},
       {id:"electric", label:"Electric", color:"#FF0000"}, {id:"gas", label:"Gas / Oil", color:"#D9A400"},
@@ -5549,7 +5550,7 @@ var MK_TRADES = {
       {id:"junction", label:"Junction box", prefix:"JB", color:"#FF8000"}, {id:"transformer", label:"Transformer", prefix:"XFMR", color:"#c62f1d"},
       {id:"xmark", label:"X mark", prefix:"X", color:"#e03131"}, {id:"flowarrow", label:"Flow arrow", prefix:"FLOW", color:"#0e7c86"}
     ]},
-  civil: { label:"Civil", hint:"Structures, curb and pavement marks for site civil sheets.",
+  civil: { label:"Civil / Site", group:"Site Trades", hint:"Structures, curb and pavement marks for site civil sheets.",
     lines:[
       {id:"curb", label:"Curb", color:"#455A64"}, {id:"eop", label:"Edge of pavement", color:"#212121"},
       {id:"cl", label:"Centerline", color:"#1E88E5", dash:"0.18 0.05 0.03 0.05"},
@@ -5562,7 +5563,7 @@ var MK_TRADES = {
       {id:"controlpt", label:"Control point", prefix:"CP", color:"#FF44AA"}, {id:"bench", label:"Benchmark", prefix:"BM", color:"#FF44AA"},
       {id:"sign", label:"Sign", prefix:"SIGN", color:"#f08c00"}, {id:"flowarrow", label:"Flow arrow", prefix:"FLOW", color:"#0e7c86"}
     ]},
-  plumbing: { label:"Plumbing", hint:"Pipe runs, cleanouts, valves and fixtures.",
+  plumbing: { label:"Plumbing — Exterior", group:"Site Trades", hint:"Services, mains, cleanouts and valves outside the building.",
     lines:[
       {id:"water", label:"Water", color:"#0044FF"}, {id:"sewer", label:"Sewer", color:"#00AA00"},
       {id:"storm", label:"Storm", color:"#00CCCC"}, {id:"gas", label:"Gas", color:"#D9A400"},
@@ -5574,7 +5575,7 @@ var MK_TRADES = {
       {id:"fixture", label:"Fixture", prefix:"FIX", color:"#0044FF"}, {id:"floordrain", label:"Floor drain", prefix:"FD", color:"#455A64"},
       {id:"wvalve", label:"Gate valve", prefix:"GV", color:"#0044FF"}
     ]},
-  electrical: { label:"Electrical", hint:"Conduit runs, panels, poles and boxes.",
+  electrical: { label:"Electrical — Exterior", group:"Site Trades", hint:"Poles, conduit runs, transformers and handholes outside the building.",
     lines:[
       {id:"primary", label:"Primary", color:"#FF0000"}, {id:"secondary", label:"Secondary", color:"#FF8000"},
       {id:"trench", label:"Conduit trench", color:"#D9A400", dash:"0.16 0.06"}, {id:"duct", label:"Duct bank", color:"#B71C1C"}
@@ -5585,7 +5586,7 @@ var MK_TRADES = {
       {id:"junction", label:"Junction box", prefix:"JB", color:"#c62f1d"}, {id:"meter", label:"Meter", prefix:"MTR", color:"#c62f1d"},
       {id:"vault", label:"Vault / handhole", prefix:"VLT", color:"#FF8000"}
     ]},
-  landscape: { label:"Landscape", hint:"Plantings, irrigation and hardscape marks.",
+  landscape: { label:"Landscape", group:"Site Trades", hint:"Plantings, irrigation and hardscape marks.",
     lines:[
       {id:"irrmain", label:"Irrigation main", color:"#0044FF"}, {id:"irrlat", label:"Irrigation lateral", color:"#4dabf7", dash:"0.12 0.05"},
       {id:"edging", label:"Edging", color:"#7A4A1E"}, {id:"lighting", label:"Lighting", color:"#FF8000"}
@@ -5595,16 +5596,17 @@ var MK_TRADES = {
       {id:"irrhead", label:"Irrigation head", prefix:"IRR", color:"#0044FF"}, {id:"boulder", label:"Boulder", prefix:"BLDR", color:"#777777"},
       {id:"bed", label:"Planting bed", prefix:"BED", color:"#880088"}, {id:"lightpole", label:"Light", prefix:"LT", color:"#FF8000"}
     ]},
-  demolition: { label:"Demolition", hint:"Demo limits, hazards and cut/cap points.",
+  demolition: { label:"Demolition", group:"Site Trades", hint:"Demo limits, hazards and cut/cap points.",
     lines:[
       {id:"demobnd", label:"Demo boundary", color:"#FF0000", dash:"0.16 0.06"},
       {id:"cutcap", label:"Cut & cap", color:"#D9A400"}, {id:"haul", label:"Haul route", color:"#FF8000"}
     ],
     stamps:[
       {id:"xmark", label:"Structure to demo", prefix:"DEMO", color:"#FF0000"}, {id:"hazard", label:"Hazard", prefix:"HAZ", color:"#FF8000"},
-      {id:"cutcap", label:"Cut / cap point", prefix:"CAP", color:"#D9A400"}, {id:"debris", label:"Debris pile", prefix:"DEBRIS", color:"#7A4A1E"}
+      {id:"cutcap", label:"Cut / cap point", prefix:"CAP", color:"#D9A400"}, {id:"debris", label:"Debris pile", prefix:"DEBRIS", color:"#7A4A1E"},
+      {id:"sawcut", glyph:"ctrljoint", label:"Sawcut", prefix:"SAW", color:"#FF0000"}
     ]},
-  erosion: { label:"Erosion Control", hint:"Silt fence, inlet protection and sediment controls.",
+  erosion: { label:"Erosion Control", group:"Site Trades", hint:"Silt fence, inlet protection and sediment controls.",
     lines:[
       {id:"siltfence", label:"Silt fence", color:"#FF9800"}, {id:"diversion", label:"Diversion berm / swale", color:"#8D6E63"},
       {id:"treefence", label:"Tree protection fence", color:"#4CAF50"}
@@ -5613,6 +5615,61 @@ var MK_TRADES = {
       {id:"siltfence", label:"Silt fence point", prefix:"SF", color:"#FF9800"}, {id:"inletprot", label:"Inlet protection", prefix:"INP", color:"#FF9800"},
       {id:"checkdam", label:"Check dam", prefix:"CHK", color:"#8D6E63"}, {id:"sedtrap", label:"Sediment trap", prefix:"ST", color:"#78909C"},
       {id:"treeprot", label:"Tree protection", prefix:"TP", color:"#4CAF50"}, {id:"insp", label:"Inspection point", prefix:"INSP", color:"#E53935"}
+    ]},
+  plumbingInt: { label:"Plumbing — Interior", group:"Building Trades", hint:"Rough-in and fixture symbols for floor plans — water closet, lav, tub, shower, water heater.",
+    lines:[
+      {id:"cw", label:"Cold water", color:"#0044FF"}, {id:"hw", label:"Hot water", color:"#FF0000"},
+      {id:"san", label:"Sanitary", color:"#00AA00"}, {id:"vent", label:"Vent", color:"#9333ea", dash:"0.14 0.06"}
+    ],
+    stamps:[
+      {id:"wc", label:"Water closet", prefix:"WC", color:"#0044FF"}, {id:"lav", label:"Lavatory", prefix:"LAV", color:"#0044FF"},
+      {id:"tub", label:"Tub", prefix:"TUB", color:"#0044FF"}, {id:"shower", label:"Shower", prefix:"SHWR", color:"#0044FF"},
+      {id:"floordrain", label:"Floor drain", prefix:"FD", color:"#455A64"}, {id:"waterheater", label:"Water heater", prefix:"WH", color:"#c62f1d"},
+      {id:"hosebibb", label:"Hose bibb", prefix:"HB", color:"#0044FF"}, {id:"valve", label:"Shutoff", prefix:"SO", color:"#0044FF"},
+      {id:"cleanout", label:"Cleanout", prefix:"CO", color:"#2f9e44"}
+    ]},
+  electricalInt: { label:"Electrical — Interior", group:"Building Trades", hint:"Devices and fixtures for floor plans — outlets, switches, lights, detectors.",
+    lines:[
+      {id:"switchleg", label:"Switch leg", color:"#FF8000", dash:"0.14 0.06"}, {id:"homerun", label:"Home run", color:"#FF0000"},
+      {id:"conduit", label:"Conduit", color:"#D9A400"}
+    ],
+    stamps:[
+      {id:"panel", label:"Panel", prefix:"PNL", color:"#c62f1d"}, {id:"outlet", label:"Duplex outlet", prefix:"OUT", color:"#c62f1d"},
+      {id:"gfci", glyph:"outlet", label:"GFCI outlet", prefix:"GFI", color:"#c62f1d"}, {id:"switch", label:"Switch", prefix:"SW", color:"#FF8000"},
+      {id:"switch3", glyph:"switch", label:"3-way switch", prefix:"S3", color:"#FF8000"}, {id:"lightfix", label:"Light fixture", prefix:"LT", color:"#D9A400"},
+      {id:"recessed", label:"Recessed light", prefix:"REC", color:"#D9A400"}, {id:"fan", label:"Ceiling fan", prefix:"FAN", color:"#455A64"},
+      {id:"detector", label:"Smoke detector", prefix:"SD", color:"#c62f1d"}, {id:"codet", glyph:"detector", label:"CO detector", prefix:"CO", color:"#455A64"}
+    ]},
+  framing: { label:"Framing / Carpentry", group:"Building Trades", hint:"Walls, headers, beams, joists, doors and windows.",
+    lines:[
+      {id:"studwall", label:"Stud wall", color:"#7A4A1E"}, {id:"beamline", label:"Beam line", color:"#B71C1C", dash:"0.18 0.05 0.03 0.05"},
+      {id:"joistrun", label:"Joist run", color:"#1E88E5"}
+    ],
+    stamps:[
+      {id:"studwall", label:"Stud wall", prefix:"WALL", color:"#7A4A1E"}, {id:"header", label:"Header", prefix:"HDR", color:"#7A4A1E"},
+      {id:"beam", label:"Beam", prefix:"BM", color:"#B71C1C"}, {id:"joist", label:"Joist direction", prefix:"JOIST", color:"#1E88E5"},
+      {id:"door", label:"Door swing", prefix:"DR", color:"#455A64"}, {id:"window", label:"Window", prefix:"WIN", color:"#455A64"},
+      {id:"stairs", label:"Stairs", prefix:"STAIR", color:"#455A64"}
+    ]},
+  foundation: { label:"Foundation / Concrete", group:"Building Trades", hint:"Footings, foundation walls, piers, grade beams and joints.",
+    lines:[
+      {id:"footing", label:"Footing", color:"#616161", dash:"0.16 0.06"}, {id:"gradebeam", label:"Grade beam", color:"#424242"},
+      {id:"ctrljoint", label:"Control joint", color:"#1E88E5", dash:"0.14 0.06"}
+    ],
+    stamps:[
+      {id:"footing", label:"Footing", prefix:"FTG", color:"#616161"}, {id:"foundwall", label:"Foundation wall", prefix:"FW", color:"#424242"},
+      {id:"pier", label:"Pier", prefix:"PIER", color:"#616161"}, {id:"gradebeam", label:"Grade beam", prefix:"GB", color:"#424242"},
+      {id:"rebar", label:"Rebar", prefix:"REBAR", color:"#455A64"}, {id:"ctrljoint", label:"Control joint", prefix:"CJ", color:"#1E88E5"}
+    ]},
+  masonry: { label:"Masonry / Brick", group:"Building Trades", hint:"Brick and block walls, lintels, veneer and joints.",
+    lines:[
+      {id:"brickwall", label:"Brick wall", color:"#B71C1C"}, {id:"blockwall", label:"Block wall", color:"#616161"},
+      {id:"veneer", label:"Veneer", color:"#FF8000"}
+    ],
+    stamps:[
+      {id:"brickwall", label:"Brick wall", prefix:"BRK", color:"#B71C1C"}, {id:"blockwall", label:"Block wall", prefix:"CMU", color:"#616161"},
+      {id:"lintel", label:"Lintel", prefix:"LNT", color:"#455A64"}, {id:"ctrljoint", label:"Control joint", prefix:"CJ", color:"#1E88E5"},
+      {id:"veneer", label:"Veneer", prefix:"VEN", color:"#FF8000"}
     ]}
 };
 function mkTrade(){ return MK_TRADES[MK.trade]||MK_TRADES.general; }
@@ -5654,7 +5711,7 @@ function mkLabelSVG(x, y, text, fs, col, halo){
   return '<text x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+col+'" font-family="IBM Plex Mono, monospace" style="paint-order:stroke" stroke="'+halo+'" stroke-width="'+(fs*0.24).toFixed(3)+'">'+esc(text)+'</text>';
 }
 function mkGlyphSVG(m, X, Y, blueprint){
-  var sym=m.stamp, col=m.color||"#e03131", hs=m.hs||0.11, rot=m.rot||0;
+  var sym=m.glyph||m.stamp, col=m.color||"#e03131", hs=m.hs||0.11, rot=m.rot||0;
   var out="";
   if(STRUCT_TYPES[sym]){
     var core=structSymbolSVG(sym, X.toFixed(2), Y.toFixed(2), hs.toFixed(3), col, blueprint?"#17457c":"#ffffff");
@@ -5688,6 +5745,35 @@ function mkGlyphSVG(m, X, Y, blueprint){
       case "treeprot": g='<rect x="-0.9" y="-0.9" width="1.8" height="1.8" '+w+'/><circle cx="0" cy="0" r="0.5" '+w+'/><line x1="0" y1="0.5" x2="0" y2="0.85" '+w+'/>'; break;
       case "debris": g='<path d="M-0.92 0.7 L0 -0.62 L0.92 0.7 Z" '+w+'/><line x1="-0.5" y1="0.7" x2="0.15" y2="-0.05" '+w+'/>'; break;
       case "insp": g='<circle cx="0" cy="0" r="0.82" '+w+'/><line x1="0" y1="-0.45" x2="0" y2="0.12" '+w+'/><circle cx="0" cy="0.48" r="0.09" fill="'+col+'" stroke="none"/>'; break;
+      case "wc": g='<rect x="-0.52" y="-0.95" width="1.04" height="0.42" '+w+'/><ellipse cx="0" cy="0.22" rx="0.52" ry="0.66" '+w+'/>'; break;
+      case "lav": g='<rect x="-0.8" y="-0.6" width="1.6" height="1.2" '+w+'/><ellipse cx="0" cy="0" rx="0.48" ry="0.33" '+w+'/>'; break;
+      case "tub": g='<rect x="-0.95" y="-0.55" width="1.9" height="1.1" rx="0.28" '+w+'/><rect x="-0.78" y="-0.38" width="1.56" height="0.76" rx="0.2" '+w+'/>'; break;
+      case "shower": g='<rect x="-0.85" y="-0.85" width="1.7" height="1.7" '+w+'/><line x1="-0.85" y1="-0.85" x2="0.85" y2="0.85" '+w+'/><line x1="0.85" y1="-0.85" x2="-0.85" y2="0.85" '+w+'/><circle cx="0.55" cy="0.55" r="0.14" '+w+'/>'; break;
+      case "waterheater": g='<circle cx="0" cy="0" r="0.82" '+w+'/><circle cx="0" cy="0" r="0.52" '+w+'/>'; break;
+      case "hosebibb": g='<circle cx="0" cy="-0.25" r="0.34" '+w+'/><line x1="0" y1="0.09" x2="0" y2="0.7" '+w+'/><line x1="-0.28" y1="0.7" x2="0.28" y2="0.7" '+w+'/>'; break;
+      case "outlet": g='<circle cx="0" cy="-0.15" r="0.45" '+w+'/><line x1="-0.22" y1="0.3" x2="-0.22" y2="0.85" '+w+'/><line x1="0.22" y1="0.3" x2="0.22" y2="0.85" '+w+'/>'; break;
+      case "switch": g='<circle cx="-0.55" cy="0.55" r="0.13" fill="'+col+'" stroke="none"/><line x1="-0.55" y1="0.55" x2="0.45" y2="-0.55" '+w+'/><circle cx="0.55" cy="-0.62" r="0.13" fill="'+col+'" stroke="none"/>'; break;
+      case "lightfix": g='<circle cx="0" cy="0" r="0.52" '+w+'/><line x1="-0.95" y1="-0.95" x2="-0.68" y2="-0.68" '+w+'/><line x1="0.95" y1="-0.95" x2="0.68" y2="-0.68" '+w+'/><line x1="-0.95" y1="0.95" x2="-0.68" y2="0.68" '+w+'/><line x1="0.95" y1="0.95" x2="0.68" y2="0.68" '+w+'/>'; break;
+      case "recessed": g='<circle cx="0" cy="0" r="0.62" '+w+'/><path d="M-0.62 0 A 0.62 0.62 0 0 0 0.62 0 Z" fill="'+col+'" stroke="none" opacity="0.55"/>'; break;
+      case "fan": g='<circle cx="0" cy="0" r="0.3" '+w+'/><path d="M0 -0.3 L0.18 -0.85 M0.26 0.15 L0.85 0.3 M-0.26 0.15 L-0.85 0.3" '+w+'/><circle cx="0" cy="0" r="0.85" '+w+' stroke-dasharray="0.14 0.12"/>'; break;
+      case "detector": g='<circle cx="0" cy="0" r="0.78" '+w+'/><circle cx="-0.25" cy="-0.2" r="0.09" fill="'+col+'" stroke="none"/><circle cx="0.25" cy="-0.2" r="0.09" fill="'+col+'" stroke="none"/><circle cx="0" cy="0.28" r="0.09" fill="'+col+'" stroke="none"/>'; break;
+      case "studwall": g='<line x1="-0.95" y1="-0.28" x2="0.95" y2="-0.28" '+w+'/><line x1="-0.95" y1="0.28" x2="0.95" y2="0.28" '+w+'/><line x1="-0.6" y1="-0.28" x2="-0.6" y2="0.28" '+w+'/><line x1="0" y1="-0.28" x2="0" y2="0.28" '+w+'/><line x1="0.6" y1="-0.28" x2="0.6" y2="0.28" '+w+'/>'; break;
+      case "header": g='<rect x="-0.95" y="-0.3" width="1.9" height="0.6" '+w+'/><line x1="-0.95" y1="0" x2="0.95" y2="0" '+w+'/>'; break;
+      case "beam": g='<rect x="-0.95" y="-0.35" width="1.9" height="0.7" '+w+'/><line x1="-0.95" y1="0" x2="0.95" y2="0" '+w+' stroke-dasharray="0.3 0.14 0.06 0.14"/>'; break;
+      case "joist": g='<line x1="-0.9" y1="0" x2="0.62" y2="0" '+w+'/><path d="M0.62 -0.22 L0.95 0 L0.62 0.22" '+w+'/><line x1="-0.45" y1="-0.4" x2="-0.45" y2="0.4" '+w+'/><line x1="0.05" y1="-0.4" x2="0.05" y2="0.4" '+w+'/>'; break;
+      case "door": g='<line x1="-0.72" y1="0.78" x2="-0.72" y2="-0.62" '+w+'/><path d="M-0.72 -0.62 A 1.4 1.4 0 0 1 0.68 0.78" '+w+'/><line x1="-0.72" y1="0.78" x2="-0.95" y2="0.78" '+w+'/>'; break;
+      case "window": g='<rect x="-0.95" y="-0.3" width="1.9" height="0.6" '+w+'/><line x1="-0.95" y1="-0.1" x2="0.95" y2="-0.1" '+w+'/><line x1="-0.95" y1="0.1" x2="0.95" y2="0.1" '+w+'/>'; break;
+      case "stairs": g='<line x1="-0.8" y1="-0.7" x2="0.8" y2="-0.7" '+w+'/><line x1="-0.8" y1="-0.25" x2="0.8" y2="-0.25" '+w+'/><line x1="-0.8" y1="0.2" x2="0.8" y2="0.2" '+w+'/><line x1="-0.8" y1="0.65" x2="0.8" y2="0.65" '+w+'/><path d="M0 0.95 L0 -0.5 M-0.16 -0.32 L0 -0.55 L0.16 -0.32" '+w+'/>'; break;
+      case "footing": g='<line x1="-0.95" y1="-0.3" x2="0.95" y2="-0.3" '+w+' stroke-dasharray="0.22 0.12"/><line x1="-0.95" y1="0.3" x2="0.95" y2="0.3" '+w+' stroke-dasharray="0.22 0.12"/><line x1="-0.5" y1="-0.55" x2="-0.5" y2="0.55" '+w+'/><line x1="0.5" y1="-0.55" x2="0.5" y2="0.55" '+w+'/>'; break;
+      case "foundwall": g='<line x1="-0.95" y1="-0.22" x2="0.95" y2="-0.22" '+w+'/><line x1="-0.95" y1="0.22" x2="0.95" y2="0.22" '+w+'/><rect x="-0.95" y="-0.22" width="1.9" height="0.44" fill="'+col+'" stroke="none" opacity="0.18"/>'; break;
+      case "pier": g='<rect x="-0.6" y="-0.6" width="1.2" height="1.2" '+w+'/><line x1="-0.6" y1="-0.6" x2="0.6" y2="0.6" '+w+'/><line x1="0.6" y1="-0.6" x2="-0.6" y2="0.6" '+w+'/>'; break;
+      case "gradebeam": g='<rect x="-0.95" y="-0.4" width="1.9" height="0.8" '+w+'/><line x1="-0.95" y1="0.4" x2="-0.35" y2="-0.4" '+w+'/><line x1="-0.25" y1="0.4" x2="0.35" y2="-0.4" '+w+'/><line x1="0.45" y1="0.4" x2="0.95" y2="-0.1" '+w+'/>'; break;
+      case "rebar": g='<line x1="-0.55" y1="0.8" x2="-0.55" y2="-0.55" '+w+'/><line x1="0" y1="0.8" x2="0" y2="-0.55" '+w+'/><line x1="0.55" y1="0.8" x2="0.55" y2="-0.55" '+w+'/><path d="M-0.55 -0.55 L-0.3 -0.8 M0 -0.55 L0.25 -0.8 M0.55 -0.55 L0.8 -0.8" '+w+'/>'; break;
+      case "ctrljoint": g='<path d="M-0.95 0 L-0.35 0 L-0.18 -0.3 L-0.01 0 L0.35 0 L0.52 -0.3 L0.69 0 L0.95 0" '+w+'/>'; break;
+      case "brickwall": g='<line x1="-0.95" y1="-0.26" x2="0.95" y2="-0.26" '+w+'/><line x1="-0.95" y1="0.26" x2="0.95" y2="0.26" '+w+'/><path d="M-0.7 -0.26 L-0.45 0.26 M-0.1 -0.26 L0.15 0.26 M0.5 -0.26 L0.75 0.26" '+w+'/>'; break;
+      case "blockwall": g='<line x1="-0.95" y1="-0.26" x2="0.95" y2="-0.26" '+w+'/><line x1="-0.95" y1="0.26" x2="0.95" y2="0.26" '+w+'/><line x1="-0.48" y1="-0.26" x2="-0.48" y2="0.26" '+w+'/><line x1="0" y1="-0.26" x2="0" y2="0.26" '+w+'/><line x1="0.48" y1="-0.26" x2="0.48" y2="0.26" '+w+'/>'; break;
+      case "lintel": g='<rect x="-0.95" y="-0.22" width="1.9" height="0.44" '+w+'/><rect x="-0.95" y="-0.22" width="0.3" height="0.44" fill="'+col+'" stroke="none" opacity="0.5"/><rect x="0.65" y="-0.22" width="0.3" height="0.44" fill="'+col+'" stroke="none" opacity="0.5"/>'; break;
+      case "veneer": g='<line x1="-0.95" y1="-0.15" x2="0.95" y2="-0.15" '+w+'/><line x1="-0.95" y1="0.2" x2="0.95" y2="0.2" '+w+' stroke-dasharray="0.05 0.16"/>'; break;
       default: g='<circle cx="0" cy="0" r="0.8" '+w+'/><circle cx="0" cy="0" r="0.12" fill="'+col+'" stroke="none"/>';
     }
     out='<g transform="translate('+X.toFixed(2)+' '+Y.toFixed(2)+') rotate('+rot+') scale('+hs.toFixed(3)+')">'+g+'</g>';
@@ -5762,6 +5848,10 @@ function mkShapeSVG(m, SX, SY, scale, blueprint){
       var mx=(SX(m.pts[bi-1][0])+SX(m.pts[bi][0]))/2, my=(SY(m.pts[bi-1][1])+SY(m.pts[bi][1]))/2;
       o+=mkLabelSVG(mx, my-0.05, String(m.label).toUpperCase(), 0.082, col, halo);
     }
+  } else if(m.kind==="cover"){
+    var kx1=Math.min(SX(m.pts[0][0]), SX(m.pts[1][0])), kx2=Math.max(SX(m.pts[0][0]), SX(m.pts[1][0]));
+    var ky1=Math.min(SY(m.pts[0][1]), SY(m.pts[1][1])), ky2=Math.max(SY(m.pts[0][1]), SY(m.pts[1][1]));
+    o+='<rect x="'+kx1.toFixed(2)+'" y="'+ky1.toFixed(2)+'" width="'+(kx2-kx1).toFixed(2)+'" height="'+(ky2-ky1).toFixed(2)+'" fill="#ffffff"/>';
   } else if(m.kind==="rect" || m.kind==="ellipse"){
     var x1=Math.min(SX(m.pts[0][0]), SX(m.pts[1][0])), x2=Math.max(SX(m.pts[0][0]), SX(m.pts[1][0]));
     var y1=Math.min(SY(m.pts[0][1]), SY(m.pts[1][1])), y2=Math.max(SY(m.pts[0][1]), SY(m.pts[1][1]));
@@ -5849,7 +5939,7 @@ function mkHitSVG(m, SX, SY, scale){
   if(m.kind==="area"){
     return '<polygon points="'+mkPtStr(m.pts, SX, SY)+'" fill="#000" fill-opacity="0" stroke="#000" stroke-opacity="0" stroke-width="0.22" pointer-events="all"'+id+'/>';
   }
-  if(m.kind==="rect"||m.kind==="ellipse"){
+  if(m.kind==="rect"||m.kind==="ellipse"||m.kind==="cover"){
     var x1=Math.min(SX(m.pts[0][0]),SX(m.pts[1][0])), x2=Math.max(SX(m.pts[0][0]),SX(m.pts[1][0]));
     var y1=Math.min(SY(m.pts[0][1]),SY(m.pts[1][1])), y2=Math.max(SY(m.pts[0][1]),SY(m.pts[1][1]));
     if(m.kind==="rect") return '<rect x="'+x1.toFixed(2)+'" y="'+y1.toFixed(2)+'" width="'+(x2-x1).toFixed(2)+'" height="'+(y2-y1).toFixed(2)+'" fill="#000" fill-opacity="0" pointer-events="all"'+id+'/>';
@@ -5871,7 +5961,7 @@ function mkSelSVG(m, SX, SY, scale){
   var bb=mkBBoxIn(m, SX, SY, scale);
   var x1=bb.x1-0.05, x2=bb.x2+0.05, y1=bb.y1-0.05, y2=bb.y2+0.05;
   var o='<rect x="'+x1.toFixed(2)+'" y="'+y1.toFixed(2)+'" width="'+(x2-x1).toFixed(2)+'" height="'+(y2-y1).toFixed(2)+'" fill="none" stroke="#1971c2" stroke-width="0.015" stroke-dasharray="0.05 0.035" pointer-events="none"/>';
-  var vertexKinds={line:1,arrow:1,polyline:1,freehand:1,rect:1,ellipse:1,dist:1,area:1,revcloud:1,callout:1,sign:1};
+  var vertexKinds={line:1,arrow:1,polyline:1,freehand:1,rect:1,ellipse:1,dist:1,area:1,revcloud:1,callout:1,sign:1,cover:1};
   if(vertexKinds[m.kind]){
     m.pts.forEach(function(p,i){
       var hx=SX(p[0]), hy=SY(p[1]);
@@ -6209,7 +6299,7 @@ function mkPointerDown(e){
   if(tool==="stamp"){
     if(!mkInDraw(pt)) return;
     var pr=mkStampPreset(MK.stampId); if(!pr) return;
-    mkCommitNew({ id:nextUid(), kind:"stamp", stamp:pr.id, prefix:pr.prefix, label:pr.label, color:pr.color, lw:MK.lw, pts:[[pt.fx,pt.fy]], rot:0, hs:0.11 });
+    mkCommitNew({ id:nextUid(), kind:"stamp", stamp:pr.id, glyph:pr.glyph||pr.id, prefix:pr.prefix, label:pr.label, color:pr.color, lw:MK.lw, pts:[[pt.fx,pt.fy]], rot:0, hs:0.11 });
     e.preventDefault(); return;
   }
   if(tool==="text"){
@@ -6237,7 +6327,7 @@ function mkPointerDown(e){
     mkCommitNew({ id:nextUid(), kind:"sign", img:sig, color:MK.color, lw:MK.lw, pts:[[pt.fx,pt.fy],[pt.fx+gw, pt.fy-gh]] });
     e.preventDefault(); return;
   }
-  if(tool==="line"||tool==="arrow"||tool==="rect"||tool==="ellipse"||tool==="revcloud"||tool==="callout"){
+  if(tool==="line"||tool==="arrow"||tool==="rect"||tool==="ellipse"||tool==="revcloud"||tool==="callout"||tool==="cover"){
     if(!mkInDraw(pt)) return;
     MK.draft=mkNewMarkup(tool, [[pt.fx,pt.fy],[pt.fx,pt.fy]]); MK.draft._draft=true;
     MK.drag={mode:"draw"};
@@ -6376,7 +6466,7 @@ document.addEventListener("keydown", function(e){
 
 /* ---------- markups list ---------- */
 var MK_KIND_LABELS = { line:"Line", polyline:"Polyline", rect:"Rectangle", ellipse:"Ellipse", freehand:"Free draw",
-  highlight:"Highlight", text:"Text", arrow:"Arrow", revcloud:"Rev cloud", callout:"Callout", count:"Count",
+  highlight:"Highlight", text:"Text", arrow:"Arrow", revcloud:"Rev cloud", callout:"Callout", cover:"Cover-up", count:"Count",
   stamp:"Stamp", initials:"Initials", sign:"Signature", dist:"Distance", area:"Area" };
 function mkDescribe(m){
   if(m.kind==="text" || m.kind==="callout") return m.text||"";
@@ -6415,8 +6505,18 @@ function mkDeleteById(id){
 /* ---------- init ---------- */
 (function mkInit(){
   var tradeSel=$("mkTrade");
+  var groupOrder=["General","Site Trades","Building Trades"], byGroup={};
   Object.keys(MK_TRADES).forEach(function(k){
-    var o=document.createElement("option"); o.value=k; o.textContent=MK_TRADES[k].label; tradeSel.appendChild(o);
+    var gname=MK_TRADES[k].group||"General";
+    (byGroup[gname]=byGroup[gname]||[]).push(k);
+  });
+  groupOrder.forEach(function(gname){
+    if(!byGroup[gname]) return;
+    var og=document.createElement("optgroup"); og.label=gname;
+    byGroup[gname].forEach(function(k){
+      var o=document.createElement("option"); o.value=k; o.textContent=MK_TRADES[k].label; og.appendChild(o);
+    });
+    tradeSel.appendChild(og);
   });
   tradeSel.value=MK.trade;
   $("mkColors").innerHTML=MK_COLORS.map(function(c){
