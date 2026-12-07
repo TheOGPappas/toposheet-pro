@@ -17,6 +17,9 @@
     --warn:#b3541e; --danger:#b3261e; --ok:#1e7a3c;
     --field:#fff; --field-line:#b6c1cb;
     --shadow:0 10px 34px rgba(16,32,48,.22);
+    --stage1:#3a4653; --stage2:#272f39;
+    --r:8px; --r-lg:12px;
+    --elev:0 1px 2px rgba(16,32,48,.07),0 4px 14px rgba(16,32,48,.06);
   }
   @media (prefers-color-scheme: dark){
     :root{
@@ -24,15 +27,18 @@
       --line:#333f4c; --line2:#455463; --accent:#3d84c6; --accent2:#2f6da8;
       --field:#141a21; --field-line:#3d4a59;
       --shadow:0 10px 34px rgba(0,0,0,.5);
+      --stage1:#0a0d11; --stage2:#05070a;
+      --elev:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
     }
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{font-family:"Barlow",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  body{font-family:Arial,Helvetica,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
   button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
   button{font-family:inherit;cursor:pointer}
-  input,select,textarea{font-family:inherit;font-size:.92rem;color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:6px;padding:.42rem .55rem;width:100%}
-  textarea{font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.45;resize:vertical}
+  input,select,textarea{font-family:inherit;font-size:.92rem;color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:var(--r);padding:.42rem .55rem;width:100%}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);outline:none}
+  textarea{font-size:.9rem;line-height:1.45;resize:vertical}
   input[type="file"]{padding:.35rem .5rem}
   input[type="range"]{padding:0;border:none;background:transparent}
   input[type="checkbox"]{width:1.15rem;height:1.15rem;accent-color:var(--accent);flex:none}
@@ -43,14 +49,16 @@
   .toolbar{position:sticky;top:52px;z-index:30;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
     padding:.55rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
   .toolbar .spacer{flex:1}
-  .btn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:7px;
-    padding:.45rem .85rem;font-weight:600;font-size:.9rem;display:inline-flex;align-items:center;gap:.45rem;min-height:2.5rem}
+  .btn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:var(--r);
+    padding:.45rem .85rem;font-weight:600;font-size:.9rem;display:inline-flex;align-items:center;gap:.45rem;min-height:2.5rem;
+    transition:border-color .15s,color .15s,background .15s,box-shadow .15s}
+  .btn:focus-visible,.mkbtn:focus-visible,.setChip:focus-visible,.tabbtn:focus-visible,.mkchip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .btn:hover{border-color:var(--accent);color:var(--accent)}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .btn.primary:hover{background:var(--accent2);color:#fff}
   .btn.small{min-height:2.25rem;padding:.3rem .65rem;font-size:.85rem}
   .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
-  .statusline{font-size:.83rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .statusline{font-size:.83rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
   /* ---------- layout ---------- */
   .layout{display:grid;grid-template-columns:348px minmax(0,1fr);gap:0;align-items:start}
@@ -62,10 +70,10 @@
     .workbench{padding:.8rem .5rem 2rem}
   }
   section.block{border-bottom:1px solid var(--line);padding:1rem 1rem .9rem}
-  section.block h2{font-family:"Barlow Condensed",sans-serif;font-size:1.06rem;font-weight:700;letter-spacing:.09em;
+  section.block h2{font-family:Arial,Helvetica,sans-serif;font-size:.98rem;font-weight:700;letter-spacing:.07em;
     text-transform:uppercase;color:var(--ink);margin:0 0 .75rem;display:flex;align-items:center;gap:.5rem}
   section.block h2 .n{display:inline-flex;align-items:center;justify-content:center;width:1.35rem;height:1.35rem;border-radius:50%;
-    background:var(--accent);color:#fff;font-family:"Barlow",sans-serif;font-size:.8rem;font-weight:700;letter-spacing:0}
+    background:var(--accent);color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:.8rem;font-weight:700;letter-spacing:0}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
   .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
   .field{margin-bottom:.6rem}
@@ -88,10 +96,10 @@
   .ptrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;line-height:1;min-height:2rem;border-radius:5px}
   .ptrow .del:hover{background:var(--panel2)}
   .selbar{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-top:.55rem}
-  .selbar .count{font-size:.82rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;margin-right:auto}
+  .selbar .count{font-size:.82rem;color:var(--ink2);margin-right:auto}
 
   /* contour builder + structures panels */
-  .subpanel{border:1px solid var(--line);border-radius:8px;padding:.65rem .7rem .35rem;margin-top:.6rem;background:var(--panel2)}
+  .subpanel{border:1px solid var(--line);border-radius:var(--r-lg);padding:.65rem .7rem .35rem;margin-top:.6rem;background:var(--panel2)}
   .subpanel h3{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 .55rem;color:var(--ink)}
   .structlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
   .structrow .stInp{display:inline-flex;align-items:center;gap:.22rem;font-size:.7rem;color:var(--muted);margin:.18rem .5rem 0 0}
@@ -106,19 +114,19 @@
   .photorow .prow select{flex:1;min-width:9rem;padding:.3rem;font-size:.76rem}
   .structrow:first-child{border-top:none}
   .structrow .sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.68rem;text-align:center;border:1.5px solid var(--accent);color:var(--accent);border-radius:5px;padding:.22rem 0}
-  .structrow .meta{color:var(--ink2);font-family:"IBM Plex Mono",monospace;font-size:.7rem}
+  .structrow .meta{color:var(--ink2);font-size:.72rem;font-variant-numeric:tabular-nums}
   .structrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;min-height:2rem;border-radius:5px}
   .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
   .placeHint{display:none;border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--panel));border-radius:8px;padding:.55rem .7rem;font-size:.85rem;margin-top:.55rem}
   .placeHint.on{display:block}
 
   /* saved jobs */
-  .savedlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .savedlist{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-top:.6rem}
   .savedrow{display:flex;gap:.45rem;align-items:center;padding:.45rem .55rem;border-top:1px solid var(--line);background:var(--panel)}
   .savedrow:first-child{border-top:none}
   .savedrow .nm{flex:1;min-width:0}
   .savedrow .nm strong{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .savedrow .nm .meta{display:block;font-size:.72rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .savedrow .nm .meta{display:block;font-size:.74rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .savedrow .del{border:none;background:transparent;color:var(--danger);font-size:1rem;line-height:1;min-height:2rem;min-width:2rem;border-radius:5px;flex:none}
   .savedrow .del:hover{background:var(--panel2)}
 
@@ -131,12 +139,17 @@
   .acctemail{font-weight:600;word-break:break-all}
 
   /* sheet zoom / pan */
-  .sheetTools{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
+  .sheetTools{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--elev);padding:.5rem .65rem}
   .sheetTools .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
   .sheetTools input[type="range"]{width:130px;flex:none}
-  .sheetTools .pct{font-family:"IBM Plex Mono",monospace;font-size:.85rem;min-width:3.4rem;text-align:center}
+  .sheetTools .pct{font-size:.85rem;font-weight:600;min-width:3.4rem;text-align:center;font-variant-numeric:tabular-nums}
   .sheetTools .hint2{font-size:.78rem;color:var(--ink2);margin-left:auto}
-  .sheetViewport{overflow:auto;border-radius:4px;scrollbar-gutter:stable}
+  /* the stage: a deliberate dark bench the sheet sits on — gestures on it
+     belong to the sheet (touch-action:none), never to the page zoom */
+  .sheetViewport{overflow:auto;border-radius:var(--r-lg);scrollbar-gutter:stable;touch-action:none;
+    background:linear-gradient(180deg,var(--stage1),var(--stage2));
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.28), inset 0 2px 14px rgba(0,0,0,.25);
+    padding:15px;display:flex}
   .sheetViewport.zoomed{max-height:calc(100vh - 192px)}
   .sheetViewport.panning{cursor:grabbing}
   .sheetViewport.placeMode{cursor:crosshair}
@@ -146,26 +159,26 @@
   .mapgrid .field{margin-bottom:.35rem}
 
   /* imported CAD / GIS layers */
-  .layerlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:.6rem}
+  .layerlist{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-top:.6rem}
   .layerrow{display:flex;gap:.5rem;align-items:center;padding:.4rem .55rem;border-top:1px solid var(--line);background:var(--panel);font-size:.85rem;cursor:pointer;min-height:2.25rem}
   .layerrow:first-child{border-top:none}
   .layerrow .sw{width:.95rem;height:.95rem;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
   .layerrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-  .layerrow .ct{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--ink2);flex:none}
+  .layerrow .ct{font-size:.74rem;color:var(--ink2);flex:none;font-variant-numeric:tabular-nums}
   .layerrow.off .nm,.layerrow.off .ct{opacity:.45}
-  .importSummary{font-family:"IBM Plex Mono",monospace;font-size:.76rem;color:var(--ink2);margin-top:.5rem;line-height:1.5}
+  .importSummary{font-size:.8rem;color:var(--ink2);margin-top:.5rem;line-height:1.5}
 
   /* ---------- sheet ---------- */
-  .sheetShadow{box-shadow:var(--shadow);background:#fff;margin:0 auto}
+  .sheetShadow{box-shadow:var(--shadow);background:#fff;margin:auto}
   .sheetShadow svg{display:block;width:100%;height:auto}
-  .sheetMeta{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center;margin:.7rem auto 0;max-width:900px;
-    font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink2)}
+  .sheetMeta{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;justify-content:center;margin:.7rem auto 0;max-width:900px;
+    font-size:.82rem;color:var(--ink2)}
   /* ---------- markup studio ---------- */
   .sheetShadow{position:relative}
   .sheetShadow [data-edit]{cursor:text}
   .sheetShadow [data-edit]:hover{opacity:.7}
-  #ileHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:55;background:rgba(18,32,48,.92);color:#eaf2fa;font-size:12px;padding:6px 10px;border-radius:20px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap}
-  #ileHint button{background:none;border:none;color:#9fc6ee;font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
+  #ileHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:55;background:rgba(18,32,48,.92);color:#eaf2fa;font-size:12px;padding:6px 10px;border-radius:20px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap;pointer-events:none}
+  #ileHint button{background:none;border:none;color:#9fc6ee;font-size:14px;cursor:pointer;padding:0 2px;line-height:1;pointer-events:auto}
   #mkOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none;z-index:5}
   .sheetShadow.mkOn #mkOverlay{pointer-events:auto}
   .sheetShadow.mkOn.mkDraw #mkOverlay{cursor:crosshair}
@@ -174,13 +187,13 @@
   #mkTextEd{position:absolute;z-index:6;display:none;background:rgba(255,255,255,.97);border:1.5px solid var(--accent);
     border-radius:4px;padding:2px 4px;font-family:Arial,Helvetica,sans-serif;font-weight:600;color:#16283c;
     min-width:120px;max-width:60%;resize:both;line-height:1.25}
-  .mkTools{max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
+  .mkTools{max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--elev);padding:.5rem .65rem}
   .mkTools .mkrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
   .mkTools .mkrow + .mkrow{margin-top:.45rem}
   .mkTools .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
   .mkTools .grp{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-left:.35rem}
   .mkTools .grp:first-child{margin-left:0}
-  .mkbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:7px;padding:.34rem .6rem;
+  .mkbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:var(--r);padding:.34rem .6rem;
     font-size:.82rem;font-weight:600;min-height:2.15rem;cursor:pointer;font-family:inherit;line-height:1.15}
   .mkbtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
   .mkbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -196,7 +209,7 @@
   .mkchip:hover{border-color:var(--accent)}
   .mkchip.active{background:var(--accent);border-color:var(--accent);color:#fff}
   .mkchip .dot{width:.62rem;height:.62rem;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
-  #mkReadout{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink);min-height:1.1rem}
+  #mkReadout{font-size:.82rem;font-weight:600;color:var(--ink);min-height:1.1rem;font-variant-numeric:tabular-nums}
   #mkReadout:empty{display:none}
   .mkHintLine{font-size:.78rem;color:var(--ink2)}
   .mkTools .mkMore{display:none}
@@ -214,13 +227,33 @@
   .mkItem .dot{width:.7rem;height:.7rem;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
   .mkItem .t{font-weight:700;font-size:.86rem;white-space:nowrap}
   .mkItem .d{flex:1;font-size:.83rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mkItem .by{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:700;color:var(--ink2)}
+  .mkItem .by{font-size:.74rem;font-weight:700;color:var(--ink2)}
   .mkItem .del{flex:none;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:6px;
     min-width:2.3rem;min-height:2.3rem;cursor:pointer;font-family:inherit}
   .mkItem .del:hover{border-color:var(--danger);color:var(--danger)}
   #sigPad{width:100%;max-width:520px;height:180px;background:#fff;border:1px solid var(--line2);border-radius:8px;touch-action:none;display:block}
   #sigPreview{max-width:260px;max-height:90px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
   @media print{ #mkOverlay{display:none !important} .mkTools{display:none !important} #mkTextEd{display:none !important} }
+
+  /* ---------- markup toolbar docking (desktop rails) ---------- */
+  @media (min-width:901px){
+    body[data-mkdock="left"] .workbench, body[data-mkdock="right"] .workbench{display:flex;flex-wrap:wrap;align-items:flex-start}
+    body[data-mkdock="left"] .workbench>*, body[data-mkdock="right"] .workbench>*{order:9}
+    body[data-mkdock="left"] .printHelp, body[data-mkdock="right"] .printHelp{order:0;flex:1 1 100%}
+    body[data-mkdock="left"] .setStrip, body[data-mkdock="right"] .setStrip{order:1;flex:1 1 100%}
+    body[data-mkdock="left"] .sheetTools, body[data-mkdock="right"] .sheetTools{order:2;flex:1 1 100%}
+    body[data-mkdock="left"] .sheetViewport{order:4;flex:1 1 0;min-width:0}
+    body[data-mkdock="right"] .sheetViewport{order:3;flex:1 1 0;min-width:0}
+    body[data-mkdock="left"] .mkTools{order:3;flex:0 0 248px;max-width:248px;margin:0 .8rem 0 0;
+      position:sticky;top:114px;max-height:calc(100vh - 132px);overflow-y:auto}
+    body[data-mkdock="right"] .mkTools{order:4;flex:0 0 248px;max-width:248px;margin:0 0 0 .8rem;
+      position:sticky;top:114px;max-height:calc(100vh - 132px);overflow-y:auto}
+    body[data-mkdock="left"] .sheetMeta, body[data-mkdock="right"] .sheetMeta{order:5;flex:1 1 100%}
+    body[data-mkdock="left"] #setStack, body[data-mkdock="right"] #setStack{order:6;flex:1 1 100%}
+    body[data-mkdock="left"] .mkTools .mkrow, body[data-mkdock="right"] .mkTools .mkrow{gap:.35rem}
+    body[data-mkdock="left"] .mkTools select, body[data-mkdock="right"] .mkTools select{max-width:100%}
+    body[data-mkdock="left"] .mkTools input[type="text"], body[data-mkdock="right"] .mkTools input[type="text"]{max-width:100%}
+  }
 
   .dropActive{outline:3px dashed var(--accent);outline-offset:-6px}
   .crswarn{display:none;margin:.55rem 0;padding:.55rem .65rem;border:1px solid #d8a13a;background:#fdf6e0;color:#5c430a;border-radius:.45rem;font-size:.86rem;line-height:1.45}
@@ -234,21 +267,26 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* sheet set */
-  .setlist{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .setlist{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--elev)}
   .setrow{display:flex;gap:.45rem;align-items:center;padding:.45rem .55rem;border-top:1px solid var(--line);background:var(--panel);cursor:pointer;min-height:2.6rem}
   .setrow:first-child{border-top:none}
   .setrow.active{background:color-mix(in srgb, var(--accent) 12%, var(--panel))}
-  .setrow .sno{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.78rem;color:var(--accent);min-width:2.7rem}
+  .setrow .sno{font-weight:700;font-size:.8rem;color:var(--accent);min-width:2.7rem}
   .setrow .stitle{flex:1;min-width:0}
   .setrow .stitle strong{display:block;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .setrow .stitle .meta{display:block;font-size:.7rem;color:var(--ink2);font-family:"IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .setrow .mini{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:5px;min-width:1.9rem;min-height:1.9rem;font-size:.85rem;line-height:1;padding:.2rem;flex:none}
+  .setrow .stitle .meta{display:block;font-size:.72rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .setrow .mini{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:6px;min-width:1.9rem;min-height:1.9rem;font-size:.85rem;line-height:1;padding:.2rem;flex:none}
   .setrow .mini:hover{border-color:var(--accent);color:var(--accent)}
-  .setStrip{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem}
+  .setrow .mini svg{width:15px;height:15px;display:block;margin:0 auto}
+  .setedit{background:var(--panel2);border-top:1px solid var(--line);padding:.6rem .6rem .55rem}
+  .setedit .field{margin-bottom:.45rem}
+  .setedit .grid2{gap:.5rem}
+  .setStrip{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;max-width:100%;margin:0 auto .6rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--elev);padding:.5rem .65rem}
   .setStrip .lbl{font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
   .setChip{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:999px;padding:.32rem .7rem;font-size:.82rem;font-weight:600;min-height:2.1rem}
   .setChip:hover{border-color:var(--accent)}
-  .setChip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .setChip.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(15,76,129,.35)}
+  .setChip.add{border-style:dashed;color:var(--accent);font-weight:700;background:transparent}
   #setStack .stackPage{background:#fff;box-shadow:var(--shadow);margin:0 auto 1.2rem}
   #setStack svg{display:block;width:100%;height:auto}
   .printHelp{max-width:900px;margin:0 auto 1rem;background:var(--panel);border:1px solid var(--accent);border-radius:10px;
@@ -271,7 +309,7 @@
   /* ---------- tabs ---------- */
   .tabbar{position:sticky;top:0;z-index:40;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;
     padding:.45rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
-  .tabbrand{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.18rem;letter-spacing:.08em;
+  .tabbrand{font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:1.02rem;letter-spacing:.05em;
     text-transform:uppercase;color:var(--ink);margin-right:.35rem;display:inline-flex;align-items:center;gap:.45rem}
   .tabbrand .tabmark{width:27px;height:27px;display:block}
   .tabbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:999px;
@@ -311,13 +349,13 @@
     .workbench{display:flex;flex-direction:column;padding:.5rem .5rem 1.25rem;gap:0}
     #mStatus{order:0;display:flex;align-items:center;gap:.5rem;background:var(--panel);border:1px solid var(--line);
       border-radius:10px;padding:.35rem .5rem;margin-bottom:.5rem}
-    #mStatusTxt{flex:1;font-family:"IBM Plex Mono",monospace;font-size:.76rem;color:var(--ink2);
+    #mStatusTxt{flex:1;font-size:.78rem;color:var(--ink2);
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #mStatus .btn{min-height:2.5rem;padding:.3rem .6rem;font-size:.82rem}
     /* markup toolbar: a thumb-reach strip docked above the bottom bar,
        rows swipe sideways instead of wrapping into a wall over the sheet */
     .mkTools{order:1;position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:80;
-      margin:0;border-radius:0;border-left:none;border-right:none;border-bottom:none;
+      margin:0;border-radius:14px 14px 0 0;border-left:none;border-right:none;border-bottom:none;
       max-height:42vh;overflow-y:auto;box-shadow:0 -6px 18px rgba(10,20,35,.22);padding:.4rem .5rem}
     .mkTools .mkrow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:.05rem}
     .mkTools .mkrow::-webkit-scrollbar{display:none}
@@ -332,7 +370,21 @@
     .mkTools select{max-width:9.5rem}
     .mkTools .checkrow{flex:none;white-space:nowrap}
     .mkTools input[type="text"]{flex:none}
-    .sheetViewport{order:2}
+    /* side-docked markup rail on a phone: a slim vertical bar on the
+       chosen edge; the page pads itself so the stage is never under it */
+    body[data-mkdock="left"] .mkTools, body[data-mkdock="right"] .mkTools{top:56px;
+      bottom:calc(58px + env(safe-area-inset-bottom));width:202px;max-height:none;
+      overflow-y:auto;overflow-x:hidden;border-bottom:none}
+    body[data-mkdock="left"] .mkTools{left:0;right:auto;border-right:1px solid var(--line);
+      border-radius:0 14px 0 0;box-shadow:8px 0 20px rgba(10,20,35,.22)}
+    body[data-mkdock="right"] .mkTools{right:0;left:auto;border-left:1px solid var(--line);
+      border-radius:14px 0 0 0;box-shadow:-8px 0 20px rgba(10,20,35,.22)}
+    body[data-mkdock="left"] .mkTools .mkrow, body[data-mkdock="right"] .mkTools .mkrow{flex-wrap:wrap;overflow-x:visible;overflow-y:visible}
+    body[data-mkdock="left"] .mkTools select, body[data-mkdock="right"] .mkTools select{max-width:100%}
+    body[data-mkdock="left"] #tab-sheets{padding-left:202px}
+    body[data-mkdock="right"] #tab-sheets{padding-right:202px}
+    body[data-mkdock="left"] .toast, body[data-mkdock="right"] .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+    .sheetViewport{order:2;height:56dvh;min-height:330px;max-height:none;padding:15px}
     .sheetMeta{order:3}
     .setStrip{order:4}
     .sheetTools{order:5;position:static}
@@ -340,7 +392,7 @@
     .printHelp{order:7}
     /* sidebar = slide-up drawer over the canvas, one category at a time */
     .sidebar{display:none}
-    body.mDrawer .sidebar{display:block;position:fixed;left:0;right:0;top:auto;
+    body.mDrawer .sidebar{display:block;position:fixed;left:0;right:0;top:auto;border-radius:16px 16px 0 0;overflow-x:hidden;
       bottom:calc(58px + env(safe-area-inset-bottom));max-height:64vh;overflow-y:auto;z-index:85;
       background:var(--panel);border-top:2px solid var(--accent);border-right:none;
       box-shadow:0 -14px 34px rgba(10,20,35,.38);padding:0;-webkit-overflow-scrolling:touch}
@@ -352,8 +404,8 @@
     body.mDrawer[data-mcat="tools"] .sidebar section[data-msec="tools"]{display:block}
     body.mDrawer #mDrawerHead{display:flex;align-items:center;gap:.5rem;position:sticky;top:0;z-index:2;
       background:var(--panel);border-bottom:1px solid var(--line);padding:.5rem .8rem}
-    #mDrawerTitle{flex:1;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.05rem;
-      letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+    #mDrawerTitle{flex:1;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.95rem;
+      letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
     #mDrawerClose{min-height:2.6rem}
     /* bottom tool bar */
     #mBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--panel);
@@ -362,7 +414,8 @@
     #tab-sheets[hidden] ~ #mBar{display:none}
     #mBar button{flex:1;background:none;border:none;border-right:1px solid var(--line);color:var(--ink);
       font-family:inherit;font-weight:700;font-size:.76rem;letter-spacing:.02em;min-height:58px;
-      padding:.3rem .05rem;cursor:pointer}
+      padding:.3rem .05rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+    #mBar button svg{width:21px;height:21px;display:block}
     #mBar button:last-child{border-right:none}
     #mBar button.active{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
     /* touch targets + no sideways scroll */
@@ -422,39 +475,36 @@
   <aside class="sidebar">
 
     <section class="block">
-      <h2>Saved Jobs</h2>
-      <div class="field"><label for="saveName">Save current job — the whole sheet set — as</label>
-        <input id="saveName" type="text" placeholder="Defaults to the job site name below" /></div>
-      <div style="display:flex;gap:.45rem;flex-wrap:wrap">
-        <button class="btn small primary" id="btnSaveJob" type="button">Save job</button>
-        <button class="btn small" id="btnNewJob" type="button">New job (clear sheet)</button>
-      </div>
-      <p class="hint" id="autosaveStatus">Autosave is on: your current sheet is kept in this browser on this device and comes back when you reopen the page here. Saved jobs live in this browser only — they don't follow you to another computer.</p>
-      <div class="savedlist" id="savedList" style="display:none"></div>
-    </section>
-
-    <section class="block">
       <h2>Sheet Set — Every Kind of Sheet</h2>
       <p class="hint" style="margin-top:0">Not just topo anymore: one job holds a whole set — cover, notes, topo, demolition, grading, utility, erosion, site, detail, profile, tables, photo sheets and blanks — and every sheet shares the same points, structures and imported CAD/GIS linework. Each sheet keeps its own title, number, paper, scale, background and notes. Click a sheet to make it active; the controls below edit the active sheet, and printing runs the whole set in order.</p>
       <div class="setlist" id="sheetSetList"></div>
       <div class="field" style="margin-top:.65rem"><label for="newSheetType">Add a sheet to the set</label>
         <select id="newSheetType">
-          <option value="cover">Cover Sheet</option>
-          <option value="notes">General Notes</option>
-          <option value="topo" selected>Topo / Existing Conditions</option>
-          <option value="demo">Demolition Plan</option>
-          <option value="grading">Grading Plan</option>
-          <option value="utility">Utility Plan</option>
-          <option value="erosion">Erosion Control Plan</option>
-          <option value="site">Site / Dimension Plan</option>
-          <option value="detail">Detail — Enlarged Area</option>
-          <option value="profile">Profile / Section</option>
-          <option value="section">Cross Sections</option>
-          <option value="photos">Site Photos</option>
-          <option value="pttable">Point Table</option>
-          <option value="structtable">Structure Schedule</option>
-          <option value="image">Photo / Detail Image</option>
-          <option value="blank">Blank / Sketch Sheet</option>
+          <optgroup label="General">
+            <option value="cover">Cover Sheet</option>
+            <option value="notes">General Notes</option>
+            <option value="blank">Blank / Sketch Sheet</option>
+          </optgroup>
+          <optgroup label="Plans">
+            <option value="topo" selected>Topo / Existing Conditions</option>
+            <option value="demo">Demolition Plan</option>
+            <option value="grading">Grading Plan</option>
+            <option value="utility">Utility Plan</option>
+            <option value="erosion">Erosion Control Plan</option>
+            <option value="site">Site / Dimension Plan</option>
+            <option value="detail">Detail — Enlarged Area</option>
+          </optgroup>
+          <optgroup label="Profiles &amp; Tables">
+            <option value="profile">Profile / Section</option>
+            <option value="section">Cross Sections</option>
+            <option value="pttable">Point Table</option>
+            <option value="structtable">Structure Schedule</option>
+          </optgroup>
+          <optgroup label="Photos &amp; Prints">
+            <option value="photos">Site Photos</option>
+            <option value="image">Photo / Detail Image</option>
+            <option value="print">Imported Print / PDF</option>
+          </optgroup>
         </select></div>
       <div style="display:flex;gap:.45rem;flex-wrap:wrap">
         <button class="btn small primary" id="btnAddSheet" type="button">Add sheet</button>
@@ -472,6 +522,18 @@
           <input id="sheetImgCaption" type="text" placeholder="e.g. Standard trench detail — not to scale" /></div>
       </div>
       <p class="hint">&#8220;Build standard civil set&#8221; adds any missing core sheets (cover, notes, topo, demolition, grading, utility, erosion, site, detail, point table, structure schedule) without touching the ones already in the job.</p>
+    </section>
+
+    <section class="block">
+      <h2>Saved Jobs</h2>
+      <div class="field"><label for="saveName">Save current job — the whole sheet set — as</label>
+        <input id="saveName" type="text" placeholder="Defaults to the job site name below" /></div>
+      <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+        <button class="btn small primary" id="btnSaveJob" type="button">Save job</button>
+        <button class="btn small" id="btnNewJob" type="button">New job (clear sheet)</button>
+      </div>
+      <p class="hint" id="autosaveStatus">Autosave is on: your current sheet is kept in this browser on this device and comes back when you reopen the page here. Saved jobs live in this browser only — they don't follow you to another computer.</p>
+      <div class="savedlist" id="savedList" style="display:none"></div>
     </section>
 
     <section class="block">
@@ -935,8 +997,8 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <span class="pct" id="zoomPct">Fit</span>
       <button class="btn small" id="btnZoomFit" type="button">Fit to screen</button>
       <button class="btn small" id="btnZoom100" type="button">100%</button>
-      <button class="btn small" id="btnSetView" type="button">Preview whole set</button>
-      <span class="hint2">Ctrl + mouse wheel zooms · drag to pan when zoomed in · view zoom never changes the plotted scale — the PDF still prints true at 1″ = scale shown</span>
+      <button class="btn small" id="btnSetView" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9 4.5-9 4.5-9-4.5 9-4.5z"/><path d="M3.5 12.5L12 16.7l8.5-4.2M3.5 16.5L12 20.7l8.5-4.2"/></svg>Preview whole set</button>
+      <span class="hint2">Pinch, or Ctrl + mouse wheel, zooms the sheet only · drag to pan when zoomed in · view zoom never changes the plotted scale — the PDF still prints true at 1″ = scale shown</span>
     </div>
     <div class="mkTools" id="mkTools">
       <div class="mkrow" role="toolbar" aria-label="Markup tools">
@@ -958,6 +1020,10 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <button class="mkbtn" type="button" id="mkFinish" title="Finish the current polyline / measurement">✓ Finish</button>
         <button class="mkbtn" type="button" id="mkListBtn" title="List every markup on this sheet">☰ List</button>
         <button class="mkbtn" type="button" id="mkMoreBtn" title="More markup tools" aria-expanded="false">More ▾</button>
+        <span class="grp">Dock</span>
+        <button class="mkbtn" type="button" data-mkdock="bottom" title="Dock the markup toolbar along the bottom">Bottom</button>
+        <button class="mkbtn" type="button" data-mkdock="left" title="Dock the markup toolbar on the left side of the sheet">Left</button>
+        <button class="mkbtn" type="button" data-mkdock="right" title="Dock the markup toolbar on the right side of the sheet">Right</button>
       </div>
       <div class="mkrow mkMore" id="mkMoreRow">
         <span class="grp">More tools</span>
@@ -3273,10 +3339,11 @@ STY_FIELDS.forEach(function(f){ var el=$("styF_"+f); if(el) el.addEventListener(
    edit it in place. Edits write to the same form controls the panels
    use, so sheet, forms, autosave and print never disagree. Active only
    in Select / no-tool mode — while a draw tool is armed, clicks draw. */
-var ILE={el:null, field:null};
+var ILE={el:null, field:null, _vvOff:null};
 function ileActive(){ return !MK.tool || MK.tool==="select"; }
 function ileClose(commit){
   if(!ILE.el) return;
+  if(ILE._vvOff){ ILE._vvOff(); ILE._vvOff=null; }
   var el=ILE.el, field=ILE.field; ILE.el=null; ILE.field=null;
   var v=el.value;
   el.remove();
@@ -3295,12 +3362,57 @@ function ileClose(commit){
   ctl.dispatchEvent(new Event("change",{bubbles:true}));
   scheduleAutosave(); renderSheet();
 }
+/* The editor is positioned in SHEET coordinates (SVG units -> sheet px),
+   never from screen rects: screen rects shift with page scroll, app zoom
+   and — the bug the owner hit — the browser's own pinch zoom, which left
+   the editor floating off the cell. Sheet coordinates cannot detach. */
+function ileCellRect(target, wrap){
+  var svg=target.ownerSVGElement;
+  if(svg && target.getBBox && svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width){
+    try{
+      var b=target.getBBox(), m=target.getCTM();
+      if(m){
+        var tl=target.getAttribute("textLength");
+        var bw=(tl && !isNaN(parseFloat(tl))) ? parseFloat(tl) : b.width;
+        var cs=[[b.x,b.y],[b.x+bw,b.y],[b.x,b.y+b.height],[b.x+bw,b.y+b.height]].map(function(p){
+          return { x:m.a*p[0]+m.c*p[1]+m.e, y:m.b*p[0]+m.d*p[1]+m.f };
+        });
+        var xs=cs.map(function(p){return p.x;}), ys=cs.map(function(p){return p.y;});
+        var ux=Math.min.apply(null,xs), uy=Math.min.apply(null,ys);
+        /* getCTM() lands in the SVG's rendered pixel space, which is the
+           sheet box's own layout space (the svg fills it at width:100%) —
+           both are layout metrics, so browser pinch zoom and page scroll
+           cannot skew the result */
+        var k=wrap.clientWidth/Math.max(1, svg.clientWidth||wrap.clientWidth);
+        return { x:ux*k, y:uy*k, w:(Math.max.apply(null,xs)-ux)*k, h:(Math.max.apply(null,ys)-uy)*k };
+      }
+    }catch(e){}
+  }
+  var wr=wrap.getBoundingClientRect(), tr=target.getBoundingClientRect();
+  var kz=wrap.clientWidth/Math.max(1,wr.width);
+  return { x:(tr.left-wr.left)*kz, y:(tr.top-wr.top)*kz, w:tr.width*kz, h:tr.height*kz };
+}
+function ileEnsureVisible(ed){
+  var tries=0;
+  var iv=setInterval(function(){
+    if(ILE.el!==ed){ clearInterval(iv); return; }
+    tries++;
+    try{ ed.scrollIntoView({block:"center", inline:"nearest"}); }catch(e){ try{ ed.scrollIntoView(); }catch(e2){} }
+    if(tries>=4) clearInterval(iv);
+  }, 170);
+  if(window.visualViewport){
+    var vv=window.visualViewport;
+    var onR=function(){ if(ILE.el===ed){ try{ ed.scrollIntoView({block:"center", inline:"nearest"}); }catch(e){} } };
+    vv.addEventListener("resize", onR);
+    ILE._vvOff=function(){ vv.removeEventListener("resize", onR); };
+  }
+}
 function ileOpen(target){
   var field=target.getAttribute("data-edit"); if(!field) return;
   var ctl=$(field); if(!ctl) return;
   ileClose(true);
   var wrap=$("sheetShadow"); if(!wrap) return;
-  var wr=wrap.getBoundingClientRect(), tr=target.getBoundingClientRect();
+  var cell=ileCellRect(target, wrap);
   var multi=(field==="notes");
   var ed=document.createElement(multi?"textarea":"input");
   if(!multi) ed.type="text";
@@ -3308,17 +3420,18 @@ function ileOpen(target){
     ? (ctl.value ? new Date(ctl.value+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "")
     : ctl.value;
   ed.id="ileEditor";
-  var fsPx=Math.max(11, tr.height*(multi?0.6:0.76));
+  var fsPx=Math.max(12, cell.h*(multi?0.6:0.76));
   ed.style.cssText="position:absolute;z-index:60;box-sizing:border-box;padding:1px 3px;border:1.5px solid #2f7fd0;border-radius:3px;background:#ffffff;color:#14202e;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.35);line-height:1.25;font-size:"+fsPx+"px;";
-  ed.style.left=(tr.left-wr.left-2)+"px";
-  ed.style.top=(tr.top-wr.top-2)+"px";
-  ed.style.width=Math.max(multi?120:60, tr.width+8)+"px";
-  if(multi) ed.style.height=Math.max(54, tr.height+6)+"px";
+  ed.style.left=(cell.x-2)+"px";
+  ed.style.top=(cell.y-2)+"px";
+  ed.style.width=Math.max(multi?140:64, cell.w+8)+"px";
+  if(multi) ed.style.height=Math.max(54, cell.h+6)+"px";
   var fam=target.getAttribute("font-family"); if(fam) ed.style.fontFamily=fam;
   if(target.getAttribute("font-weight")==="700") ed.style.fontWeight="700";
   wrap.appendChild(ed);
   ILE.el=ed; ILE.field=field;
   ed.focus(); if(ed.select) ed.select();
+  ileEnsureVisible(ed);
   ed.addEventListener("keydown", function(ev){
     if(ev.key==="Escape"){ ev.preventDefault(); ileClose(false); }
     else if(ev.key==="Enter" && !multi){ ev.preventDefault(); ileClose(true); }
@@ -4640,27 +4753,86 @@ function renderSetStrip(){
   S.sheets.forEach(function(sh){
     html+='<button type="button" class="setChip'+(sh.uid===S.activeSheetUid?" active":"")+'" data-activate="'+sh.uid+'">'+esc(sh.no)+' · '+esc(sh.title)+'</button>';
   });
+  html+='<button type="button" class="setChip add" data-addsheet="1" title="Open the sheet set manager">+ Add sheet</button>';
   el.innerHTML=html;
   el.querySelectorAll("[data-activate]").forEach(function(b){
     b.addEventListener("click",function(){ activateSheet(b.getAttribute("data-activate")); });
   });
+  var ab=el.querySelector("[data-addsheet]");
+  if(ab) ab.addEventListener("click", function(){
+    var mb=document.querySelector('[data-mbar="sheets"]');
+    var drawerOpen=document.body.classList.contains("mDrawer") && document.body.getAttribute("data-mcat")==="sheets";
+    if(window.innerWidth<=900 && mb && !drawerOpen){
+      mb.click();
+      setTimeout(function(){ var s=$("newSheetType"); if(s) s.focus(); }, 380);
+    } else {
+      var list=$("sheetSetList");
+      if(list) list.scrollIntoView({behavior:"smooth", block:"center"});
+      var s2=$("newSheetType"); if(s2) s2.focus();
+    }
+  });
 }
+var SET_ICONS={
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',
+  dup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
 function renderSheetSetList(){
   var el=$("sheetSetList"); if(!el) return;
   if(!S.sheets.length){ el.innerHTML='<p class="hint" style="padding:.5rem .6rem;margin:0">No sheets yet — add one below.</p>'; return; }
   el.innerHTML=S.sheets.map(function(sh,i){
-    var meta=sheetTypeMeta(sh.type);
-    return '<div class="setrow'+(sh.uid===S.activeSheetUid?" active":"")+'" data-row="'+sh.uid+'">'
+    var meta=sheetTypeMeta(sh.type), active=sh.uid===S.activeSheetUid;
+    var h='<div class="setrow'+(active?" active":"")+'" data-row="'+sh.uid+'">'
       +'<span class="sno">'+esc(sh.no)+'</span>'
-      +'<span class="stitle"><strong>'+esc(sh.title)+'</strong><span class="meta">'+esc(meta.name)+' · '+esc(String(sh.paperSize).replace("x"," x "))+(sh.uid===S.activeSheetUid?" · ACTIVE":"")+'</span></span>'
-      +'<button type="button" class="mini" data-up="'+i+'" aria-label="Move sheet up" title="Move up">↑</button>'
-      +'<button type="button" class="mini" data-down="'+i+'" aria-label="Move sheet down" title="Move down">↓</button>'
-      +'<button type="button" class="mini" data-dup="'+i+'" aria-label="Duplicate sheet" title="Duplicate">⧉</button>'
-      +'<button type="button" class="mini" data-del="'+i+'" aria-label="Delete sheet" title="Delete">×</button></div>';
+      +'<span class="stitle"><strong>'+esc(sh.title)+'</strong><span class="meta">'+esc(meta.name)+' · '+esc(String(sh.paperSize).replace("x"," x "))+' · '+(sh.orient==="port"?"Portrait":"Landscape")+(active?" · ACTIVE":"")+'</span></span>'
+      +'<button type="button" class="mini" data-up="'+i+'" aria-label="Move sheet up" title="Move up">'+SET_ICONS.up+'</button>'
+      +'<button type="button" class="mini" data-down="'+i+'" aria-label="Move sheet down" title="Move down">'+SET_ICONS.down+'</button>'
+      +'<button type="button" class="mini" data-dup="'+i+'" aria-label="Duplicate sheet" title="Duplicate">'+SET_ICONS.dup+'</button>'
+      +'<button type="button" class="mini" data-del="'+i+'" aria-label="Delete sheet" title="Delete">'+SET_ICONS.del+'</button></div>';
+    if(active){
+      h+='<div class="setedit" data-setedit="'+sh.uid+'">'
+        +'<div class="grid2">'
+        +'<div class="field"><label>Sheet title</label><input type="text" data-se="title" value="'+esc(sh.title)+'" /></div>'
+        +'<div class="field"><label>Sheet no.</label><input type="text" data-se="no" value="'+esc(sh.no)+'" /></div>'
+        +'</div>'
+        +'<div class="grid2">'
+        +'<div class="field"><label>Paper size</label><select data-se="paperSize">'
+        +'<option value="36x24"'+(sh.paperSize==="36x24"?" selected":"")+'>ARCH D — 36″ × 24″</option>'
+        +'<option value="24x18"'+(sh.paperSize==="24x18"?" selected":"")+'>ARCH C — 24″ × 18″</option>'
+        +'<option value="48x36"'+(sh.paperSize==="48x36"?" selected":"")+'>ARCH E — 48″ × 36″</option>'
+        +'</select></div>'
+        +'<div class="field"><label>Orientation</label><select data-se="orient">'
+        +'<option value="land"'+(sh.orient!=="port"?" selected":"")+'>Landscape</option>'
+        +'<option value="port"'+(sh.orient==="port"?" selected":"")+'>Portrait</option>'
+        +'</select></div>'
+        +'</div>'
+        +'<p class="hint" style="margin:0">This sheet only — its scale, background and notes are under Active Sheet &amp; Scale.</p>'
+        +'</div>';
+    }
+    return h;
   }).join("");
   el.querySelectorAll("[data-row]").forEach(function(row){
     row.addEventListener("click",function(e){ if(e.target.closest && e.target.closest("button")) return; activateSheet(row.getAttribute("data-row")); });
   });
+  var ed=el.querySelector("[data-setedit]");
+  if(ed){
+    var uid=ed.getAttribute("data-setedit");
+    ed.querySelectorAll("[data-se]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var sh=null; S.sheets.forEach(function(x){ if(x.uid===uid) sh=x; });
+        if(!sh) return;
+        var k=inp.getAttribute("data-se");
+        if(k==="title") sh.title=inp.value;
+        else if(k==="no") sh.no=inp.value;
+        else if(k==="paperSize") sh.paperSize=inp.value;
+        else if(k==="orient") sh.orient=inp.value;
+        loadSheetIntoControls(sh);
+        renderSheet(); scheduleAutosave();
+      });
+      inp.addEventListener("click", function(e){ e.stopPropagation(); });
+    });
+  }
   function bind(attr, fn){
     el.querySelectorAll("["+attr+"]").forEach(function(b){
       b.addEventListener("click",function(e){ e.stopPropagation(); fn(parseInt(b.getAttribute(attr),10)); });
@@ -4867,8 +5039,20 @@ function updateContourInfo(){
 function applyViewZoom(W,H){
   var sh=$("sheetShadow"), vp=$("sheetViewport"); if(!sh) return;
   if(S.viewZoom==null){
-    sh.style.maxWidth="calc(86vh * "+(W/H).toFixed(3)+")";
-    sh.style.width="100%";
+    var mobileStage = vp && window.matchMedia && window.matchMedia("(max-width:900px)").matches && vp.clientHeight>200;
+    if(mobileStage){
+      /* phone stage has a real height: fit the WHOLE sheet inside it
+         (width- and height-limited) so the sheet is the hero, not a
+         strip across the top with dead space underneath */
+      var pad=30;
+      var aw=Math.max(140, vp.clientWidth-pad), ah=Math.max(140, vp.clientHeight-pad);
+      sh.style.maxWidth="none";
+      sh.style.width=Math.floor(Math.min(aw, ah*(W/H)))+"px";
+    } else {
+      sh.style.maxWidth="calc(86vh * "+(W/H).toFixed(3)+")";
+      sh.style.width="100%";
+    }
+    sh.style.minWidth="";
     if(vp) vp.classList.remove("zoomed");
     $("zoomPct").textContent="Fit";
     $("zoomRange").value=100;
@@ -4879,15 +5063,38 @@ function applyViewZoom(W,H){
     if(vp) vp.classList.toggle("zoomed", S.viewZoom>1);
     $("zoomPct").textContent=Math.round(S.viewZoom*100)+"%";
     $("zoomRange").value=Math.round(S.viewZoom*100);
-    return;
   }
-  sh.style.minWidth="";
 }
 function setViewZoom(z){
+  if(typeof ILE!=="undefined" && ILE.el) ileClose(true);
   if(z==null){ S.viewZoom=null; }
   else S.viewZoom=Math.max(0.5, Math.min(3, z));
   var dims=paperDims(); applyViewZoom(dims.W, dims.H);
 }
+/* zoom keeping the sheet point under (clientX, clientY) pinned to it —
+   used by pinch, anchored wheel zoom and the zoom buttons (stage centre) */
+function zoomAt(z, clientX, clientY){
+  var vp=$("sheetViewport"), sh=$("sheetShadow"); if(!vp||!sh) return;
+  if(z==null){ setViewZoom(null); vp.scrollLeft=0; vp.scrollTop=0; return; }
+  var vr=vp.getBoundingClientRect(), sr=sh.getBoundingClientRect();
+  var ax=(clientX!=null? clientX-vr.left : vr.width/2), ay=(clientY!=null? clientY-vr.top : vr.height/2);
+  var fx=sr.width? (ax-(sr.left-vr.left))/sr.width : .5;
+  var fy=sr.height? (ay-(sr.top-vr.top))/sr.height : .5;
+  setViewZoom(z);
+  var sr2=sh.getBoundingClientRect();
+  vp.scrollLeft += (sr2.left-vr.left + fx*sr2.width) - ax;
+  vp.scrollTop  += (sr2.top -vr.top  + fy*sr2.height) - ay;
+}
+function stageZoomEff(){
+  var vp=$("sheetViewport"), sh=$("sheetShadow");
+  if(!vp||!sh) return S.viewZoom==null?1:S.viewZoom;
+  return sh.offsetWidth/Math.max(1, vp.clientWidth);
+}
+var _rzT=null;
+window.addEventListener("resize", function(){
+  clearTimeout(_rzT);
+  _rzT=setTimeout(function(){ if(S.viewZoom==null){ var d=paperDims(); applyViewZoom(d.W, d.H); } }, 180);
+});
 function renderAll(){
   var keep=captureScroll();
   ensureImportOrigin(); syncImported(); refreshBounds();
@@ -5150,32 +5357,117 @@ $("sheetHost").addEventListener("click",function(e){
   var o=feetToOrig(fx,fy);
   addStructure(o.ox,o.oy,true);
 });
+/* ================= sheet stage gestures =================
+   Pinch and drag act on the SHEET ONLY — the stage swallows its own
+   gestures (touch-action:none in CSS + the guards below) so the browser
+   never pinch-zooms the whole app while working on a sheet. One finger
+   drags pan the sheet when zoomed in; in fit view a touch drag scrolls
+   the page as usual; two fingers always pinch, anchored at their
+   midpoint. Ctrl/⌘ + wheel zooms at the cursor. */
 (function(){
-  var vp=$("sheetViewport"), drag=null;
-  vp.addEventListener("pointerdown",function(e){
-    if(S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode || (typeof MK!=="undefined" && MK.tool) || S.viewZoom==null || S.viewZoom<=1) return;
-    drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop};
-    vp.classList.add("panning");
+  var vp=$("sheetViewport"), sh=$("sheetShadow"); if(!vp||!sh) return;
+  var ptrs={}, pinch=null, drag=null, pageDrag=null, swallow=false, swallowT=null;
+  function interactive(){
+    return S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode
+      || (typeof MK!=="undefined" && MK.tool) || (typeof CALIB!=="undefined" && !!CALIB.mode);
+  }
+  function armSwallow(){
+    swallow=true; clearTimeout(swallowT);
+    swallowT=setTimeout(function(){ swallow=false; }, 120);
+  }
+  vp.addEventListener("click", function(e){ if(swallow){ e.stopPropagation(); e.preventDefault(); swallow=false; } }, true);
+  vp.addEventListener("touchstart", function(e){ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
+  vp.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+  vp.addEventListener("pointerdown", function(e){
+    if(e.target && e.target.closest && e.target.closest("#ileEditor, #mkTextEd")) return;
+    ptrs[e.pointerId]={x:e.clientX, y:e.clientY, type:e.pointerType};
+    var ids=Object.keys(ptrs);
+    if(ids.length===2){
+      var a=ptrs[ids[0]], b=ptrs[ids[1]];
+      pinch={ d0: Math.max(12, Math.hypot(a.x-b.x, a.y-b.y)), ze: stageZoomEff() };
+      drag=null; pageDrag=null; vp.classList.remove("panning");
+      if(typeof MK!=="undefined" && (MK.drag || MK.draft)){
+        MK.drag=null; MK.draft=null;
+        if(typeof mkRenderOverlay==="function") mkRenderOverlay();
+      }
+      e.preventDefault();
+      return;
+    }
+    if(ids.length===1 && !interactive()){
+      if(S.viewZoom!=null && S.viewZoom>1){
+        drag={x:e.clientX, y:e.clientY, l:vp.scrollLeft, t:vp.scrollTop, moved:false};
+        vp.classList.add("panning");
+      } else if(e.pointerType==="touch"){
+        pageDrag={moved:0};
+      }
+    }
   });
-  window.addEventListener("pointermove",function(e){
-    if(!drag) return;
-    vp.scrollLeft=drag.l-(e.clientX-drag.x); vp.scrollTop=drag.t-(e.clientY-drag.y);
+  window.addEventListener("pointermove", function(e){
+    var rec=ptrs[e.pointerId]; if(!rec) return;
+    var dx=e.clientX-rec.x, dy=e.clientY-rec.y;
+    rec.x=e.clientX; rec.y=e.clientY;
+    if(pinch){
+      var ids=Object.keys(ptrs); if(ids.length<2) return;
+      var a=ptrs[ids[0]], b=ptrs[ids[1]];
+      var d=Math.hypot(a.x-b.x, a.y-b.y);
+      zoomAt(pinch.ze*(d/pinch.d0), (a.x+b.x)/2, (a.y+b.y)/2);
+      if(e.cancelable) e.preventDefault();
+      return;
+    }
+    if(drag){
+      vp.scrollLeft=drag.l-(e.clientX-drag.x); vp.scrollTop=drag.t-(e.clientY-drag.y);
+      if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>8) drag.moved=true;
+      return;
+    }
+    if(pageDrag){
+      window.scrollBy(0, -dy);
+      pageDrag.moved += Math.abs(dx)+Math.abs(dy);
+      return;
+    }
   });
-  window.addEventListener("pointerup",function(){ drag=null; vp.classList.remove("panning"); });
-  vp.addEventListener("wheel",function(e){
+  function endPointer(e){
+    var wasPinch=!!pinch;
+    delete ptrs[e.pointerId];
+    if(Object.keys(ptrs).length<2) pinch=null;
+    if(drag){ if(drag.moved) armSwallow(); drag=null; vp.classList.remove("panning"); }
+    if(pageDrag){ if(pageDrag.moved>10) armSwallow(); pageDrag=null; }
+    if(wasPinch) armSwallow();
+  }
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
+  vp.addEventListener("wheel", function(e){
     if(!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    var cur=S.viewZoom==null?1:S.viewZoom;
-    setViewZoom(cur + (e.deltaY<0?0.15:-0.15));
-  },{passive:false});
+    zoomAt(stageZoomEff() + (e.deltaY<0?0.15:-0.15), e.clientX, e.clientY);
+  }, {passive:false});
 })();
 /* sheet zoom controls — this is the on-screen / PDF-preview zoom; print scale is untouched */
-$("btnZoomIn").addEventListener("click",function(){ setViewZoom((S.viewZoom==null?1:S.viewZoom)+0.25); });
-$("btnZoomOut").addEventListener("click",function(){ setViewZoom((S.viewZoom==null?1:S.viewZoom)-0.25); });
-$("btnZoomFit").addEventListener("click",function(){ setViewZoom(null); $("sheetViewport").scrollLeft=0; $("sheetViewport").scrollTop=0; });
-$("btnZoom100").addEventListener("click",function(){ setViewZoom(1); });
+$("btnZoomIn").addEventListener("click",function(){ zoomAt(stageZoomEff()+0.25); });
+$("btnZoomOut").addEventListener("click",function(){ zoomAt(stageZoomEff()-0.25); });
+$("btnZoomFit").addEventListener("click",function(){ zoomAt(null); });
+$("btnZoom100").addEventListener("click",function(){ zoomAt(1); });
 $("zoomRange").addEventListener("input",function(){ setViewZoom(parseInt(val("zoomRange"),10)/100); });
-$("sheetShadow").addEventListener("dblclick",function(){ if(!S.placeMode && !(typeof MK!=="undefined" && MK.tool)) setViewZoom(S.viewZoom==null?1.75:null); });
+$("sheetShadow").addEventListener("dblclick",function(e){ if(!S.placeMode && !(typeof MK!=="undefined" && MK.tool)) { if(S.viewZoom==null) zoomAt(1.75, e.clientX, e.clientY); else zoomAt(null); } });
+
+/* ================= markup toolbar docking =================
+   Bottom (default), or a Bluebeam-style rail on the left / right edge of
+   the sheet stage. The choice is a per-user preference, kept in
+   localStorage; the stage refits around the rail. */
+var MKDOCK={ pos:"bottom" };
+try{ var _mdq=localStorage.getItem("sitesheets.mkdock"); if(_mdq==="left"||_mdq==="right"||_mdq==="bottom") MKDOCK.pos=_mdq; }catch(e){}
+function mkDockApply(){
+  document.body.setAttribute("data-mkdock", MKDOCK.pos);
+  document.querySelectorAll("[data-mkdock]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mkdock")===MKDOCK.pos); });
+  var d=paperDims(); applyViewZoom(d.W, d.H);
+}
+document.querySelectorAll("[data-mkdock]").forEach(function(b){
+  b.addEventListener("click", function(){
+    MKDOCK.pos=b.getAttribute("data-mkdock");
+    try{ localStorage.setItem("sitesheets.mkdock", MKDOCK.pos); }catch(e){}
+    mkDockApply();
+  });
+});
+mkDockApply();
 ["mapPt","mapX","mapY","mapZ","mapDesc"].forEach(function(id){
   $(id).addEventListener("change",function(){
     S.mapping={ pt:parseInt(val("mapPt"),10), x:parseInt(val("mapX"),10), y:parseInt(val("mapY"),10), z:parseInt(val("mapZ"),10), desc:parseInt(val("mapDesc"),10) };
@@ -5403,7 +5695,7 @@ $("btnSetView").addEventListener("click",function(){
   S.setView=!S.setView;
   $("setStack").hidden=!S.setView;
   $("sheetViewport").style.display=S.setView?"none":"";
-  $("btnSetView").textContent=S.setView?"Back to active sheet":"Preview whole set";
+  $("btnSetView").innerHTML=S.setView?"Back to active sheet":'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9 4.5-9 4.5-9-4.5 9-4.5z"/><path d="M3.5 12.5L12 16.7l8.5-4.2M3.5 16.5L12 20.7l8.5-4.2"/></svg>Preview whole set';
   if(S.setView){ renderSetStack(); $("setStack").scrollIntoView({behavior:"smooth",block:"start"}); }
   else renderSheet();
 });
@@ -7602,12 +7894,12 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
 </script>
 
 <nav id="mBar" aria-label="Sheet tools">
-  <button type="button" data-mbar="job">Job</button>
-  <button type="button" data-mbar="points">Points</button>
-  <button type="button" data-mbar="import">Import</button>
-  <button type="button" data-mbar="sheets">Sheets</button>
-  <button type="button" data-mbar="tools">Tools</button>
-  <button type="button" data-mbar="markup">Markup</button>
+  <button type="button" data-mbar="job"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3 12.5h18"/></svg><span>Job</span></button>
+  <button type="button" data-mbar="points"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Points</span></button>
+  <button type="button" data-mbar="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-1.5"/></svg><span>Import</span></button>
+  <button type="button" data-mbar="sheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9 4.5-9 4.5-9-4.5 9-4.5z"/><path d="M3.5 12.5L12 16.7l8.5-4.2M3.5 16.5L12 20.7l8.5-4.2"/></svg><span>Sheets</span></button>
+  <button type="button" data-mbar="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h9M17.5 8.5H20M4 15.5h3.5M12 15.5h8"/><circle cx="15" cy="8.5" r="2.3"/><circle cx="9.5" cy="15.5" r="2.3"/></svg><span>Tools</span></button>
+  <button type="button" data-mbar="markup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 4.5l2 2L8 18H6v-2L17.5 4.5z"/><path d="M15 6.5l2 2"/></svg><span>Markup</span></button>
 </nav>
 
 <script>
