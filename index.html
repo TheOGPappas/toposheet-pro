@@ -476,10 +476,13 @@
         <div class="field"><label for="projNo">Project no.</label><input id="projNo" type="text" placeholder="2026-014" /></div>
         <div class="field"><label for="jobDate">Date of survey</label><input id="jobDate" type="date" /></div>
       </div>
-      <div class="field"><label for="compName">Company name — printed on every sheet</label>
-        <input id="compName" type="text" placeholder="Company name printed on the sheet" /></div>
-      <div class="field"><label for="compLine2">Company address / phone (second line)</label>
-        <input id="compLine2" type="text" placeholder="City, MI · (___) ___-____" /></div>
+      <div class="field"><label for="compName">Business name — printed on every sheet</label>
+        <input id="compName" type="text" placeholder="Your business name" /></div>
+      <div class="field"><label for="compAddr">Business address</label>
+        <input id="compAddr" type="text" placeholder="Street, City, ST ZIP" /></div>
+      <div class="field"><label for="compPhone">Business phone</label>
+        <input id="compPhone" type="text" placeholder="(___) ___-____" /></div>
+      <input id="compLine2" type="hidden" />
       <div class="field"><label for="logoFile">Company logo (per job — swaps into the title block)</label>
         <input id="logoFile" type="file" accept="image/png,image/jpeg,image/web,image/svg+xml" /></div>
       <div class="logoPrev" id="logoPrev"><div class="none">No logo — the company name prints as text in the title block.</div></div>
@@ -662,6 +665,46 @@
     </section>
 
     <section class="block">
+      <h2><span class="n">✦</span> Customize — Sheet Style</h2>
+      <p class="hint">How every sheet in this job prints. Changes apply to the screen and the printed set alike, and save with the job. Leave it all as-is and sheets print the way they always have.</p>
+      <div class="row">
+        <div class="field"><label for="styTbPos">Info box placement</label>
+          <select id="styTbPos"><option value="bottom">Bottom band</option><option value="top">Top band</option><option value="left">Left side strip</option><option value="right">Right side strip</option></select></div>
+        <div class="field"><label for="styTbLayout">Info box layout</label>
+          <select id="styTbLayout"><option value="full">Full</option><option value="compact">Compact</option></select></div>
+      </div>
+      <label style="margin-top:10px">Detail box shows</label>
+      <div class="checks" id="styFields">
+        <label class="chk"><input type="checkbox" id="styF_company" checked /> Company name</label>
+        <label class="chk"><input type="checkbox" id="styF_logo" checked /> Company logo</label>
+        <label class="chk"><input type="checkbox" id="styF_address" checked /> Company address</label>
+        <label class="chk"><input type="checkbox" id="styF_phone" checked /> Company phone</label>
+        <label class="chk"><input type="checkbox" id="styF_job" checked /> Project name</label>
+        <label class="chk"><input type="checkbox" id="styF_jobAddr" checked /> Job address</label>
+        <label class="chk"><input type="checkbox" id="styF_sheetTitle" checked /> Sheet title</label>
+        <label class="chk"><input type="checkbox" id="styF_projNo" checked /> Project no.</label>
+        <label class="chk"><input type="checkbox" id="styF_date" checked /> Date</label>
+        <label class="chk"><input type="checkbox" id="styF_surveyed" checked /> Surveyed by</label>
+        <label class="chk"><input type="checkbox" id="styF_drawn" checked /> Drawn by</label>
+        <label class="chk"><input type="checkbox" id="styF_scale" checked /> Scale</label>
+        <label class="chk"><input type="checkbox" id="styF_crs" /> Coordinate system</label>
+        <label class="chk"><input type="checkbox" id="styF_sheetNo" checked /> Sheet number</label>
+      </div>
+      <div class="row">
+        <div class="field"><label for="styNorthStyle">North arrow style</label>
+          <select id="styNorthStyle"><option value="classic">Classic arrow</option><option value="rose">Compass rose</option><option value="minimal">Minimal</option><option value="none">None</option></select></div>
+        <div class="field"><label for="styNorthCorner">North arrow corner</label>
+          <select id="styNorthCorner"><option value="tr">Top right</option><option value="tl">Top left</option><option value="br">Bottom right</option><option value="bl">Bottom left</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="styBarStyle">Scale bar style</label>
+          <select id="styBarStyle"><option value="segmented">Segmented bar</option><option value="line">Single line</option><option value="text">Text only</option><option value="none">None</option></select></div>
+        <div class="field"><label for="styBarPos">Scale bar placement</label>
+          <select id="styBarPos"><option value="bl">Bottom left</option><option value="bc">Bottom center</option><option value="br">Bottom right</option><option value="tb">In the info box</option></select></div>
+      </div>
+    </section>
+
+    <section class="card">
       <h2><span class="n">5</span> Labels, Contours &amp; Structures</h2>
       <label class="checkrow"><input type="checkbox" id="optPtNum" checked /><span>Point labels (above elevation)</span></label>
       <label class="checkrow"><input type="checkbox" id="optElev" checked /><span>Elevations</span></label>
@@ -991,10 +1034,12 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <div id="myCompanyBlock" style="margin-top:.85rem;padding-top:.8rem;border-top:1px solid var(--line)">
           <h3 style="margin:0 0 .3rem;font-size:.98rem">My company</h3>
           <p class="hint" style="margin-top:0">Saved to your account. New jobs start with these details filled in — editing a job never changes what's saved here.</p>
-          <div class="field"><label for="mcName">Company name</label>
-            <input id="mcName" type="text" autocomplete="organization" placeholder="Your company name" /></div>
-          <div class="field"><label for="mcLine2">Address / phone</label>
-            <input id="mcLine2" type="text" placeholder="City, ST · (___) ___-____" /></div>
+          <div class="field"><label for="mcName">Business name</label>
+            <input id="mcName" type="text" autocomplete="organization" placeholder="Your business name" /></div>
+          <div class="field"><label for="mcAddr">Address</label>
+            <input id="mcAddr" type="text" autocomplete="street-address" placeholder="Street, City, ST ZIP" /></div>
+          <div class="field"><label for="mcPhone">Phone number</label>
+            <input id="mcPhone" type="text" autocomplete="tel" placeholder="(___) ___-____" /></div>
           <div class="field"><label for="mcLogoFile">Company logo</label>
             <input id="mcLogoFile" type="file" accept="image/png,image/jpeg,image/webp" /></div>
           <div class="logoPrev" id="mcLogoPrev"><div class="none">No saved logo — the company name prints as text in the title block.</div></div>
@@ -2906,12 +2951,188 @@ function asBuiltStampSVG(cx, cy, fs, onDark){
   var w = fs*5.9, h = fs*1.7;
   return '<g transform="rotate(-6 '+cx.toFixed(3)+' '+cy.toFixed(3)+')"><rect x="'+(cx-w/2).toFixed(3)+'" y="'+(cy-h/2).toFixed(3)+'" width="'+w.toFixed(3)+'" height="'+h.toFixed(3)+'" fill="none" stroke="'+col+'" stroke-width="'+(fs*0.12).toFixed(3)+'"/><text x="'+cx.toFixed(3)+'" y="'+(cy+fs*0.37).toFixed(3)+'" text-anchor="middle" font-size="'+fs.toFixed(3)+'" font-weight="700" fill="'+col+'" font-family="Barlow Condensed, sans-serif" letter-spacing="'+(fs*0.16).toFixed(3)+'">AS-BUILT</text></g>';
 }
+
+/* ============================== sheet style (Customize) ==============================
+   Per-job sheet styling: info-box (title block) position + layout, which
+   detail fields print, north-arrow style/corner, scale-bar style/spot.
+   Defaults reproduce the long-standing look exactly, so a job that never
+   opens the Customize panel prints the way it always has. */
+function jobStyle(){
+  if(!S.style || typeof S.style!=="object") S.style={};
+  var s=S.style;
+  if(!s.tbPos) s.tbPos="bottom";
+  if(!s.tbLayout) s.tbLayout="full";
+  var dtb={company:1,logo:1,address:1,phone:1,job:1,jobAddr:1,sheetTitle:1,projNo:1,date:1,surveyed:1,drawn:1,scale:1,crs:0,sheetNo:1};
+  var cur=(s.tb && typeof s.tb==="object") ? s.tb : {};
+  var merged={}; for(var k in dtb) merged[k]=(cur[k]!=null?cur[k]:dtb[k]);
+  s.tb=merged;
+  if(!s.north || typeof s.north!=="object") s.north={style:"classic",corner:"tr"};
+  if(!s.north.style) s.north.style="classic";
+  if(!s.north.corner) s.north.corner="tr";
+  if(!s.bar || typeof s.bar!=="object") s.bar={style:"segmented",pos:"bl"};
+  if(!s.bar.style) s.bar.style="segmented";
+  if(!s.bar.pos) s.bar.pos="bl";
+  return s;
+}
+function tbBandH(H){ return jobStyle().tbLayout==="compact" ? 0.62 : Math.max(1.35, Math.min(2.7, H*0.115)); }
+function tbStripW(W){ return Math.max(1.95, Math.min(3.1, W*0.17)); }
+function companyLines(){
+  return { name:val("compName").trim(),
+           addr:val("compAddr").trim() || val("compLine2").trim(),
+           phone:val("compPhone").trim() };
+}
+/* One title-block renderer for every sheet: plan sheets pass any rect
+   (bottom/top band or side strip); frame sheets pass the bottom band.
+   o = {x,y,w,h,vertical,blueprint,scaleText,midTitle,midSub,midSub2,sheetNo} */
+function renderTitleBlock(o){
+  var sty=jobStyle(), T=sty.tb;
+  var ink=o.blueprint?"#ffffff":"#16283c", faint=o.blueprint?"rgba(255,255,255,.6)":"#7d8fa3";
+  var out=[];
+  var X=o.x, Y=o.y, Wd=o.w, H=o.h;
+  out.push('<rect x="'+X+'" y="'+Y+'" width="'+Wd+'" height="'+H+'" fill="'+(o.blueprint?"#17457c":"#ffffff")+'" stroke="'+ink+'" stroke-width="0.022"/>');
+  var C=companyLines();
+  var jobName=val("jobName").trim(), jobAddr=val("jobAddr").trim();
+  var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "—";
+  var cells=[];
+  if(T.projNo) cells.push(["PROJECT NO.", val("projNo").trim()||"—", "projNo"]);
+  if(T.date) cells.push(["DATE", dstr, "jobDate"]);
+  if(T.surveyed) cells.push(["SURVEYED BY", val("surveyBy").trim()||"—", "surveyBy"]);
+  if(T.drawn) cells.push(["DRAWN BY", val("drawnBy").trim()||"—", "drawnBy"]);
+  if(T.scale) cells.push(["SCALE", o.scaleText||"—", null]);
+  if(T.crs) cells.push(["COORD. SYSTEM", crsTitleText(), null]);
+  if(T.sheetNo) cells.push(["SHEET", o.sheetNo||"—", "sheetNo"]);
+  function fit(txt, avail, fs){ return (txt && txt.length*fs*0.52>avail) ? ' textLength="'+avail.toFixed(2)+'" lengthAdjust="spacingAndGlyphs"' : ""; }
+  function scaleLine(){ return (sty.bar.pos==="tb" && o.scaleText && o.scaleText!=="—") ? "SCALE "+o.scaleText : ""; }
+
+  if(o.vertical){
+    /* side strip: stacked blocks, the way plan sets run title blocks
+       down the edge of the sheet */
+    var cx=X+Wd/2, cy=Y+0.16, labFs=0.095, midFs=Math.min(0.19, Wd*0.085), bigFs=Math.min(0.3, Wd*0.125);
+    function div(){ out.push('<line x1="'+(X+0.12)+'" y1="'+cy.toFixed(2)+'" x2="'+(X+Wd-0.12)+'" y2="'+cy.toFixed(2)+'" stroke="'+ink+'" stroke-width="0.01"/>'); cy+=0.22; }
+    if(T.logo && S.logo){ out.push('<image href="'+S.logo+'" x="'+(X+0.15)+'" y="'+cy+'" width="'+(Wd-0.3)+'" height="0.72" preserveAspectRatio="xMidYMid meet"/>'); cy+=0.86; }
+    if(T.company){
+      out.push('<text x="'+cx+'" y="'+(cy+bigFs*0.8)+'" text-anchor="middle" font-size="'+bigFs+'" font-weight="700" fill="'+(C.name?ink:faint)+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02" data-edit="compName"'+fit(C.name||"COMPANY NAME", Wd-0.2, bigFs)+'>'+esc(C.name||"COMPANY NAME")+'</text>');
+      cy+=bigFs*1.15;
+    }
+    if(T.address && C.addr){ out.push('<text x="'+cx+'" y="'+(cy+labFs)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'" data-edit="compAddr"'+fit(C.addr, Wd-0.16, labFs)+'>'+esc(C.addr)+'</text>'); cy+=labFs*1.5; }
+    if(T.phone && C.phone){ out.push('<text x="'+cx+'" y="'+(cy+labFs)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'" data-edit="compPhone"'+fit(C.phone, Wd-0.16, labFs)+'>'+esc(C.phone)+'</text>'); cy+=labFs*1.5; }
+    if(T.company||T.address||T.phone) { cy+=0.08; div(); }
+    if(T.job){
+      out.push('<text x="'+(X+0.14)+'" y="'+(cy+labFs)+'" font-size="'+labFs+'" font-weight="700" fill="'+faint+'" letter-spacing="0.06">JOB SITE</text>'); cy+=labFs*1.4;
+      out.push('<text x="'+(X+0.14)+'" y="'+(cy+midFs*0.85)+'" font-size="'+midFs+'" font-weight="700" fill="'+(jobName?ink:faint)+'" font-family="Barlow Condensed, sans-serif" data-edit="jobName"'+fit(jobName||"JOB SITE NAME", Wd-0.26, midFs)+'>'+esc(jobName||"JOB SITE NAME")+'</text>'); cy+=midFs*1.2;
+    }
+    if(T.jobAddr && jobAddr){ out.push('<text x="'+(X+0.14)+'" y="'+(cy+labFs)+'" font-size="'+labFs+'" fill="'+ink+'" data-edit="jobAddr"'+fit(jobAddr, Wd-0.26, labFs)+'>'+esc(jobAddr)+'</text>'); cy+=labFs*1.5; }
+    if(T.job||T.jobAddr){ cy+=0.06; div(); }
+    if(T.sheetTitle){
+      out.push('<text x="'+cx+'" y="'+(cy+midFs)+'" text-anchor="middle" font-size="'+(midFs*1.15)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" data-edit="sheetTitle"'+fit(o.midTitle||"", Wd-0.2, midFs*1.15)+'>'+esc(o.midTitle||"")+'</text>'); cy+=midFs*1.5;
+      if(o.midSub) out.push('<text x="'+cx+'" y="'+(cy+labFs)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(o.midSub)+'</text>'), cy+=labFs*1.5;
+      if(scaleLine()) out.push('<text x="'+cx+'" y="'+(cy+labFs)+'" text-anchor="middle" font-size="'+labFs+'" font-weight="700" fill="'+ink+'">'+esc(scaleLine())+'</text>'), cy+=labFs*1.5;
+      if(isAsBuilt()){ out.push(asBuiltStampSVG(cx, cy+0.16, 0.13, o.blueprint)); cy+=0.36; }
+      div();
+    }
+    cells.forEach(function(c){
+      out.push('<text x="'+(X+0.14)+'" y="'+(cy+labFs*1.2)+'" font-size="'+(labFs*0.9)+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
+      out.push('<text x="'+(X+0.14)+'" y="'+(cy+labFs*1.2+midFs*0.95)+'" font-size="'+(midFs*0.82)+'" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace"'+(c[2]?' data-edit="'+c[2]+'"':"")+fit(c[1], Wd-0.26, midFs*0.82)+'>'+esc(c[1])+'</text>');
+      cy+=labFs*1.2+midFs*0.95+0.14;
+    });
+    return out.join("");
+  }
+
+  if(sty.tbLayout==="compact"){
+    /* one slim band: name + job on the first line, details on the second */
+    var fs1=0.185, fs2=0.105;
+    var left=[];
+    if(T.company && C.name) left.push(C.name.toUpperCase());
+    if(T.job && jobName) left.push(jobName);
+    var right=[];
+    if(T.address && C.addr) right.push(C.addr);
+    if(T.phone && C.phone) right.push(C.phone);
+    out.push('<text x="'+(X+0.14)+'" y="'+(Y+0.27)+'" font-size="'+fs1+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(left.join("  ·  ")||"—")+'</text>');
+    if(T.sheetTitle) out.push('<text x="'+(X+Wd-0.14)+'" y="'+(Y+0.27)+'" text-anchor="end" font-size="'+fs1+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" data-edit="sheetTitle">'+esc(o.midTitle||"")+'</text>');
+    var bits=right.slice();
+    if(T.scale && o.scaleText && o.scaleText!=="—") bits.push("SCALE "+o.scaleText);
+    if(T.date) bits.push(dstr);
+    if(T.sheetNo) bits.push("SHEET "+(o.sheetNo||"—"));
+    out.push('<text x="'+(X+0.14)+'" y="'+(Y+0.5)+'" font-size="'+fs2+'" fill="'+faint+'">'+esc(bits.join("   ·   "))+'</text>');
+    return out.join("");
+  }
+
+  /* full horizontal band — the classic four-cell layout */
+  var compW=Wd*0.30, jobW=Wd*0.31, midW=Wd*0.17, gridW=Wd-compW-jobW-midW;
+  var x1=X+compW, x2=x1+jobW, x3=x2+midW;
+  [x1,x2,x3].forEach(function(x){ out.push('<line x1="'+x+'" y1="'+Y+'" x2="'+x+'" y2="'+(Y+H)+'" stroke="'+ink+'" stroke-width="0.012"/>'); });
+  var labFs=Math.min(0.105, H*0.075), bigFs=Math.min(0.34, H*0.21), midFs=Math.min(0.17, H*0.115);
+  if(T.logo && S.logo){
+    out.push('<image href="'+S.logo+'" x="'+(X+0.14)+'" y="'+(Y+0.1)+'" width="'+(compW-0.28)+'" height="'+(H*0.52)+'" preserveAspectRatio="xMidYMid meet"/>');
+    if(T.company) out.push('<text x="'+(X+compW/2)+'" y="'+(Y+H*0.8)+'" text-anchor="middle" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" data-edit="compName">'+esc(C.name||"")+'</text>');
+    if(T.address && C.addr) out.push('<text x="'+(X+compW/2)+'" y="'+(Y+H*0.93)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'" data-edit="compAddr">'+esc(C.addr)+'</text>');
+    if(T.phone && C.phone) out.push('<text x="'+(X+compW/2)+'" y="'+(Y+H*0.93+labFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'" data-edit="compPhone">'+esc(C.phone)+'</text>');
+  } else if(T.company){
+    out.push('<text x="'+(X+compW/2)+'" y="'+(Y+H*0.47)+'" text-anchor="middle" font-size="'+bigFs+'" font-weight="700" fill="'+(C.name?ink:faint)+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02" data-edit="compName">'+esc(C.name||"COMPANY NAME")+'</text>');
+    var ly=Y+H*0.47+midFs*1.5;
+    if(T.address && C.addr){ out.push('<text x="'+(X+compW/2)+'" y="'+ly+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'" data-edit="compAddr">'+esc(C.addr)+'</text>'); ly+=labFs*1.45; }
+    if(T.phone && C.phone){ out.push('<text x="'+(X+compW/2)+'" y="'+ly+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'" data-edit="compPhone">'+esc(C.phone)+'</text>'); ly+=labFs*1.45; }
+    if(!C.addr && !C.phone) out.push('<text x="'+(X+compW/2)+'" y="'+(Y+H*0.47+midFs*1.5)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">— performed the topographic survey —</text>');
+  }
+  if(T.job){
+    out.push('<text x="'+(x1+0.14)+'" y="'+(Y+labFs*1.7)+'" font-size="'+labFs+'" font-weight="700" fill="'+faint+'" letter-spacing="0.06">JOB SITE</text>');
+    out.push('<text x="'+(x1+0.14)+'" y="'+(Y+labFs*1.7+bigFs*1.15)+'" font-size="'+bigFs+'" font-weight="700" fill="'+(jobName?ink:faint)+'" font-family="Barlow Condensed, sans-serif" data-edit="jobName">'+esc(jobName||"JOB SITE NAME")+'</text>');
+  }
+  if(T.jobAddr && jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(Y+H-0.14)+'" font-size="'+(midFs*0.82)+'" fill="'+ink+'" data-edit="jobAddr">'+esc(jobAddr)+'</text>');
+  if(T.sheetTitle){
+    out.push('<text x="'+(x2+midW/2)+'" y="'+(Y+H*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02" data-edit="sheetTitle">'+esc(o.midTitle||"")+'</text>');
+    if(o.midSub) out.push('<text x="'+(x2+midW/2)+'" y="'+(Y+H*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(o.midSub)+'</text>');
+    if(o.midSub2) out.push('<text x="'+(x2+midW/2)+'" y="'+(Y+H-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(o.midSub2)+'</text>');
+    if(scaleLine()) out.push('<text x="'+(x2+midW/2)+'" y="'+(Y+H-0.13)+'" text-anchor="middle" font-size="'+labFs+'" font-weight="700" fill="'+ink+'">'+esc(scaleLine())+'</text>');
+    if(isAsBuilt()) out.push(asBuiltStampSVG(x2+midW/2, Y+H*0.74, midFs*0.9, o.blueprint));
+  }
+  if(cells.length){
+    var rows=Math.ceil(cells.length/2), cellW=gridW/2, cellH=H/rows;
+    for(var rI=1;rI<rows;rI++) out.push('<line x1="'+x3+'" y1="'+(Y+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(Y+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+    out.push('<line x1="'+(x3+cellW)+'" y1="'+Y+'" x2="'+(x3+cellW)+'" y2="'+(Y+H)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+    cells.forEach(function(c,idx){
+      var cxp=x3+(idx%2)*cellW, cyp=Y+Math.floor(idx/2)*cellH;
+      out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+(labFs*0.88)+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
+      out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+cellH-0.09)+'" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace"'+(c[2]?' data-edit="'+c[2]+'"':"")+'>'+esc(c[1])+'</text>');
+    });
+  }
+  return out.join("");
+}
+
+var STY_FIELDS=["company","logo","address","phone","job","jobAddr","sheetTitle","projNo","date","surveyed","drawn","scale","crs","sheetNo"];
+function jobStyleSyncToUI(){
+  var s=jobStyle();
+  var set=function(id,v){ var el=$(id); if(el) el.value=v; };
+  set("styTbPos", s.tbPos); set("styTbLayout", s.tbLayout);
+  set("styNorthStyle", s.north.style); set("styNorthCorner", s.north.corner);
+  set("styBarStyle", s.bar.style); set("styBarPos", s.bar.pos);
+  STY_FIELDS.forEach(function(f){ var el=$("styF_"+f); if(el) el.checked=!!s.tb[f]; });
+}
+function jobStyleChanged(){ scheduleAutosave(); renderSheet(); }
+["styTbPos","styTbLayout","styNorthStyle","styNorthCorner","styBarStyle","styBarPos"].forEach(function(id){
+  var el=$(id); if(!el) return;
+  el.addEventListener("change", function(){
+    var s=jobStyle();
+    if(id==="styTbPos") s.tbPos=el.value; else if(id==="styTbLayout") s.tbLayout=el.value;
+    else if(id==="styNorthStyle") s.north.style=el.value; else if(id==="styNorthCorner") s.north.corner=el.value;
+    else if(id==="styBarStyle") s.bar.style=el.value; else if(id==="styBarPos") s.bar.pos=el.value;
+    jobStyleChanged();
+  });
+});
+STY_FIELDS.forEach(function(f){ var el=$("styF_"+f); if(el) el.addEventListener("change", function(){ jobStyle().tb[f]=el.checked?1:0; jobStyleChanged(); }); });
+
 function buildPlanSVG(){
   if(!$("sheetHost")) return "";
   var dims=paperDims(), W=dims.W, H=dims.H;
   var m = Math.min(W,H)<=9 ? 0.32 : 0.5;                 /* border margin */
-  var tbH = Math.max(1.35, Math.min(2.7, H*0.115));      /* title block height */
+  var sty=jobStyle();
+  var tbH = tbBandH(H);                                  /* info-box band thickness */
+  var stripW = tbStripW(W);                              /* info-box strip width (side placements) */
   var dx0=m, dy0=m, dx1=W-m, dy1=H-m-tbH;
+  var tbRect={x:m, y:H-m-tbH, w:W-2*m, h:tbH, vertical:false};
+  if(sty.tbPos==="top"){ dy0=m+tbH; dy1=H-m; tbRect={x:m, y:m, w:W-2*m, h:tbH, vertical:false}; }
+  else if(sty.tbPos==="left"){ dx0=m+stripW; dy1=H-m; tbRect={x:m, y:m, w:stripW, h:H-2*m, vertical:true}; }
+  else if(sty.tbPos==="right"){ dx1=W-m-stripW; dy1=H-m; tbRect={x:W-m-stripW, y:m, w:stripW, h:H-2*m, vertical:true}; }
   var drawW=dx1-dx0, drawH=dy1-dy0;
   var bgType=val("bgType");
   var blueprint = bgType==="blue";
@@ -3313,25 +3534,56 @@ function buildPlanSVG(){
   /* drawing frame */
   out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="none" stroke="'+ink+'" stroke-width="0.022"/>');
 
-  /* north arrow */
-  var naX=dx1-0.52, naY=dy0+0.52, naR=Math.min(0.34, drawH*0.09);
-  out.push('<g><circle cx="'+naX+'" cy="'+naY+'" r="'+naR+'" fill="'+(blueprint?"rgba(23,69,124,.65)":"rgba(255,255,255,.85)")+'" stroke="'+ink+'" stroke-width="0.014"/>'
-    +'<polygon points="'+naX+','+(naY-naR*0.72)+' '+(naX-naR*0.26)+','+(naY+naR*0.4)+' '+naX+','+(naY+naR*0.12)+' '+(naX+naR*0.26)+','+(naY+naR*0.4)+'" fill="'+ink+'"/>'
-    +'<text x="'+naX+'" y="'+(naY-naR-0.07)+'" text-anchor="middle" font-size="'+(naR*0.62)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">N</text></g>');
+  /* north arrow — style + corner from Customize (classic = the long-standing art) */
+  (function(){
+    var ns=sty.north; if(ns.style==="none") return;
+    var naR=Math.min(0.34, drawH*0.09), inset=0.52;
+    var naX=(ns.corner==="tl"||ns.corner==="bl")? dx0+inset : dx1-inset;
+    var naY=(ns.corner==="tl"||ns.corner==="tr")? dy0+inset : dy1-inset;
+    if(ns.style==="rose"){
+      var pts=[]; for(var k=0;k<16;k++){ var ang=k*Math.PI/8-Math.PI/2; var rr=(k%4===0)?naR:(k%2===0?naR*0.62:naR*0.3); pts.push((naX+Math.cos(ang)*rr).toFixed(2)+","+(naY+Math.sin(ang)*rr).toFixed(2)); }
+      out.push('<g><circle cx="'+naX.toFixed(2)+'" cy="'+naY.toFixed(2)+'" r="'+(naR*1.14).toFixed(2)+'" fill="'+(blueprint?"rgba(23,69,124,.65)":"rgba(255,255,255,.85)")+'"/>'
+        +'<polygon points="'+pts.join(" ")+'" fill="'+ink+'"/>'
+        +'<circle cx="'+naX.toFixed(2)+'" cy="'+naY.toFixed(2)+'" r="'+(naR*0.13).toFixed(2)+'" fill="'+(blueprint?"#17457c":"#ffffff")+'"/>'
+        +'<text x="'+naX.toFixed(2)+'" y="'+(naY-naR*1.14-0.05).toFixed(2)+'" text-anchor="middle" font-size="'+(naR*0.62).toFixed(2)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">N</text></g>');
+    } else if(ns.style==="minimal"){
+      out.push('<g><line x1="'+naX.toFixed(2)+'" y1="'+(naY+naR).toFixed(2)+'" x2="'+naX.toFixed(2)+'" y2="'+(naY-naR).toFixed(2)+'" stroke="'+ink+'" stroke-width="0.032"/>'
+        +'<polygon points="'+naX.toFixed(2)+','+(naY-naR-0.1).toFixed(2)+' '+(naX-naR*0.3).toFixed(2)+','+(naY-naR*0.45).toFixed(2)+' '+(naX+naR*0.3).toFixed(2)+','+(naY-naR*0.45).toFixed(2)+'" fill="'+ink+'"/>'
+        +'<text x="'+naX.toFixed(2)+'" y="'+(naY-naR-0.2).toFixed(2)+'" text-anchor="middle" font-size="'+(naR*0.62).toFixed(2)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">N</text></g>');
+    } else {
+      out.push('<g><circle cx="'+naX+'" cy="'+naY+'" r="'+naR+'" fill="'+(blueprint?"rgba(23,69,124,.65)":"rgba(255,255,255,.85)")+'" stroke="'+ink+'" stroke-width="0.014"/>'
+        +'<polygon points="'+naX+','+(naY-naR*0.72)+' '+(naX-naR*0.26)+','+(naY+naR*0.4)+' '+naX+','+(naY+naR*0.12)+' '+(naX+naR*0.26)+','+(naY+naR*0.4)+'" fill="'+ink+'"/>'
+        +'<text x="'+naX+'" y="'+(naY-naR-0.07)+'" text-anchor="middle" font-size="'+(naR*0.62)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">N</text></g>');
+    }
+  })();
 
-  /* scale bar */
-  if(hasPts){
+  /* scale bar — style + placement from Customize (segmented bottom-left = the long-standing art) */
+  if(hasPts && sty.bar.style!=="none" && sty.bar.pos!=="tb"){
     var segOpts=[5,10,20,25,50,100,250,500], seg=segOpts[0];
     segOpts.forEach(function(o){ if((4*o)/scale<=2.6) seg=o; });
-    var barFt=seg*4, segIn=seg/scale, bx=dx0+0.28, by=dy1-0.34;
+    var barFt=seg*4, segIn=seg/scale;
+    var bx = sty.bar.pos==="bc" ? dx0+(drawW-segIn*4)/2 : sty.bar.pos==="br" ? dx1-0.28-segIn*4 : dx0+0.28;
+    var by=dy1-0.34;
     var barBg = blueprint?"rgba(23,69,124,.7)":"rgba(255,255,255,.88)";
-    out.push('<g><rect x="'+(bx-0.1)+'" y="'+(by-0.3)+'" width="'+(segIn*4+0.2)+'" height="0.52" fill="'+barBg+'"/>');
-    for(var sgi=0;sgi<4;sgi++){
-      out.push('<rect x="'+(bx+sgi*segIn)+'" y="'+by+'" width="'+segIn+'" height="0.09" fill="'+(sgi%2? (blueprint?"#17457c":"#ffffff") : ink)+'" stroke="'+ink+'" stroke-width="0.01"/>');
-      out.push('<text x="'+(bx+sgi*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+(seg*sgi)+'</text>');
+    if(sty.bar.style==="text"){
+      var tlabel='SCALE  1" = '+S.scale+" FT";
+      out.push('<g><rect x="'+(bx-0.1)+'" y="'+(by-0.3)+'" width="'+(tlabel.length*0.105+0.2)+'" height="0.52" fill="'+barBg+'"/><text x="'+(bx+segIn*2)+'" y="'+(by+0.02)+'" text-anchor="middle" font-size="0.13" font-weight="700" fill="'+ink+'" font-family="IBM Plex Mono, monospace" letter-spacing="0.03">'+tlabel+'</text></g>');
+    } else if(sty.bar.style==="line"){
+      out.push('<g><rect x="'+(bx-0.1)+'" y="'+(by-0.3)+'" width="'+(segIn*4+0.2)+'" height="0.52" fill="'+barBg+'"/>');
+      out.push('<rect x="'+bx+'" y="'+by+'" width="'+(segIn*4)+'" height="0.045" fill="'+ink+'"/>');
+      for(var li=0; li<=4; li++){ var lx=bx+li*segIn; out.push('<line x1="'+lx+'" y1="'+(by-0.05)+'" x2="'+lx+'" y2="'+(by+0.1)+'" stroke="'+ink+'" stroke-width="0.018"/>'); }
+      out.push('<text x="'+bx+'" y="'+(by-0.12)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">0</text>');
+      out.push('<text x="'+(bx+4*segIn)+'" y="'+(by-0.12)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+barFt+'</text>');
+      out.push('<text x="'+(bx+2*segIn)+'" y="'+(by+0.24)+'" text-anchor="middle" font-size="0.08" fill="'+ink+'" letter-spacing="0.05">FEET</text></g>');
+    } else {
+      out.push('<g><rect x="'+(bx-0.1)+'" y="'+(by-0.3)+'" width="'+(segIn*4+0.2)+'" height="0.52" fill="'+barBg+'"/>');
+      for(var sgi=0;sgi<4;sgi++){
+        out.push('<rect x="'+(bx+sgi*segIn)+'" y="'+by+'" width="'+segIn+'" height="0.09" fill="'+(sgi%2? (blueprint?"#17457c":"#ffffff") : ink)+'" stroke="'+ink+'" stroke-width="0.01"/>');
+        out.push('<text x="'+(bx+sgi*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+(seg*sgi)+'</text>');
+      }
+      out.push('<text x="'+(bx+4*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+barFt+'</text>');
+      out.push('<text x="'+(bx+2*segIn)+'" y="'+(by+0.24)+'" text-anchor="middle" font-size="0.08" fill="'+ink+'" letter-spacing="0.05">FEET</text></g>');
     }
-    out.push('<text x="'+(bx+4*segIn)+'" y="'+(by-0.05)+'" text-anchor="middle" font-size="0.085" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+barFt+'</text>');
-    out.push('<text x="'+(bx+2*segIn)+'" y="'+(by+0.24)+'" text-anchor="middle" font-size="0.08" fill="'+ink+'" letter-spacing="0.05">FEET</text></g>');
   }
 
   /* site / dimension sheets: overall extent dimensions of the data */
@@ -3392,47 +3644,14 @@ function buildPlanSVG(){
   out.push('<rect x="'+(m*0.45)+'" y="'+(m*0.45)+'" width="'+(W-m*0.9)+'" height="'+(H-m*0.9)+'" fill="none" stroke="'+ink+'" stroke-width="0.03"/>');
   out.push('<rect x="'+m+'" y="'+m+'" width="'+(W-2*m)+'" height="'+(H-2*m)+'" fill="none" stroke="'+ink+'" stroke-width="0.012"/>');
 
-  /* ---- title block ---- */
-  var tbY=H-m-tbH, tbW=W-2*m;
-  out.push('<rect x="'+m+'" y="'+tbY+'" width="'+tbW+'" height="'+tbH+'" fill="'+(blueprint?"#17457c":"#ffffff")+'" stroke="'+ink+'" stroke-width="0.022"/>');
-  var compW=tbW*0.30, jobW=tbW*0.31, midW=tbW*0.17, gridW=tbW-compW-jobW-midW;
-  var x1=m+compW, x2=x1+jobW, x3=x2+midW;
-  [x1,x2,x3].forEach(function(x){ out.push('<line x1="'+x+'" y1="'+tbY+'" x2="'+x+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.012"/>'); });
-  var labFs=Math.min(0.105, tbH*0.075), bigFs=Math.min(0.34, tbH*0.21), midFs=Math.min(0.17, tbH*0.115);
-
-  /* company cell */
-  var compName=val("compName").trim(), compLine2=val("compLine2").trim();
-  if(S.logo){
-    out.push('<image href="'+S.logo+'" x="'+(m+0.14)+'" y="'+(tbY+0.1)+'" width="'+(compW-0.28)+'" height="'+(tbH*0.52)+'" preserveAspectRatio="xMidYMid meet"/>');
-    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.78)+'" text-anchor="middle" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(compName||"")+'</text>');
-    if(compLine2) out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.93)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(compLine2)+'</text>');
-  } else {
-    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.47)+'" text-anchor="middle" font-size="'+bigFs+'" font-weight="700" fill="'+(compName?ink:faint)+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(compName||"COMPANY NAME")+'</text>');
-    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.47+midFs*1.5)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(compLine2||"— performed the topographic survey —")+'</text>');
-  }
-  /* job cell */
-  var jobName=val("jobName").trim(), jobAddr=val("jobAddr").trim();
-  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7)+'" font-size="'+labFs+'" font-weight="700" fill="'+faint+'" letter-spacing="0.06">JOB SITE</text>');
-  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7+bigFs*1.15)+'" font-size="'+bigFs+'" font-weight="700" fill="'+(jobName?ink:faint)+'" font-family="Barlow Condensed, sans-serif">'+esc(jobName||"JOB SITE NAME")+'</text>');
-  if(jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+tbH-0.14)+'" font-size="'+midFs*0.82+'" fill="'+ink+'">'+esc(jobAddr)+'</text>');
-  /* middle cell: sheet title */
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.02">'+esc(val("sheetTitle").trim()||"TOPOGRAPHIC SURVEY")+'</text>');
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">VERT. DATUM: '+esc(val("vertNote").trim()||"—")+' · '+crsTitleText()+'</text>');
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH-0.13)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+(hasPts? (S.points.length ? S.points.length+" SHOTS" : S.imported.length+" IMPORTED ENTITIES") : "—")+'</text>');
-  if(isAsBuilt()) out.push(asBuiltStampSVG(x2+midW/2, tbY+tbH*0.74, midFs*0.9, blueprint));
-  /* right data grid: 3 rows x 2 cols */
-  var cellW=gridW/2, cellH=tbH/3;
-  for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
-  out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
-  var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "";
-  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr||"—"],
-             ["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],
-             ["SCALE", hasPts? '1" = '+S.scale+"'" : "—"],["SHEET", (val("sheetNo").trim()||"T-1")+revSuffix()]];
-  cells.forEach(function(c,idx){
-    var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
-    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+labFs*0.88+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
-    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+cellH-0.09)+'" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(c[1])+'</text>');
-  });
+  /* ---- title block (info box — position/layout/fields from Customize) ---- */
+  tbRect.blueprint=blueprint;
+  tbRect.scaleText=hasPts? '1" = '+S.scale+"'" : "—";
+  tbRect.midTitle=val("sheetTitle").trim()||"TOPOGRAPHIC SURVEY";
+  tbRect.midSub="VERT. DATUM: "+(val("vertNote").trim()||"—")+" · "+crsTitleText();
+  tbRect.midSub2=(jobStyle().bar.pos==="tb") ? "" : (hasPts? (S.points.length ? S.points.length+" SHOTS" : S.imported.length+" IMPORTED ENTITIES") : "—");
+  tbRect.sheetNo=(val("sheetNo").trim()||"T-1")+revSuffix();
+  out.push(renderTitleBlock(tbRect));
 
   out.push('</svg>');
   return out.join("");
@@ -3444,44 +3663,19 @@ function buildPlanSVG(){
    (topo, demo, grading, utility, erosion, site, detail) all go through
    buildPlanSVG with their own per-sheet settings loaded into the controls. */
 function titleBlockSVG(sh, W, H, m, tbH, scaleText){
-  var ink="#16283c", faint="#7d8fa3", out=[];
-  var tbY=H-m-tbH, tbW=W-2*m;
-  out.push('<rect x="'+m+'" y="'+tbY+'" width="'+tbW+'" height="'+tbH+'" fill="#ffffff" stroke="'+ink+'" stroke-width="0.022"/>');
-  var compW=tbW*0.30, jobW=tbW*0.31, midW=tbW*0.17, gridW=tbW-compW-jobW-midW;
-  var x1=m+compW, x2=x1+jobW, x3=x2+midW;
-  [x1,x2,x3].forEach(function(x){ out.push('<line x1="'+x+'" y1="'+tbY+'" x2="'+x+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.012"/>'); });
-  var labFs=Math.min(0.105, tbH*0.075), bigFs=Math.min(0.34, tbH*0.21), midFs=Math.min(0.17, tbH*0.115);
-  var compName=val("compName").trim(), compLine2=val("compLine2").trim();
-  if(S.logo){
-    out.push('<image href="'+S.logo+'" x="'+(m+0.14)+'" y="'+(tbY+0.1)+'" width="'+(compW-0.28)+'" height="'+(tbH*0.52)+'" preserveAspectRatio="xMidYMid meet"/>');
-    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.8)+'" text-anchor="middle" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">'+esc(compName||"")+'</text>');
-  } else {
-    out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.47)+'" text-anchor="middle" font-size="'+bigFs+'" font-weight="700" fill="'+(compName?ink:faint)+'" font-family="Barlow Condensed, sans-serif">'+esc(compName||"COMPANY NAME")+'</text>');
-  }
-  if(compLine2) out.push('<text x="'+(m+compW/2)+'" y="'+(tbY+tbH*0.9)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(compLine2)+'</text>');
-  var jobName=val("jobName").trim(), jobAddr=val("jobAddr").trim();
-  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7)+'" font-size="'+labFs+'" font-weight="700" fill="'+faint+'" letter-spacing="0.06">JOB SITE</text>');
-  out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+labFs*1.7+bigFs*1.15)+'" font-size="'+bigFs+'" font-weight="700" fill="'+(jobName?ink:faint)+'" font-family="Barlow Condensed, sans-serif">'+esc(jobName||"JOB SITE NAME")+'</text>');
-  if(jobAddr) out.push('<text x="'+(x1+0.14)+'" y="'+(tbY+tbH-0.14)+'" font-size="'+(midFs*0.82)+'" fill="'+ink+'">'+esc(jobAddr)+'</text>');
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42)+'" text-anchor="middle" font-size="'+(bigFs*0.92)+'" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif">'+esc(sh.title||"")+'</text>');
-  out.push('<text x="'+(x2+midW/2)+'" y="'+(tbY+tbH*0.42+midFs*1.35)+'" text-anchor="middle" font-size="'+labFs+'" fill="'+faint+'">'+esc(sheetTypeMeta(sh.type).name.toUpperCase())+'</text>');
-  if(isAsBuilt()) out.push(asBuiltStampSVG(x2+midW/2, tbY+tbH*0.74, midFs*0.9, false));
-  var cellW=gridW/2, cellH=tbH/3;
-  for(var rI=1;rI<3;rI++) out.push('<line x1="'+x3+'" y1="'+(tbY+cellH*rI)+'" x2="'+(x3+gridW)+'" y2="'+(tbY+cellH*rI)+'" stroke="'+ink+'" stroke-width="0.01"/>');
-  out.push('<line x1="'+(x3+cellW)+'" y1="'+tbY+'" x2="'+(x3+cellW)+'" y2="'+(tbY+tbH)+'" stroke="'+ink+'" stroke-width="0.01"/>');
-  var dstr=val("jobDate") ? new Date(val("jobDate")+"T12:00:00").toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}) : "—";
-  var cells=[["PROJECT NO.", val("projNo").trim()||"—"],["DATE", dstr],["SURVEYED BY", val("surveyBy").trim()||"—"],["DRAWN BY", val("drawnBy").trim()||"—"],["SCALE", scaleText||"—"],["SHEET", (sh.no||"—")+revSuffix()]];
-  cells.forEach(function(c,idx){
-    var cxp=x3+(idx%2)*cellW, cyp=tbY+Math.floor(idx/2)*cellH;
-    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+labFs*1.35)+'" font-size="'+(labFs*0.88)+'" font-weight="700" fill="'+faint+'" letter-spacing="0.04">'+c[0]+'</text>');
-    out.push('<text x="'+(cxp+0.09)+'" y="'+(cyp+cellH-0.09)+'" font-size="'+midFs+'" font-weight="600" fill="'+ink+'" font-family="IBM Plex Mono, monospace">'+esc(c[1])+'</text>');
-  });
-  return out.join("");
+  /* frame sheets share the styled renderer (bottom band); the band
+     height itself comes from the Customize layout choice */
+  return renderTitleBlock({x:m, y:H-m-tbH, w:W-2*m, h:tbH, vertical:false, blueprint:(sh.bgType==="blue"),
+    scaleText:(typeof scaleText==="string" && scaleText) ? scaleText : "—",
+    midTitle: sh.title || sheetTypeMeta(sh.type).name.toUpperCase(),
+    midSub: sheetTypeMeta(sh.type).name.toUpperCase(),
+    sheetNo: (sh.no||"—")+revSuffix()});
 }
+
 function sheetFrame(sh, scaleText, inner){
   var dims=paperDimsFor(sh), W=dims.W, H=dims.H;
   var m=Math.min(W,H)<=9 ? 0.32 : 0.5;
-  var tbH=Math.max(1.35, Math.min(2.7, H*0.115));
+  var tbH=tbBandH(H);
   var blue = sh.bgType==="blue";
   var ink = blue ? "#ffffff" : "#16283c";
   var out=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" font-family="Barlow, Arial, sans-serif"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+(blue?"#17457c":"#ffffff")+'"/>'];
@@ -3632,7 +3826,7 @@ function buildTableSVGs(sh, kind){
         (st.rim!=null&&st.rim!=="")?fmt(st.rim,2):"—", (st.invert!=null&&st.invert!=="")?fmt(st.invert,2):"—", st.size||""]); });
   }
   var dims=paperDimsFor(sh), W=dims.W, H=dims.H;
-  var m=Math.min(W,H)<=9?0.32:0.5, tbH=Math.max(1.35, Math.min(2.7, H*0.115));
+  var m=Math.min(W,H)<=9?0.32:0.5, tbH=tbBandH(H);
   var drawH=(H-m-tbH-0.25)-(m+0.3);
   var rowH=0.21, headH=0.3, titleH=0.75;
   var per=Math.max(4, Math.floor((drawH-titleH-headH-0.35)/rowH));
@@ -4856,7 +5050,7 @@ $("bgType").addEventListener("change",function(){
 });
 $("bgFade").addEventListener("input",function(){ $("bgFadeVal").textContent=val("bgFade")+"%"; renderSheet(); });
 
-["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo","vertNote","notes","asBuiltNotes"].forEach(function(id){
+["jobName","jobAddr","projNo","jobDate","compName","compLine2","compAddr","compPhone","surveyBy","drawnBy","sheetTitle","sheetNo","vertNote","notes","asBuiltNotes"].forEach(function(id){
   $(id).addEventListener("input",renderSheet);
 });
 $("setType").addEventListener("change",function(){ syncAsBuiltUI(); renderSheet(); });
@@ -4992,7 +5186,7 @@ var LS_OK=(function(){ try{ localStorage.setItem("__ts_probe","1"); localStorage
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","surveyBy","drawnBy","sheetTitle","sheetNo",
+var SAVE_FIELDS=["jobName","jobAddr","projNo","jobDate","compName","compLine2","compAddr","compPhone","surveyBy","drawnBy","sheetTitle","sheetNo",
   "coordMode","colFormat","paperSize","orient","scaleMode","scaleManual","bgType","bgFade","elevDec","labelSize",
   "contourInt","contourCustom","contourMajor","contourRes","contourSmooth","contourMin","contourMax","vertNote","notes","structSymSize","cadCoord","crsCode","crsAuto","cadCrsCode","setType","asBuiltNotes"];
 var SAVE_CHECKS=["optPtNum","optElev","optDesc","optGrid","optLegend","optContours","optContourLabels","optStructures","optStructLabels","optImportLabels","optImportFill","optDrainage","optPhotos"];
@@ -5003,7 +5197,8 @@ function collectJobData(){
   SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el) f[id]=el.checked; });
   return {
     v:2, fields:f,
-    sheets:S.sheets.map(function(sh){ return {uid:sh.uid, type:sh.type, title:sh.title, no:sh.no, paperSize:sh.paperSize, orient:sh.orient, scaleMode:sh.scaleMode, scaleManual:sh.scaleManual, bgType:sh.bgType, notes:sh.notes, opts:sh.opts, detailUid:sh.detailUid||"", sheetImg:sh.sheetImg||"", imgCaption:sh.imgCaption||"", markups:sh.markups||[]}; }),
+    sheets:S.sheets.map(function(sh){ return {uid:sh.uid, type:sh.type, title:sh.title, no:sh.no, paperSize:sh.paperSize, orient:sh.orient, scaleMode:sh.scaleMode, scaleManual:sh.scaleManual, bgType:sh.bgType, notes:sh.notes, opts:sh.opts, detailUid:sh.detailUid||"", sheetImg:sh.sheetImg||"", imgCaption:sh.imgCaption||"", markups:sh.markups||[], underlay:sh.underlay||null}; }),
+    style:S.style||null,
     activeSheetUid:S.activeSheetUid,
     rawRows:S.rawRows, hasHeader:S.hasHeader, mapping:S.mapping, sampleLoaded:S.sampleLoaded,
     points:S.points.map(function(p){ return {id:p.id, ox:p.ox, oy:p.oy, z:p.z, desc:p.desc, _row:(p._row==null?null:p._row)}; }),
@@ -5085,7 +5280,12 @@ function applyJobData(d){
   if(!d || !d.fields) return false;
   S._loading=true;
   SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el && d.fields[id]!=null) el.value=d.fields[id]; });
+  /* company split fallback: jobs saved before Address/Phone became their
+     own fields carry the combined line — show it as the address line */
+  if($("compAddr") && !$("compAddr").value.trim() && $("compLine2") && $("compLine2").value.trim()) $("compAddr").value=$("compLine2").value;
   SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el && d.fields[id]!=null) el.checked=!!d.fields[id]; });
+  S.style=(d.style && typeof d.style==="object") ? d.style : null;
+  if(typeof jobStyleSyncToUI==="function") jobStyleSyncToUI();
   S.coordMode=val("coordMode")||"stateplane";
   S.colFormat=val("colFormat")||"auto";
   syncCrsUI();
@@ -5277,7 +5477,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
     S.sheets=[]; S.activeSheetUid=null; addSheet("cover",false); addSheet("notes",false); var _nt=addSheet("topo",true); loadSheetIntoControls(_nt);
     $("mapWrap").style.display="none";
-    ["jobName","jobAddr","projNo","compName","compLine2","surveyBy","drawnBy","saveName","asBuiltNotes"].forEach(function(id){ $(id).value=""; });
+    ["jobName","jobAddr","projNo","compName","compLine2","compAddr","compPhone","surveyBy","drawnBy","saveName","asBuiltNotes"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
     $("setType").value="plan"; syncAsBuiltUI();
     $("jobDate").value=new Date().toISOString().slice(0,10);
     var lf=$("logoFile"); if(lf) lf.value="";
@@ -5363,18 +5563,35 @@ function loadProfile(){
 var MC = { logo: null };   /* logo currently shown in the My company block (pending save) */
 function loadCompanyProfile(){
   if(!sbClient || !AUTH.user) return;
-  sbClient.from("profiles").select("company_name, company_line2, company_logo").eq("id", AUTH.user.id).single()
+  /* try the split address/phone columns first; if the migration has not
+     been applied yet they do not exist and the query errors — fall back
+     to the legacy combined line so a saved profile is never lost */
+  sbClient.from("profiles").select("company_name, company_line2, company_address, company_phone, company_logo").eq("id", AUTH.user.id).single()
     .then(function(res){
-      if(res.error || !res.data){ AUTH.company = null; return; }
-      AUTH.company = { name: res.data.company_name || "", line2: res.data.company_line2 || "", logo: res.data.company_logo || "" };
+      if(res.error || !res.data){
+        sbClient.from("profiles").select("company_name, company_line2, company_logo").eq("id", AUTH.user.id).single()
+          .then(function(res2){
+            if(res2.error || !res2.data){ AUTH.company = null; return; }
+            AUTH.company = { name: res2.data.company_name || "", line2: res2.data.company_line2 || "", address: "", phone: "", logo: res2.data.company_logo || "" };
+            MC.logo = AUTH.company.logo || null;
+            renderCompanyBlock();
+            applyCompanyAutofill();
+          }, function(){});
+        return;
+      }
+      AUTH.company = { name: res.data.company_name || "", line2: res.data.company_line2 || "", address: res.data.company_address || "", phone: res.data.company_phone || "", logo: res.data.company_logo || "" };
       MC.logo = AUTH.company.logo || null;
       renderCompanyBlock();
       applyCompanyAutofill();
     }, function(){ /* company columns unavailable — the block just stays empty */ });
 }
 function renderCompanyBlock(){
-  var n = $("mcName"), l = $("mcLine2"); if(!n || !l) return;
-  if(AUTH.company){ n.value = AUTH.company.name || ""; l.value = AUTH.company.line2 || ""; }
+  var n = $("mcName"), a = $("mcAddr"), p = $("mcPhone"); if(!n || !a || !p) return;
+  if(AUTH.company){
+    n.value = AUTH.company.name || "";
+    a.value = AUTH.company.address || AUTH.company.line2 || "";
+    p.value = AUTH.company.phone || "";
+  }
   renderMcLogoPreview();
 }
 function renderMcLogoPreview(){
@@ -5414,25 +5631,38 @@ function processLogoFile(file, done){
 function applyCompanyAutofill(){
   if(!AUTH.user || !AUTH.company) return;
   var c = AUTH.company;
-  if(!c.name && !c.line2 && !c.logo) return;
-  var cn = $("compName"), cl = $("compLine2");
-  if(!cn || !cl) return;
+  if(!c.name && !c.line2 && !c.address && !c.phone && !c.logo) return;
+  var cn = $("compName"), ca = $("compAddr"), cp = $("compPhone");
+  if(!cn || !ca || !cp) return;
   /* only a completely fresh/empty company block gets filled — a job
      that already carries details is never overwritten */
-  if(cn.value.trim() || cl.value.trim() || S.logo) return;
-  cn.value = c.name || ""; cl.value = c.line2 || "";
+  if(cn.value.trim() || ca.value.trim() || cp.value.trim() || S.logo) return;
+  cn.value = c.name || ""; ca.value = c.address || c.line2 || ""; cp.value = c.phone || "";
   if(c.logo){ S.logo = c.logo; setLogoPreview(); }
   renderSheet(); scheduleAutosave();
 }
 function saveCompanyProfile(){
   if(!sbClient || !AUTH.user){ toast("Sign in first, then save your company details."); return; }
   var st = $("mcStatus");
-  var payload = { company_name: val("mcName").trim(), company_line2: val("mcLine2").trim(), company_logo: MC.logo || null };
+  var addr = val("mcAddr").trim(), phone = val("mcPhone").trim();
+  var payload = { company_name: val("mcName").trim(), company_address: addr, company_phone: phone, company_logo: MC.logo || null };
   if(st) st.textContent = "Saving…";
   sbClient.from("profiles").update(payload).eq("id", AUTH.user.id)
     .then(function(res){
-      if(res.error){ if(st) st.textContent = ""; toast("Couldn't save your company details: " + res.error.message); return; }
-      AUTH.company = { name: payload.company_name, line2: payload.company_line2, logo: payload.company_logo || "" };
+      if(res.error){
+        /* split columns not live yet (migration pending): save the same
+           details through the legacy combined line so nothing is lost */
+        var legacy = { company_name: payload.company_name, company_line2: [addr, phone].filter(Boolean).join(" · "), company_logo: payload.company_logo };
+        sbClient.from("profiles").update(legacy).eq("id", AUTH.user.id).then(function(res2){
+          if(res2.error){ if(st) st.textContent = ""; toast("Couldn't save your company details: " + res2.error.message); return; }
+          AUTH.company = { name: legacy.company_name, line2: legacy.company_line2, address: addr, phone: phone, logo: legacy.company_logo || "" };
+          if(st) st.textContent = "Saved — new jobs will start with these details.";
+          toast("Company details saved to your account.");
+          applyCompanyAutofill();
+        }, function(){ if(st) st.textContent = ""; toast("Couldn't save your company details — please try again."); });
+        return;
+      }
+      AUTH.company = { name: payload.company_name, line2: "", address: addr, phone: phone, logo: payload.company_logo || "" };
       if(st) st.textContent = "Saved — new jobs will start with these details.";
       toast("Company details saved to your account.");
       applyCompanyAutofill();
@@ -5507,8 +5737,8 @@ function initAccounts(){
     AUTH.user = session ? session.user : null;
     if(!AUTH.user){
       AUTH.profile = null; AUTH.company = null; MC.logo = null;
-      var _mn = $("mcName"), _ml = $("mcLine2"), _ms = $("mcStatus"), _mf = $("mcLogoFile");
-      if(_mn) _mn.value = ""; if(_ml) _ml.value = ""; if(_ms) _ms.textContent = ""; if(_mf) _mf.value = "";
+      var _mn = $("mcName"), _ml = $("mcAddr"), _mp = $("mcPhone"), _ms = $("mcStatus"), _mf = $("mcLogoFile");
+      if(_mn) _mn.value = ""; if(_ml) _ml.value = ""; if(_mp) _mp.value = ""; if(_ms) _ms.textContent = ""; if(_mf) _mf.value = "";
       renderMcLogoPreview();
     }
     loadProfile();
@@ -6799,7 +7029,7 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
   var sidebar=document.querySelector(".sidebar");
   if(!sidebar) return;
   /* tag each sidebar section with its drawer category, by heading */
-  var cats=[[/saved jobs/i,"sheets"],[/sheet set/i,"sheets"],[/job & company/i,"job"],
+  var cats=[[/saved jobs/i,"sheets"],[/sheet set/i,"sheets"],[/customize|sheet style/i,"sheets"],[/job & company/i,"job"],
     [/survey points/i,"points"],[/cad \/ gis|import/i,"import"],[/active sheet/i,"sheets"],
     [/labels, contours/i,"tools"],[/earthwork/i,"tools"]];
   sidebar.querySelectorAll("section.block").forEach(function(sec){
