@@ -403,7 +403,7 @@
 <div class="toolbar">
   <button class="btn" id="btnSample" type="button">Load sample points</button>
   <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import CSV<input id="csvFileTop" type="file" accept=".csv,.txt,text/csv" hidden /></label>
-  <label class="btn" for="cadFileTop" style="margin:0;color:inherit">Convert DXF / KML<input id="cadFileTop" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" hidden /></label>
+  <label class="btn" for="cadFileTop" style="margin:0;color:inherit">Import DXF / KML<input id="cadFileTop" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" hidden /></label>
   <div class="spacer"></div>
   <span class="statusline" id="statusLine">No points loaded</span>
   <button class="btn" id="btnPng" type="button">Download PNG</button>
@@ -427,7 +427,7 @@
 
     <section class="block">
       <h2>Sheet Set — Every Kind of Sheet</h2>
-      <p class="hint" style="margin-top:0">Not just topo anymore: one job holds a whole set — cover, notes, topo, demolition, grading, utility, erosion, site, detail, profile, tables, photo sheets and blanks — and every sheet shares the same points, structures and converted CAD/GIS linework. Each sheet keeps its own title, number, paper, scale, background and notes. Click a sheet to make it active; the controls below edit the active sheet, and printing runs the whole set in order.</p>
+      <p class="hint" style="margin-top:0">Not just topo anymore: one job holds a whole set — cover, notes, topo, demolition, grading, utility, erosion, site, detail, profile, tables, photo sheets and blanks — and every sheet shares the same points, structures and imported CAD/GIS linework. Each sheet keeps its own title, number, paper, scale, background and notes. Click a sheet to make it active; the controls below edit the active sheet, and printing runs the whole set in order.</p>
       <div class="setlist" id="sheetSetList"></div>
       <div class="field" style="margin-top:.65rem"><label for="newSheetType">Add a sheet to the set</label>
         <select id="newSheetType">
@@ -592,10 +592,10 @@
     </section>
 
     <section class="block">
-      <h2><span class="n">3</span> Convert a CAD / GIS File</h2>
-      <div class="field"><label for="cadFile">Convert an entire file onto the sheet — DXF, KML, KMZ, GeoJSON</label>
+      <h2><span class="n">3</span> Import — CAD, GIS &amp; Plans</h2>
+      <div class="field"><label for="cadFile">Import an entire file onto the sheet — DXF, KML, KMZ, GeoJSON</label>
         <input id="cadFile" type="file" accept=".dxf,.kml,.kmz,.geojson,.json" />
-        <p class="hint">Every line, polyline, polygon, circle, arc, point and text label in the file is drawn on the sheet, organized by its CAD layer / KML folder. The sheet auto-fits the file's full extent. You can convert several files into the same job — each one adds its layers. …or drag &amp; drop the file anywhere on the sheet.</p>
+        <p class="hint">Every line, polyline, polygon, circle, arc, point and text label in the file is drawn on the sheet, organized by its CAD layer / KML folder. The sheet auto-fits the file's full extent. You can import several files into the same job — each one adds its layers. …or drag &amp; drop the file anywhere on the sheet.</p>
       </div>
       <div class="field"><label for="cadCoord">Coordinates inside that file</label>
         <select id="cadCoord">
@@ -614,11 +614,11 @@
       </div>
       <label class="checkrow"><input type="checkbox" id="optImportLabels" checked /><span>Imported names &amp; text labels on the sheet</span></label>
       <label class="checkrow"><input type="checkbox" id="optImportFill" checked /><span>Light fill inside imported polygons</span></label>
-      <div class="importSummary" id="importSummary">No CAD/GIS file converted yet.</div>
+      <div class="importSummary" id="importSummary">No CAD/GIS file imported yet.</div>
       <div class="layerlist" id="layerList" style="display:none"></div>
       <div style="display:flex;gap:.45rem;margin-top:.6rem;flex-wrap:wrap">
         <button class="btn small" id="btnLayersAll" type="button">Show all layers</button>
-        <button class="btn small danger" id="btnClearImport" type="button">Clear converted files</button>
+        <button class="btn small danger" id="btnClearImport" type="button">Clear imported files</button>
       </div>
     </section>
 
@@ -805,8 +805,8 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
           <button class="btn small danger" id="btnAlignClear" type="button">Clear alignment</button>
         </div>
         <div class="placeHint" id="alignHint">Alignment picking is ON — click along the route on a plan sheet (topo, grading…). Each click adds a point; stationing starts at the first click. Turn it off here when the route is complete.</div>
-        <div class="field"><label for="alignCadSel">…or take a converted CAD / GIS polyline</label>
-          <select id="alignCadSel"><option value="">— pick a converted polyline —</option></select></div>
+        <div class="field"><label for="alignCadSel">…or take an imported CAD / GIS polyline</label>
+          <select id="alignCadSel"><option value="">— pick an imported polyline —</option></select></div>
         <div class="grid2">
           <div class="field"><label for="alignInterval">Section interval (ft)</label><input id="alignInterval" type="number" step="any" min="1" value="100" /></div>
           <div class="field"><label for="alignWidth">Section width (ft each side)</label><input id="alignWidth" type="number" step="any" min="1" value="50" /></div>
@@ -1042,7 +1042,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 
     <section class="block">
       <h2>Getting Started</h2>
-      <p>Three ways in. <strong>Load sample points</strong> (top toolbar) builds a full sample set so you can see how everything fits together. <strong>Import CSV</strong> brings in your own topo points. <strong>Convert DXF / KML</strong> drops a whole CAD or GIS file onto sheets.</p>
+      <p>Three ways in. <strong>Load sample points</strong> (top toolbar) builds a full sample set so you can see how everything fits together. <strong>Import CSV</strong> brings in your own topo points. <strong>Import DXF / KML</strong> drops a whole CAD or GIS file onto sheets.</p>
       <p>Point files can be PNEZD, PENZD, NEZ or NEZD — or map the columns yourself during import. Points land in the job's coordinate system, ready to sheet.</p>
       <p>Everything runs right in your browser. Your work autosaves to this browser on this device, and saved jobs live here too — they don't follow you to another computer.</p>
     </section>
@@ -1061,7 +1061,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
     <section class="block">
       <h2>Building a Print Set</h2>
       <p>One job holds a whole set — cover, general notes, topo, demolition, grading, utility, erosion, site, detail, profile, cross sections, site photos, point table, structure schedule, and blanks. Add sheets from the <strong>Sheet Set</strong> section, or hit <strong>Build standard civil set</strong> to add the missing core sheets in one go.</p>
-      <p>Each sheet keeps its own title, number, paper size (ARCH C, D, or E), scale, background, and notes — and sheets fit themselves to standard engineer's scales. Every sheet in the set shares the same points, structures, and converted linework.</p>
+      <p>Each sheet keeps its own title, number, paper size (ARCH C, D, or E), scale, background, and notes — and sheets fit themselves to standard engineer's scales. Every sheet in the set shares the same points, structures, and imported linework.</p>
       <h3>PDF / plot output</h3>
       <p>Use <strong>Preview whole set</strong> to look the set over, then <strong>PDF / Plot output</strong> in the toolbar. In the print dialog choose <em>Save as PDF</em> or your plotter, set margins to <em>None</em> and scale to <em>100%</em> — only the sheets print, in order, each at its true scale.</p>
     </section>
@@ -1097,7 +1097,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <ul>
         <li><strong>Distance</strong> — click along a run and the readout totals it live, in feet and in feet/inches. Finish and the dimension pins onto the sheet as a label that prints.</li>
         <li><strong>Area</strong> — click the corners of a pad, bed or removal area; the label pins square feet and acres.</li>
-        <li>Measurements are computed from the sheet's own coordinate data at its plotted scale — never from screen pixels — so a number you read here is the number on the ground. A sheet with no points or converted linework yet has no scale to measure from, and the tools say so instead of guessing.</li>
+        <li>Measurements are computed from the sheet's own coordinate data at its plotted scale — never from screen pixels — so a number you read here is the number on the ground. A sheet with no points or imported linework yet has no scale to measure from, and the tools say so instead of guessing.</li>
       </ul>
       <h3>More tools — under More ▾</h3>
       <ul>
@@ -1141,7 +1141,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
       <h3>What SiteSheets does</h3>
       <ul>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import CSV topo points — PNEZD, PENZD, NEZ, or your own column layout</span></li>
-        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Convert whole DXF, KML, KMZ, and GeoJSON files onto sheets — layers, colors, and text carried over</span></li>
+        <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Import whole DXF, KML, KMZ, and GeoJSON files onto sheets — layers, colors, and text carried over</span></li>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Sheets fit themselves to standard engineer's scales — ARCH C, D, and E</span></li>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Full print sets: cover and index, topo, detail tiles, point tables, structure schedules, and general notes</span></li>
         <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Profiles and cross-sections from your points</span></li>
@@ -1184,7 +1184,7 @@ var ADMIN_EMAILS = ["justin@greatlakessitelogic.com"];
    anywhere else. Keys are used at the call sites. */
 var PRO_FEATURES = {
   print_set:   "Full print sets — PDF / Plot output",
-  cad_convert: "CAD / GIS conversion — DXF, KML, KMZ, GeoJSON"
+  cad_convert: "CAD / GIS import — DXF, KML, KMZ, GeoJSON"
 };
 
 /* ============================== state ============================== */
@@ -2220,7 +2220,7 @@ function renderImportPanel(){
   if(!list || !sum) return;
   if(!S.imported.length){
     list.style.display="none"; list.innerHTML="";
-    sum.textContent="No CAD/GIS file converted yet.";
+    sum.textContent="No CAD/GIS file imported yet.";
     return;
   }
   var counts={}, order=[];
@@ -2261,7 +2261,7 @@ function importEntities(fileName){
     });
     IMP_STAMP=null;
   }
-  if(!ents.length){ toast("No drawable geometry found in "+fileName+" — lines, polylines, polygons, points and text convert; hatches and dimensions don't draw."); return; }
+  if(!ents.length){ toast("No drawable geometry found in "+fileName+" — lines, polylines, polygons, points and text come in; hatches and dimensions don't draw."); return; }
   if(S.sampleLoaded){
     /* the demo set steps aside so the sheet is purely the converted file */
     S.points=[]; S.structures=[]; S.rawRows=[]; S.selected={}; S.sampleLoaded=false;
@@ -2272,7 +2272,7 @@ function importEntities(fileName){
   ensureImportOrigin(); syncImported(); refreshBounds();
   renderImportPanel();
   renderAll();
-  toast("Converted "+ents.length+" entities from "+fileName+" onto the sheet — "+S.imported.length+" total.");
+  toast("Imported "+ents.length+" entities from "+fileName+" onto the sheet — "+S.imported.length+" total.");
 }
 function handleCADFile(file){
   if(!file) return;
@@ -2282,7 +2282,7 @@ function handleCADFile(file){
   IMP_STAMP=resolveCadStamp(ext);
   if(ext==="kmz"){
     file.arrayBuffer().then(function(buf){ return unzipKML(buf); }).then(function(text){
-      try{ parseKML(text); }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); return; }
+      try{ parseKML(text); }catch(e){ toast("Couldn't import "+file.name+": "+e.message); return; }
       importEntities(file.name);
     }).catch(function(err){ IMP_STAMP=null; toast("Couldn't read that KMZ — "+(err && err.message ? err.message : "unzip it and import the .kml inside")); });
     return;
@@ -2292,7 +2292,7 @@ function handleCADFile(file){
       if(ext==="dxf") parseDXF(t);
       else if(ext==="kml") parseKML(t);
       else parseGeoJSON(t);
-    }catch(e){ toast("Couldn't convert "+file.name+": "+e.message); IMP_SINK=[]; IMP_STAMP=null; return; }
+    }catch(e){ toast("Couldn't import "+file.name+": "+e.message); IMP_SINK=[]; IMP_STAMP=null; return; }
     importEntities(file.name);
   });
 }
@@ -2530,7 +2530,7 @@ function syncAlignUI(){
   var sel=$("alignCadSel");
   if(sel){
     var cur=sel.value;
-    sel.innerHTML='<option value="">— pick a converted polyline —</option>';
+    sel.innerHTML='<option value="">— pick an imported polyline —</option>';
     S.imported.forEach(function(ent){
       if(ent.kind==="poly" && ent.fpts.length>=2){
         var o=document.createElement("option"); o.value=ent.uid;
@@ -3304,7 +3304,7 @@ function buildPlanSVG(){
     if(bsh && bsh.markups && bsh.markups.length) out.push(markupsSVG(bsh, SX, SY, scale, blueprint));
   } else {
     out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2-0.15)+'" text-anchor="middle" font-size="0.24" fill="'+faint+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.06">NOTHING ON THE SHEET YET</text>');
-    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of shots, convert a whole DXF / KML / KMZ / GeoJSON file, or add another kind of sheet in the Sheet Set panel.</text>');
+    out.push('<text x="'+(dx0+drawW/2)+'" y="'+(dy0+drawH/2+0.18)+'" text-anchor="middle" font-size="0.13" fill="'+faint+'">Import a CSV of shots, import a whole DXF / KML / KMZ / GeoJSON file, or add another kind of sheet in the Sheet Set panel.</text>');
   }
   out.push('</g>');
 
@@ -3648,7 +3648,7 @@ function buildTableSVGs(sh, kind){
         var dx0=mm+0.3, dy0=mm+0.3, dx1=W2-mm-0.3;
         var o=['<text x="'+dx0+'" y="'+(dy0+0.34)+'" font-size="0.32" font-weight="700" fill="'+ink+'" font-family="Barlow Condensed, sans-serif" letter-spacing="0.05">'+esc(sh.title)+(pages>1?' <tspan font-size="0.19" fill="'+faint+'">PAGE '+(pg+1)+' OF '+pages+'</tspan>':'')+'</text>'];
         if(!rows.length){
-          o.push('<text x="'+((dx0+dx1)/2)+'" y="'+(dy0+2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">'+(isPts?"No points yet — import a CSV or convert a CAD/GIS file and this table fills itself.":"No structures yet — add structures in the Labels, Contours &amp; Structures panel and this schedule fills itself.")+'</text>');
+          o.push('<text x="'+((dx0+dx1)/2)+'" y="'+(dy0+2)+'" text-anchor="middle" font-size="0.19" fill="'+faint+'">'+(isPts?"No points yet — import a CSV or a CAD/GIS file and this table fills itself.":"No structures yet — add structures in the Labels, Contours &amp; Structures panel and this schedule fills itself.")+'</text>');
           return o.join("");
         }
         var tw=dx1-dx0, xs=[dx0]; fr.forEach(function(f){ xs.push(xs[xs.length-1]+f*tw); });
@@ -4690,7 +4690,7 @@ $("alignCadSel").addEventListener("change",function(){
   if(!S.profileAlign) S.profileAlign={ verts:[], intervalFt:Math.max(1,parseFloat(val("alignInterval"))||100), widthFt:Math.max(1,parseFloat(val("alignWidth"))||50) };
   S.profileAlign.verts=ent.fpts.map(function(fp){ var o=feetToOrig(fp[0],fp[1]); return [o.ox,o.oy]; });
   syncAlignUI(); renderAll(); scheduleAutosave();
-  toast("Alignment set from the converted polyline — "+S.profileAlign.verts.length+" points.");
+  toast("Alignment set from the imported polyline — "+S.profileAlign.verts.length+" points.");
 });
 ["alignInterval","alignWidth"].forEach(function(id){
   $(id).addEventListener("change",function(){
@@ -4877,7 +4877,7 @@ $("btnLayersAll").addEventListener("click",function(){
 $("btnClearImport").addEventListener("click",function(){
   if(!S.imported.length){ toast("Nothing converted yet — import a DXF, KML, KMZ or GeoJSON file first."); return; }
   S.imported=[]; S.importFiles=[]; S.importHidden={};
-  renderImportPanel(); renderAll(); toast("Converted files cleared from the sheet.");
+  renderImportPanel(); renderAll(); toast("Imported files cleared from the sheet.");
 });
 
 /* drag & drop CSV or a CAD/GIS file onto the sheet — a .prj dropped
@@ -6018,7 +6018,7 @@ function mkSyncUI(){
   var hint=$("mkHint");
   if(hint){
     if(!sh) hint.textContent="Markup studio works on plan sheets — topo, demolition, grading, utility, erosion, site and detail sheets.";
-    else if(!S._geom || !S.bounds) hint.textContent="Load points or convert a CAD / GIS file first — markup and measurement need the sheet's true scale, and this sheet has no scale reference yet.";
+    else if(!S._geom || !S.bounds) hint.textContent="Load points or import a CAD / GIS file first — markup and measurement need the sheet's true scale, and this sheet has no scale reference yet.";
     else if(S.setView) hint.textContent="Markup editing works in the single-sheet view — go back to the active sheet to draw and measure.";
     else hint.textContent=mkTrade().hint+" Markups print with the sheet and save with the job.";
   }
