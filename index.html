@@ -1154,13 +1154,15 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <div class="field"><label>&nbsp;</label>
           <label class="checkrow" style="margin:0"><input type="checkbox" id="aiInitialsOn" checked /><span>Initial my markups</span></label></div>
       </div>
-      <div class="field"><label for="sigPad">My signature — draw with finger, stylus or mouse</label>
+      <div class="field"><label for="sigPad">My signature — draw with finger, stylus or mouse, or upload a saved signature image</label>
         <canvas id="sigPad" width="520" height="180"></canvas></div>
       <div style="display:flex;gap:.45rem;flex-wrap:wrap;align-items:center">
         <button class="btn small primary" id="sigSave" type="button">Save signature</button>
+        <button class="btn small" id="sigUpload" type="button">Upload signature image</button>
         <button class="btn small" id="sigClear" type="button">Clear pad</button>
         <button class="btn small danger" id="sigRemove" type="button">Remove saved signature</button>
       </div>
+      <input type="file" id="sigFile" accept="image/*" hidden />
       <p class="hint" id="sigSavedNote">No signature saved yet.</p>
       <img id="sigPreview" alt="Your saved signature" style="display:none" />
     </section>
@@ -1246,7 +1248,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
         <li><strong>☰ List</strong> shows every markup on the sheet with its type, note and author's initials — tap one to select it on the sheet, or delete it from the list.</li>
       </ul>
       <h3>Initials &amp; signature</h3>
-      <p>Set your initials in the Style row (or the Account tab) and every markup you make carries a small initials tag on the sheet and in print — the review trail. The <strong>Initials</strong> stamp signs off anywhere with one tap. Draw your <strong>signature</strong> once in the Account tab (Review Identity) and the <strong>Signature</strong> tool stamps it onto any sheet, resizable, printing with the set.</p>
+      <p>Set your initials in the Style row (or the Account tab) and every markup you make carries a small initials tag on the sheet and in print — the review trail. The <strong>Initials</strong> stamp signs off anywhere with one tap. Draw your <strong>signature</strong> once in the Account tab (Review Identity) — or upload a saved signature image there — and the <strong>Signature</strong> tool stamps it onto any sheet, resizable, printing with the set.</p>
       <h3>Trade toolboxes</h3>
       <p>One markup engine, trade presets on top — the picker is grouped <strong>Site Trades / Building Trades / General</strong> and covers inside and outside work alike: Civil / Site, Plumbing and Electrical (each in Exterior and Interior flavors), Landscape, Demolition, Erosion Control, Framing / Carpentry, Foundation / Concrete and Masonry / Brick. Each toolbox swaps in that trade's line presets (a polyline that starts in the trade's color, labelled with the line's name) and symbol stamps in standard plan conventions: cleanouts, valves and backflows for plumbing; water closets, tubs and water heaters for interior plumbing; panels, outlets, switches and detectors for interior electrical; headers, beams and door swings for framing; footings and piers for foundation; brick and block walls for masonry. Stamps drop at a click and repeat as fast as you click. Interior trades work over an imported floor plan exactly like site trades work over a topo sheet.</p>
     </section>
@@ -7541,6 +7543,76 @@ function mkDeleteById(id){
       sctx.clearRect(0,0,pad.width,pad.height); sDirty=false; sigRefresh();
       toast("Signature removed.");
     });
+    /* upload a saved signature image: knock out a plain paper-white
+       background (when the image brings no transparency of its own),
+       trim to the ink, then fit onto the same 520x180 frame the draw
+       pad uses so the Signature stamp keeps its proportions */
+    var sigFile=$("sigFile");
+    $("sigUpload").addEventListener("click", function(){ sigFile.click(); });
+    sigFile.addEventListener("change", function(){
+      var f=sigFile.files && sigFile.files[0];
+      sigFile.value="";
+      if(!f) return;
+      if(!/^image\//.test(f.type)){ toast("That file isn't an image — pick a PNG or JPG of your signature."); return; }
+      var rd=new FileReader();
+      rd.onerror=function(){ toast("Couldn't read that file — try a PNG or JPG."); };
+      rd.onload=function(){
+        var img=new Image();
+        img.onerror=function(){ toast("Couldn't read that image — try a PNG or JPG."); };
+        img.onload=function(){
+          try{ sigStoreUploaded(img); }
+          catch(err){ toast("Couldn't process that image — try a PNG or JPG."); }
+        };
+        img.src=rd.result;
+      };
+      rd.readAsDataURL(f);
+    });
+    function sigStoreUploaded(img){
+      var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      if(!w || !h){ toast("Couldn't read that image — try a PNG or JPG."); return; }
+      var sc=Math.min(1, 1600/w, 1200/h);
+      w=Math.max(1, Math.round(w*sc)); h=Math.max(1, Math.round(h*sc));
+      var c=document.createElement("canvas"); c.width=w; c.height=h;
+      var cx=c.getContext("2d"); cx.drawImage(img,0,0,w,h);
+      var idata;
+      try{ idata=cx.getImageData(0,0,w,h); }
+      catch(err){ toast("That image can't be processed in this browser."); return; }
+      var d=idata.data, hasAlpha=false, i;
+      for(i=3;i<d.length;i+=4){ if(d[i]<250){ hasAlpha=true; break; } }
+      if(!hasAlpha){
+        for(var p=0;p<d.length;p+=4){
+          var b=(d[p]+d[p+1]+d[p+2])/3;
+          d[p+3]= b>=245 ? 0 : b<=195 ? 255 : Math.round(255*(245-b)/50);
+        }
+        cx.putImageData(idata,0,0);
+      }
+      var id2=cx.getImageData(0,0,w,h).data;
+      var minX=w, minY=h, maxX=-1, maxY=-1, x, y;
+      for(y=0;y<h;y++) for(x=0;x<w;x++){
+        if(id2[(y*w+x)*4+3]>12){
+          if(x<minX)minX=x; if(x>maxX)maxX=x;
+          if(y<minY)minY=y; if(y>maxY)maxY=y;
+        }
+      }
+      if(maxX<0){ toast("That image looks blank — no signature found in it."); return; }
+      var padPx=6;
+      minX=Math.max(0,minX-padPx); minY=Math.max(0,minY-padPx);
+      maxX=Math.min(w-1,maxX+padPx); maxY=Math.min(h-1,maxY+padPx);
+      var cw=maxX-minX+1, ch=maxY-minY+1;
+      var out=document.createElement("canvas"); out.width=520; out.height=180;
+      var oc=out.getContext("2d");
+      var fs=Math.min(520/cw, 180/ch), dw=cw*fs, dh=ch*fs;
+      oc.drawImage(c, minX, minY, cw, ch, (520-dw)/2, (180-dh)/2, dw, dh);
+      var url=out.toDataURL("image/png");
+      mkLSSet("sitesheets.mk.signature", url);
+      if(mkSignature()!==url){ toast("That signature is too large to store in this browser."); return; }
+      sctx.clearRect(0,0,pad.width,pad.height);
+      var pv=new Image();
+      pv.onload=function(){ sctx.drawImage(pv,0,0,pad.width,pad.height); };
+      pv.src=url;
+      sDirty=false; sigRefresh();
+      toast("Signature uploaded and saved.");
+    }
   }
   var ed=$("mkTextEd");
   ed.addEventListener("blur", mkCommitText);
