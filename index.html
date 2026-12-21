@@ -2431,6 +2431,18 @@ function importEntities(fileName){
   renderImportPanel();
   renderAll();
   toast("Imported "+ents.length+" entities from "+fileName+" onto the sheet — "+S.imported.length+" total.");
+  /* a strongly portrait file on a landscape sheet (or the reverse) can only
+     ever sit in a band in the middle — tell the user the flip that fills it */
+  if(S.bounds){
+    var bw=S.bounds.maxx-S.bounds.minx, bh=S.bounds.maxy-S.bounds.miny;
+    var pd=paperDims(), pAsp=pd.W/pd.H, cAsp=bw/Math.max(1,bh);
+    if((cAsp<0.62 && pAsp>1.15) || (cAsp>1.6 && pAsp<0.87)){
+      var tip = cAsp<0.62
+        ? "Heads-up: that file is tall and narrow, so it sits in the middle of a landscape sheet — Portrait orientation (Active Sheet & Scale) fills the page with it."
+        : "Heads-up: that file is wide and short — Landscape orientation (Active Sheet & Scale) fills the page with it.";
+      setTimeout(function(){ toast(tip); }, 3600);
+    }
+  }
 }
 function handleCADFile(file){
   if(!file) return;
@@ -3590,7 +3602,7 @@ function buildPlanSVG(){
     cxF=(S.bounds.minx+S.bounds.maxx)/2; cyF=(S.bounds.miny+S.bounds.maxy)/2;
     if(val("scaleMode")==="manual"){ scale=parseFloat(val("scaleManual")); }
     else{
-      var need=Math.max((S.bounds.maxx-S.bounds.minx)/(drawW*0.86),(S.bounds.maxy-S.bounds.miny)/(drawH*0.86));
+      var need=Math.max((S.bounds.maxx-S.bounds.minx)/(drawW*0.93),(S.bounds.maxy-S.bounds.miny)/(drawH*0.93));
       scale=STD_SCALES[STD_SCALES.length-1];
       for(var si=0;si<STD_SCALES.length;si++){ if(STD_SCALES[si]>=need){ scale=STD_SCALES[si]; break; } }
     }
@@ -4818,20 +4830,33 @@ function renderSheet(){
   renderSetStrip(); renderSheetSetList();
   if(S.setView) renderSetStack();
 }
+function sheetErrorSVG(sh, msg){
+  var dd=paperDimsFor(sh);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+dd.W+' '+dd.H+'" font-family="Barlow, Arial, sans-serif"><rect width="'+dd.W+'" height="'+dd.H+'" fill="#ffffff"/><text x="'+(dd.W/2)+'" y="'+(dd.H/2)+'" text-anchor="middle" font-size="0.3" fill="#b3372c">Sheet '+esc(sh.no||"")+' could not be drawn — '+esc(msg||"rendering error")+'</text></svg>';
+}
 function renderSetStack(){
   var stack=$("setStack"); if(!stack) return;
   syncFromControls();
   S._sheetSwap=true;
-  var html="";
-  S.sheets.forEach(function(sh){
-    var pages=buildPagesForSheet(sh);
-    var dd=paperDimsFor(sh);
-    pages.forEach(function(svg){ html+='<div class="stackPage" style="page:'+pageNameFor(dd.W,dd.H)+'">'+svg+'</div>'; });
-  });
-  var act=activeSheet(); if(act) loadSheetIntoControls(act);
-  S._sheetSwap=false;
-  stack.innerHTML=html;
-  updatePageStyle();
+  try{
+    var html="";
+    S.sheets.forEach(function(sh){
+      var dd=paperDimsFor(sh), pages;
+      /* one bad sheet must never take the whole set — or the session's
+         controls — down with it: draw a placeholder for it and carry on */
+      try{ pages=buildPagesForSheet(sh); }
+      catch(e){ pages=[sheetErrorSVG(sh, e && e.message ? e.message : "rendering error")]; }
+      pages.forEach(function(svg){ html+='<div class="stackPage" style="page:'+pageNameFor(dd.W,dd.H)+'">'+svg+'</div>'; });
+    });
+    stack.innerHTML=html;
+    updatePageStyle();
+  } finally {
+    /* _sheetSwap MUST always clear: syncFromControls() no-ops while it is
+       set, so a throw above used to freeze paper size / orientation /
+       scale edits for the rest of the session */
+    var act=activeSheet(); if(act) loadSheetIntoControls(act);
+    S._sheetSwap=false;
+  }
 }
 function activateSheet(uid){
   syncFromControls();
@@ -4894,6 +4919,8 @@ function renderSheetSetList(){
         +'<option value="36x24"'+(sh.paperSize==="36x24"?" selected":"")+'>ARCH D — 36″ × 24″</option>'
         +'<option value="24x18"'+(sh.paperSize==="24x18"?" selected":"")+'>ARCH C — 24″ × 18″</option>'
         +'<option value="48x36"'+(sh.paperSize==="48x36"?" selected":"")+'>ARCH E — 48″ × 36″</option>'
+        +'<option value="17x11"'+(sh.paperSize==="17x11"?" selected":"")+'>Tabloid — 17″ × 11″</option>'
+        +'<option value="11x8.5"'+(sh.paperSize==="11x8.5"?" selected":"")+'>Letter — 11″ × 8.5″</option>'
         +'</select></div>'
         +'<div class="field"><label>Orientation</label><select data-se="orient">'
         +'<option value="land"'+(sh.orient!=="port"?" selected":"")+'>Landscape</option>'
@@ -6022,7 +6049,10 @@ function renderSavedJobs(){
     btn.addEventListener("click",function(){
       var jobs2=readJobs(), j=jobs2[parseInt(btn.getAttribute("data-load"),10)];
       if(!j) return;
-      if(applyJobData(j.data)){
+      var okLoad=false;
+      try{ okLoad=applyJobData(j.data); }catch(e){ okLoad=false; }
+      S._loading=false; /* never leave the session's controls frozen behind a failed load */
+      if(okLoad){
         $("saveName").value=j.name;
         refreshAutosaveStatus("Loaded “"+j.name+"”.");
         toast("Loaded saved job “"+j.name+"”.");
