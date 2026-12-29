@@ -53,9 +53,7 @@
     job = () => val('jobName').trim() || 'Untitled job',
     grid = () => (S.coordMode === 'stateplane' ? String(crsEpsg()) : S.coordMode);
   const sections = [...document.querySelectorAll('.sidebar section.block')];
-  sections.forEach((s, i) =>
-    $('civilJump').add(new Option(s.querySelector('h2').textContent.trim(), i)),
-  );
+  sections.forEach((s, i) => $('civilJump').add(new Option(s.querySelector('h2').textContent.trim(), i)));
   on(
     'civilJump',
     (e) => {
@@ -332,14 +330,7 @@
           for (const [k, q] of pipes) {
             const cross = M.crossing(q, p, gap);
             if (cross)
-              hits.push([
-                k + 1,
-                i + 1,
-                n(cross.stationA),
-                n(cross.stationB),
-                n(cross.gap),
-                cross.status,
-              ]);
+              hits.push([k + 1, i + 1, n(cross.stationA), n(cross.stationB), n(cross.gap), cross.status]);
           }
           pipes.push([i, p]);
         } catch {
@@ -427,7 +418,8 @@
     return { ...data, transfer: C.transfer.id };
   }
   function accept(packet) {
-    const t = C.transfer;
+    const cloud = C.cloudTransfer?.id === packet?.transfer && !!C.cloudTransfer;
+    const t = cloud ? C.cloudTransfer : C.transfer;
     if (
       packet?.format !== 'fieldsight-shots-v1' ||
       !Array.isArray(packet.shots) ||
@@ -437,6 +429,14 @@
       throw Error('Choose a FieldSight v1 shot file (1–10,000 points).');
     if (!t || packet.transfer !== t.id || JSON.stringify(t.data) !== JSON.stringify(pack()))
       throw Error('Job or design has changed. Send the current design and return its matching shots.');
+    if (
+      cloud &&
+      (packet.grid !== t.data.grid ||
+        packet.datum !== t.datum ||
+        packet.units !== 'ft' ||
+        packet.job !== t.data.job)
+    )
+      throw Error('Grid, datum, job or units changed. Review the original package.');
     return packet.shots.map((p) => {
       if (
         !p ||
@@ -448,15 +448,20 @@
       )
         throw Error('Invalid point in field package.');
       const xy = latLonToFeet(p.lat, p.lon);
-      if (!xy || ![xy.fx, xy.fy].every(Number.isFinite))
-        throw Error('Cannot transform field coordinates.');
-      const phone = p.src === 'phone' || p.fix === 'PHONE';
+      if (!xy || ![xy.fx, xy.fy].every(Number.isFinite)) throw Error('Cannot transform field coordinates.');
+      const phone = p.src === 'phone' || /^phone/i.test(p.fix);
       return {
         ...xy,
         ...feetToOrig(xy.fx, xy.fy),
         code: p.code,
         z: !phone && Number.isFinite(p.orthoH) ? p.orthoH / 0.3048 : null,
-        fixed: !phone && p.fix === 'RTK Fix' && !!p.src && !p.flagged,
+        fixed:
+          !phone &&
+          p.fix === 'RTK Fix' &&
+          !!p.src &&
+          !p.flagged &&
+          p.reviewedFix !== false &&
+          (!cloud || (p.reviewedFix === true && Number.isFinite(p.poleM) && p.poleM >= 0)),
         fix: String(p.fix || 'Unknown'),
         time: String(p.time || ''),
       };
@@ -555,4 +560,154 @@
       );
     if (received) review();
   }
+  let previousLink;
+  function saveLink(link) {
+    const prior = C.cloudTransfer;
+    C.cloudTransfer = link;
+    try {
+      if (!LS_OK || !lsSet(LS_AUTO, JSON.stringify(collectJobData())))
+        throw Error('Cannot save the return ID locally. Save a job backup and free storage first.');
+    } catch (e) {
+      C.cloudTransfer = prior;
+      throw e;
+    }
+    previousLink = prior;
+  }
+  const projectSync = window.installProjectTools?.({
+    app: 'SiteSheets',
+    mount: (btn) => $('cx').before(btn),
+    account: () => ({ user: AUTH.user?.id, client: sbClient }),
+    allowRead: () => isPro(),
+    receiveKind: 'shots',
+    publish(site, name) {
+      init();
+      const data = pack();
+      const datum = prompt(
+        'Vertical datum for ' +
+          data.job +
+          ' (elevations in international feet). Confirm with field control before publishing.',
+        '',
+      )?.trim();
+      if (!datum) return;
+      const id = crypto.randomUUID();
+      const packet = ProjectCore.validate({ ...data, transfer: id, datum, units: 'ft' }, 'design');
+      if (
+        !confirm(
+          'Publish ' +
+            data.features.length +
+            ' design points to ' +
+            name +
+            '? Job: ' +
+            data.job +
+            ' · Grid ' +
+            data.grid +
+            ' · ' +
+            datum +
+            ' · ft. Only the latest published design can receive shots.',
+        )
+      )
+        return;
+      saveLink({ id, data, datum, site });
+      return packet;
+    },
+    undoPublish(packet) {
+      if (C.cloudTransfer?.id === packet.transfer) saveLink(previousLink);
+    },
+    linkDesign(packet, site) {
+      init();
+      const { transfer, datum, units, parent, ...original } = packet,
+        data = pack();
+      if (ProjectCore.canonical(data) !== ProjectCore.canonical(original))
+        throw Error('This design does not match the open job. Load the matching job and grid first.');
+      saveLink({ id: transfer, data, datum, site });
+    },
+    receive(packet, site) {
+      init();
+      if (site !== C.cloudTransfer?.site || packet.transfer !== C.cloudTransfer.id)
+        throw Error('Open the original saved job and revision before reviewing these observations.');
+      accept(packet);
+      received = packet;
+      open(3);
+    },
+    context() {
+      init();
+      const points = design(),
+        z = points.map((p) => p.z).filter(Number.isFinite);
+      let checks = 'No returned observations in this review.';
+      const details = S.sheets.map((s) => s.no + ' · ' + s.title);
+      if (result)
+        details.push('Grid estimate: cut ' + n(result.cut) + ' CY · fill ' + n(result.fill) + ' CY.');
+      if (received) {
+        try {
+          const rows = M.compare(points, accept(received), C.h ?? 0.1, C.v ?? 0.05);
+          const counts = new Map();
+          for (const row of rows) {
+            counts.set(row.result, (counts.get(row.result) || 0) + 1);
+            details.push(
+              row.code + ' · ' + row.result + ' · XY ' + n(row.xy) + ' ft · ΔZ ' + n(row.dz) + ' ft',
+            );
+          }
+          checks =
+            [...counts].map(([k, v]) => k + ': ' + v).join(' · ') +
+            ' / XY ' +
+            (C.h ?? 0.1) +
+            ' ft · Z ' +
+            (C.v ?? 0.05) +
+            ' ft';
+        } catch (e) {
+          checks = 'Review blocked: ' + e.message;
+        }
+      }
+      return {
+        key: C,
+        designPoints: points,
+        name: job(),
+        summary:
+          points.length +
+          ' design points · ' +
+          S.sheets.length +
+          ' sheets · ' +
+          S.structures.length +
+          ' structures · ' +
+          C.runs.length +
+          ' pipe runs',
+        grid:
+          'Job grid: ' +
+          grid() +
+          ' · design elevations in ft · ' +
+          (C.cloudTransfer?.datum ? 'Last published datum: ' + C.cloudTransfer.datum : 'datum unconfirmed'),
+        range: z.length
+          ? 'Design elevations: ' +
+            n(z.reduce((a, b) => Math.min(a, b))) +
+            ' – ' +
+            n(z.reduce((a, b) => Math.max(a, b))) +
+            ' ft'
+          : 'No finite design elevations.',
+        checks,
+        details,
+      };
+    },
+    models() {
+      init();
+      const available = models
+        .filter((m) => m.faces?.length)
+        .map((m) => ({
+          name: m.name,
+          count: m.faces.length,
+          unit: 'ft',
+          grid: m.epsg ? 'EPSG ' + m.epsg : 'Grid unconfirmed',
+          at: (i) => m.faces[i],
+        }));
+      const xyz = design().filter((p) => [p.fx, p.fy, p.z].every(Number.isFinite));
+      if (xyz.length)
+        available.push({
+          name: job() + ' · design points',
+          count: xyz.length,
+          unit: 'ft',
+          grid: grid(),
+          at: (i) => [[xyz[i].fx, xyz[i].fy, xyz[i].z]],
+        });
+      return available;
+    },
+  });
 })();

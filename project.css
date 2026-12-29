@@ -1,0 +1,261 @@
+:root {
+  --suite-ink: #102d45;
+  --suite-teal: #09685f;
+  --suite-line: #ccd9df;
+  --suite-wash: #edf4f5;
+  --suite-gold: #e6ba61;
+}
+#civil header,
+#fieldOps header {
+  background: var(--suite-ink);
+  color: white;
+  padding: 14px 16px;
+  border-radius: 12px 12px 0 0;
+}
+#fieldOps header {
+  margin: -18px -18px 12px;
+}
+#civil header small {
+  color: var(--suite-gold);
+}
+:is(#fieldOps, #civil) header button {
+  border: 1px solid #7991a2;
+  color: white;
+  background: #183c56;
+  font: 600 14px system-ui;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 7px 12px;
+}
+:is(#fieldOps, #civil) button.suiteOpen {
+  background: var(--suite-gold);
+  color: var(--suite-ink);
+  border: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+#fieldOps #fo-home button.suiteOpen {
+  width: 100%;
+  margin-top: 6px;
+  justify-content: center;
+}
+#civil header {
+  flex-wrap: wrap;
+}
+#civil header > div {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+#projectTools,
+#projectTools * {
+  box-sizing: border-box;
+}
+#projectTools {
+  color-scheme: light;
+  color: var(--suite-ink);
+  width: min(810px, 97vw);
+  max-width: 97vw;
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 0;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 22px 80px #00162c55;
+  padding: 0;
+  font: 15px/1.5 system-ui;
+  text-align: left;
+  overflow: auto;
+}
+#projectTools::backdrop {
+  background: #041424a0;
+}
+#projectTools .pt-head {
+  background: var(--suite-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: white;
+  padding: 18px 22px;
+}
+#projectTools .pt-head small {
+  color: var(--suite-gold);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+#projectTools h2,
+#projectTools h3 {
+  color: inherit;
+  letter-spacing: -0.02em;
+  margin: 0;
+  font: 700 20px/1.35 system-ui;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+#projectTools h3 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+#projectTools :is(button, select, input, textarea) {
+  font: inherit;
+  color: var(--suite-ink);
+  background: white;
+  border: 1px solid var(--suite-line);
+  border-radius: 8px;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 9px 12px;
+  box-shadow: none;
+  margin: 0;
+  width: auto;
+  cursor: pointer;
+  white-space: normal;
+}
+#projectTools :is(select, input, textarea) {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  margin-top: 5px;
+}
+#projectTools button {
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#projectTools button:hover {
+  border-color: var(--suite-teal);
+}
+#projectTools button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+#projectTools button.primary {
+  background: var(--suite-teal);
+  border-color: var(--suite-teal);
+  color: white;
+}
+#projectTools :focus-visible {
+  outline: 3px solid #dd9225;
+  outline-offset: 1px;
+}
+#projectTools .pt-tabs {
+  display: flex;
+  background: var(--suite-wash);
+  gap: 2px;
+  padding: 5px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#projectTools .pt-tabs button {
+  flex: 1;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+}
+#projectTools .pt-tabs button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 5px #092a431f;
+  color: var(--suite-teal);
+}
+#projectTools .pt-content {
+  padding: 22px;
+  min-height: 340px;
+}
+#projectTools .pt-content p {
+  font: 14px/1.5 system-ui;
+  color: #435e70;
+  margin: 7px 0 15px;
+}
+#projectTools .pt-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0;
+}
+#projectTools label {
+  display: block;
+  font: 600 14px/1.5 system-ui;
+  color: var(--suite-ink);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+#projectTools :is(pre, output) {
+  display: block;
+  font: 14px/1.6 system-ui;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--suite-wash);
+  color: var(--suite-ink);
+  padding: 14px;
+  border-radius: 9px;
+  margin: 12px 0;
+}
+#projectTools :is(output, pre, div.pt-error):empty {
+  display: none;
+}
+#projectTools .pt-error {
+  color: #7b3112;
+  background: #fff2db;
+  padding: 12px 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  position: sticky;
+  bottom: 0;
+}
+#projectTools canvas {
+  width: 100%;
+  height: clamp(220px, 38dvh, 390px);
+  display: block;
+  touch-action: none;
+  border-radius: 10px;
+  cursor: grab;
+}
+#projectTools .pt-item {
+  border-top: 1px solid var(--suite-line);
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#projectTools .pt-item button {
+  flex: none;
+}
+#projectTools .pt-item input {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  accent-color: var(--suite-teal);
+}
+#projectTools .pt-item span {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-line;
+}
+#projectTools small {
+  font: 600 12px/1.4 system-ui;
+}
+@media (max-width: 520px) {
+  #projectTools .pt-content,
+  #projectTools .pt-head {
+    padding: 14px;
+  }
+  #projectTools .pt-tabs button {
+    font-size: 12px;
+  }
+  #civil header > div {
+    flex-basis: 100%;
+  }
+  #projectTools .pt-item {
+    flex-wrap: wrap;
+  }
+}

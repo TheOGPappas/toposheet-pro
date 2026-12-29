@@ -177,6 +177,7 @@ const CivilMath = (() => {
       if (faces.length)
         models.push({
           ...mesh(faces),
+          faces,
           name: surf.getAttribute('name') || 'Surface',
           unit,
           epsg: doc.querySelector('CoordinateSystem')?.getAttribute('epsgCode') || '',
