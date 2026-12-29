@@ -12,7 +12,7 @@ window.installProjectTools = function (config) {
   const $ = (s) => dialog.querySelector(s),
     host = $('.pt-content'),
     notice = $('.pt-error');
-  $('.pt-head small').textContent = config.app.toUpperCase() + '   /   2.0 BETA';
+  $('.pt-head small').textContent = config.app.toUpperCase() + '   /   2.0.0';
   $('.pt-head button').onclick = () => dialog.close();
   const start = document.createElement('button');
   start.type = 'button';
