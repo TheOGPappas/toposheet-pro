@@ -4816,6 +4816,7 @@ function buildPagesForSheet(sh){
   if(!sh) sh=makeSheet("topo");
   loadSheetIntoControls(sh);
   S._buildingSheet=sh;
+  if(S.civil?.drawings?.[sh.uid]) return OfficeTools.drawing(sh,S.civil.drawings[sh.uid]);
   if(sh.type==="cover") return [buildCoverSVG(sh)];
   if(sh.type==="notes") return [buildNotesSVG(sh)];
   if(sh.type==="pttable") return buildTableSVGs(sh,"points");
@@ -8188,6 +8189,9 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
 <script src="project-sync.js"></script>
 <script src="project-view.js"></script>
 <script src="project-tools.js"></script>
+<script src="office-math.js"></script>
+<script src="plan-reader/fflate.js"></script>
+<script src="office-tools.js"></script>
 <script src="civil.js"></script>
 </body>
 </html>

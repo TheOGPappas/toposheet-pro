@@ -39,6 +39,7 @@
   letter-spacing: 0.12em;
 }
 #civil nav {
+  flex-wrap: wrap;
   padding: 6px 16px;
   background: var(--panel2);
   position: sticky;
@@ -67,7 +68,7 @@
   border-color: var(--accent);
 }
 #civil nav button {
-  flex: 1;
+  flex: 1 1 21%;
   background: none;
   border-color: transparent;
   margin: 0;
@@ -186,6 +187,48 @@
   }
   #mStatusTxt {
     min-width: 0;
+  }
+}
+#civil .review {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#civil .review input[type='checkbox'] {
+  width: 21px;
+  min-height: 21px;
+  flex: none;
+}
+#civil .review span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#civil textarea {
+  display: block;
+  width: 100%;
+  min-height: 180px;
+  background: var(--field);
+  color: inherit;
+  border: 1px solid var(--line2);
+  padding: 10px;
+}
+#civil button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#civil #ov-canvas {
+  background: white;
+  image-rendering: auto;
+}
+@media (max-width: 640px) {
+  #civil nav {
+    position: static;
+  }
+  #civil header {
+    flex-wrap: wrap;
   }
 }
 @media print {

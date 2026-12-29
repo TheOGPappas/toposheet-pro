@@ -9,7 +9,16 @@
   mobile.type = 'button';
   $('mStatus').insertBefore(mobile, $('mBtnPng'));
   document.body.append(d);
-  const keys = ['Estimate', 'Earthwork', 'Utilities', 'FieldSight'];
+  const keys = [
+    'Estimate',
+    'Earthwork',
+    'Utilities',
+    'FieldSight',
+    'Plan review',
+    'Takeoff',
+    'Surface QA',
+    'Deliverables',
+  ];
   d.innerHTML = `<header><div><small>JOB TOOLS</small><h2></h2></div><button id="cx">Close</button></header><nav>${keys.map((k) => `<button>${k}</button>`).join('')}</nav><section></section><output role="alert"></output>`;
   const body = d.querySelector('section'),
     error = d.querySelector('output'),
@@ -94,7 +103,25 @@
     if (!d.open) d.showModal();
     body.innerHTML = '';
     try {
-      [estimate, earth, utilities, field][i]();
+      const w = OfficeTools.workspace({
+        C,
+        body,
+        on,
+        n,
+        num,
+        input,
+        btn,
+        pick,
+        table,
+        csv,
+        job,
+        grid,
+        models,
+        open,
+        d,
+        resolve,
+      });
+      [estimate, earth, utilities, field, w.plans, w.takeoff, w.qa, w.deliver][i]();
     } catch (e) {
       error.textContent = e.message;
     }
@@ -177,9 +204,37 @@
       $('ctotal').textContent = `$${n(total)}  ·  ${count} of ${items.length} items priced`;
       return [...rows, ['Total', '', '', '', '', n(total)]];
     }
-    body.querySelectorAll('input').forEach((el) => on(el.id, update, 'oninput'));
+    body.insertAdjacentHTML('beforeend', '<div id="impact"></div>');
+    body.querySelectorAll('input').forEach((el) =>
+      on(
+        el.id,
+        () => {
+          if ($('impactRows')) $('impactRows').replaceChildren();
+          update();
+        },
+        'oninput',
+      ),
+    );
     if (items.length) on('ccsv', () => csv('estimate', update()));
     update();
+    OfficeTools.revisions({
+      C,
+      on,
+      n,
+      btn,
+      table,
+      csv,
+      job,
+      grid,
+      skipped,
+      current: () => {
+        update();
+        return items.map(({ id, name, q, unit }) => {
+          const { rate, waste } = C.rates[id];
+          return { id, name, q, unit, rate, waste, cost: rate == null ? null : M.price(q, rate, waste) };
+        });
+      },
+    });
   }
   window.importCivilTIN = (doc) => {
     init();
@@ -189,9 +244,7 @@
     open(1);
   };
   function earth() {
-    const names = models.map(
-      (m) => `${m.name} · ${m.count} faces · ${m.unit} · ${m.epsg || 'CRS unknown'}`,
-    );
+    const names = models.map((m) => `${m.name} · ${m.count} faces · ${m.unit} · ${m.epsg || 'CRS unknown'}`);
     body.innerHTML = `<h3>LandXML surfaces</h3><p>Load one or more TIN files. Confirm both use the same horizontal grid and vertical datum. Models and grid results stay in this session only. Export before closing the job.</p>
  <input hidden type="file" id="cxml" accept=".xml,.landxml" multiple>${btn('cload', 'Add LandXML')}
  ${models.length ? btn('cclear', 'Clear models') + `<p>${names.map(esc).join('<br>')}</p>` : ''}
@@ -228,6 +281,14 @@
         fg = 1;
         earth();
       });
+    if (models.length) {
+      $('cmap').before(
+        Object.assign(document.createElement('button'), {
+          textContent: 'Check machine-control surface',
+          onclick: () => open(6),
+        }),
+      );
+    }
     if (models.length < 2) return;
     for (const id of ['ceg', 'cfg', 'cstep'])
       on(
@@ -339,12 +400,31 @@
       });
       $('cruns').innerHTML = rows.length
         ? table(['#', 'Run', 'LF', 'Fall %', 'Cover A', 'Cover B', 'Review'], rows) +
+          btn('cprofiles', 'Generate profiles & schedule') +
           rows.map((_, i) => btn('cdel' + i, 'Remove #' + (i + 1))).join('') +
           '<h3>Crossings</h3>' +
           (hits.length
             ? table(['A', 'B', 'Sta A ft', 'Sta B ft', 'Gap ft', 'Check'], hits)
             : '<p>No intersections detected among connected centerlines.</p>')
         : '';
+      if (rows.length)
+        on('cprofiles', () => {
+          if (num('ccover') !== cover || num('cgap') !== gap) throw Error('Update the checks first.');
+          const runs = C.runs.map((r) => {
+            const p = resolve(r);
+            return {
+              ...r,
+              label: p.label,
+              a: p.a.label,
+              b: p.b.label,
+              rimA: p.a.rim,
+              rimB: p.b.rim,
+              length: p.length,
+              slope: p.slope,
+            };
+          });
+          OfficeTools.addDrawing(C, d, grid(), 'PIPE PROFILES', { runs, cover });
+        });
       rows.forEach((_, i) =>
         on('cdel' + i, () => {
           C.runs.splice(i, 1);
@@ -463,6 +543,11 @@
           p.reviewedFix !== false &&
           (!cloud || (p.reviewedFix === true && Number.isFinite(p.poleM) && p.poleM >= 0)),
         fix: String(p.fix || 'Unknown'),
+        receiverReviewed:
+          ['usb', 'bluetooth'].includes(p.src) &&
+          p.reviewedFix === true &&
+          Number.isFinite(p.poleM) &&
+          p.poleM >= 0,
         time: String(p.time || ''),
       };
     });
@@ -520,6 +605,7 @@
         lines = rows.map((r) => [r.code, r.fix, n(r.east), n(r.north), n(r.xy), n(r.dz), r.result]);
       $('cdata').innerHTML =
         table(heads, lines) + btn('cab', 'Create as-built table') + btn('caudit', 'Export checks CSV');
+      OfficeTools.approvals({ rows, on, n, btn, C, d, grid, h, v, packet: received, accept });
       on('caudit', () =>
         csv('as-built', [
           heads.concat('X', 'Y', 'Z ft', 'UTC'),
