@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0c263f">
-  <title>SiteSheets 2.0.0 release notes | Great Lakes SiteLogic</title>
-  <meta name="description" content="Publish design points to FieldSight, review the shots your crew sends back, and create a separate as-built table without changing the design.">
+  <title>SiteSheets 2.1.0 release notes | Great Lakes SiteLogic</title>
+  <meta name="description" content="Compare revised plans, review quantities and costs, and turn approved field observations into drawings.">
   <link rel="icon" href="./logo-mark.png">
   <style>
     *{box-sizing:border-box}
@@ -86,32 +86,33 @@
   <main>
     <div class="hero"><div class="wrap">
       <div class="meta"><span>Release notes</span><time datetime="2026-12-28">December 28, 2026</time></div>
-      <h1>SiteSheets 2.0.0</h1>
-      <p>Publish design points to FieldSight, review the shots your crew sends back, and create a separate as-built table without changing the design.</p>
+      <h1>SiteSheets 2.1.0</h1>
+      <p>Compare revised plans, review quantities and costs, and turn approved field observations into drawings.</p>
     </div></div>
     <div class="wrap">
-      <nav aria-label="Where to find the update"><span>In SiteSheets</span><b>Job tools</b><i aria-hidden="true">→</i><b>Project tools</b><i aria-hidden="true">→</i><b>Projects</b></nav>
+      <nav aria-label="Where to find the update"><span>In SiteSheets</span><b>Job tools</b></nav>
       <div class="body">
         <article>
-          <h2>From design to as-built</h2>
+          <h2>Review a revision</h2>
           <ol>
-            <li><h3>Publish the design</h3><p>Open a named job with georeferenced design points. In <b>Projects</b>, select the company job. A company administrator can choose <b>Publish design</b>, confirm the grid and vertical datum, then save the linked job.</p></li>
-            <li><h3>Review the return</h3><p>Open the original job and choose <b>Review</b> beside the returned shots. SiteSheets checks the revision, grid and datum. If you need to reconnect a saved job, <b>Link job</b> requires a matching design.</p></li>
-            <li><h3>Create the field record</h3><p>Set horizontal and vertical limits in feet. Review the differences and missing shots, then choose <b>Create as-built table</b> or <b>Export checks CSV</b>. The original points stay intact.</p></li>
+            <li><h3>Align two prints</h3><p>In <b>Plan review</b>, select the original and revised sheets. Choose <b>Auto-align &amp; compare</b>. Teal shows additions, red shows removals and gray shows common linework. Use matching scale and orientation, then verify the alignment at known corners.</p></li>
+            <li><h3>Check the takeoff</h3><p>Open <b>Takeoff</b> to review counts, lengths and areas from visible CAD geometry, structures, pipes and measured markups. Verify the scale of imported prints. Select the rows to export without changing the estimate.</p></li>
+            <li><h3>Compare revision costs</h3><p>In <b>Estimate</b>, save a named baseline before making changes. Compare the revised quantities, unit prices and waste allowances against it. Unpriced items are listed separately. Export the differences as CSV.</p></li>
           </ol>
-          <section class="notice"><h3>Read the tolerance results</h3><p><b>WITHIN</b> and <b>OUTSIDE</b> compare eligible shots against your limits. <b>REVIEW</b> means the observation needs a closer look. <b>NOT SHOT</b> identifies a missing design point. Check duplicate and unmatched codes before issuing a record. These comparisons do not certify a survey.</p></section>
+          <section class="notice"><h3>Read scanned plans with Pro</h3><p>Choose a print in <b>Plan review</b> and select <b>Read scanned text</b>. English OCR runs on your device. Check decimals, callouts, table columns and units against the original before saving the text. OCR does not approve quantities.</p></section>
         </article>
-        <aside aria-label="Other project tools">
-          <h2>More in Project tools</h2>
-          <section><h3>Plans</h3><p>With Pro, extract written quantities from text PDFs, TXT and CSV files. Check each source line and page before exporting reviewed totals by unit. This does not change your estimate. Scanned pages need OCR first.</p></section>
-          <section><h3>3D</h3><p>Orbit imported LandXML surfaces or design points. Zoom and adjust vertical exaggeration to inspect the terrain. Large surfaces may display a sample of faces.</p></section>
-          <section><h3>Report</h3><p>Prepare a draft with sheet references, available earthwork results, returned point checks, reviewed quantities and daily notes. Save the text or print to PDF.</p></section>
-          <section><h3>Ask</h3><p>Try “What needs review?” or “Elevation at point MH-1?” using your own point ID. Answers come from local rules, project data and reviewed plan text.</p></section>
+        <aside aria-label="Prepare the drawing set">
+          <h2>Prepare the drawing set</h2>
+          <section><h3>Surface QA</h3><p>Load LandXML in Earthwork. Enter the elevation range, slope and spike limits to flag steep faces, possible holes, spikes, pits and unusual elevations. Review flags before export.</p></section>
+          <section><h3>Utilities</h3><p>Connect structures and generate profiles with inverts, slopes and a structure schedule. Cover is checked at endpoint rims, not along intermediate ground.</p></section>
+          <section><h3>FieldSight</h3><p>Review returned shots and approve eligible fixed observations within your tolerances. Choose <b>Draw approved observations</b> for a separate as-built drawing.</p></section>
+          <section><h3>Deliverables</h3><p>With Pro, select sheets and enter an issue description. Download a ZIP containing a branded issue report and individual SVG sheets with title blocks.</p></section>
         </aside>
       </div>
-      <section class="sync"><h3>Before you go offline</h3><p>Sign in with your company account and open the package while online. Only published designs and selected shots transfer, not the entire job. If a transfer is pending, keep the original browser data and reopen the same job when connected. Check for delivery before clearing storage. Export plan selections and report notes before ending your session.</p></section>
+      <section class="sync"><h3>Before issuing a set</h3><p>Check the job, revision, coordinate system and vertical datum. Regenerate profile and as-built snapshots after changes. Review the exported sheets and report before sharing. Surface flags and tolerance checks do not certify a model or survey.</p></section>
+      <p style="margin:24px 0"><a href="./release-notes-2.0.0.html">Previous release: SiteSheets 2.0.0</a></p>
     </div>
   </main>
-  <footer><div class="wrap"><span>Great Lakes SiteLogic</span><a href="https://fieldsight-xi.vercel.app/release-notes.html">FieldSight 2.0.0 release notes <span aria-hidden="true">&nbsp;→</span></a></div></footer>
+  <footer><div class="wrap"><span>Great Lakes SiteLogic</span><a href="https://fieldsight-xi.vercel.app/release-notes.html">FieldSight 2.1.0 release notes <span aria-hidden="true">&nbsp;→</span></a></div></footer>
 </body>
 </html>

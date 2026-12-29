@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c263f">
+  <title>SiteSheets 2.0.0 release notes | Great Lakes SiteLogic</title>
+  <meta name="description" content="Publish design points to FieldSight, review the shots your crew sends back, and create a separate as-built table without changing the design.">
+  <link rel="icon" href="./logo-mark.png">
+  <style>
+    *{box-sizing:border-box}
+    :root{--ink:#102d45;--teal:#09685f;--muted:#455f71;--line:#d5e0e5}
+    body{margin:0;color:var(--ink);background:white;font:16px/1.57 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{width:min(100% - 44px,940px);margin:auto}
+    a{color:var(--teal);font-weight:650;text-underline-offset:4px}
+    a:hover{text-decoration-thickness:2px}
+    :focus-visible{outline:3px solid #d69e28;outline-offset:4px}
+    header .wrap,footer .wrap,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    header .wrap{min-height:74px}
+    .brand{font-size:18px;font-weight:750;letter-spacing:-.03em}
+    .brand img{width:43px;height:43px}
+    header a,footer a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+    .hero{background:#0c263f;color:#fff;position:relative;overflow:hidden}
+    .hero::before{content:"";position:absolute;inset:-100% -32% -105% 52%;transform:rotate(-23deg);background:repeating-radial-gradient(ellipse at 56% 49%,transparent 0 17px,#85c9c955 18px,transparent 19px 26px);mask-image:linear-gradient(90deg,transparent,#000 65%);pointer-events:none}
+    .hero .wrap{position:relative;padding-block:46px 50px}
+    .meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#d8e5ed;font-size:14px}
+    .meta span{font-size:12px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:#f2c76d}
+    .meta time{border-left:1px solid #7891a5;padding-left:14px}
+    h1,h2,h3,p{margin:0}
+    h1{font-size:clamp(32px,5.3vw,56px);letter-spacing:-.045em;line-height:1.12;margin:14px 0}
+    .hero p{color:#e2edf2;max-width:640px;font-size:clamp(16px,2vw,19px);line-height:1.5}
+    nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line);font-size:15px}
+    nav span{color:var(--muted);margin-right:7px}
+    nav b{font-weight:650}
+    nav i{font-style:normal;color:#79919e}
+    .body{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(230px,1fr);gap:clamp(30px,6vw,70px);padding-block:36px 48px}
+    h2{font-size:23px;letter-spacing:-.035em;line-height:1.25;margin-bottom:20px}
+    h3{font-size:17px;line-height:1.4;margin-bottom:5px}
+    .body p{color:var(--muted);font-size:15px}
+    .body b{color:var(--ink);font-weight:650}
+    ol{padding:0;margin:0;list-style:none;counter-reset:steps}
+    li{position:relative;padding-left:43px;counter-increment:steps;margin-bottom:24px}
+    li::before{content:counter(steps);position:absolute;left:0;top:-1px;background:#e4f3ef;color:var(--teal);font-weight:750;font-size:15px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%}
+    .notice{border-left:3px solid #dfa937;background:#fdf8eb;padding:16px 18px;margin:30px 0 0}
+    aside section{padding:17px 0;border-top:1px solid var(--line)}
+    aside section:first-of-type{padding-top:0;border:0}
+    aside h3{color:var(--teal)}
+    .sync{background:#edf4f5;padding:22px 24px;margin-bottom:40px;border-radius:10px}
+    .sync p{font-size:15px;color:#344f62}
+    footer{border-top:1px solid var(--line);padding:16px 0 28px;font-size:14px;color:var(--muted)}
+    @media(max-width:730px){
+      .wrap{width:calc(100% - 36px)}
+      .body{grid-template-columns:1fr;padding-block:26px;gap:30px}
+      .hero .wrap{padding-block:30px}
+      .hero::before{opacity:.42}
+      .brand{gap:7px;font-size:16px}
+      .brand img{width:33px;height:33px}
+      header .wrap{min-height:62px}
+      header a{font-size:13px}
+      nav span{width:100%;font-size:13px}
+      nav{gap:5px;font-size:14px}
+      footer .wrap{align-items:flex-start;flex-direction:column;gap:4px}
+      .sync{margin-bottom:26px;padding:17px}
+    }
+    @media print{
+      @page{margin:14mm}
+      header,footer,.hero::before{display:none}
+      .wrap{width:100%}
+      .hero,.hero p,.meta,.meta span{background:white;color:#102d45}
+      .hero .wrap{padding-block:0 10px}
+      h1{font-size:26pt;margin:6px 0}
+      h2{font-size:15pt}h3{font-size:11pt}
+      .hero p,.body p,.sync p,nav{font-size:10pt}
+      .body{display:grid;grid-template-columns:1.45fr 1fr;padding-block:16px;gap:24px}
+      li,section,.notice,.sync{break-inside:avoid}
+      li{margin-bottom:14px;padding-left:25px}li::before{width:20px;line-height:20px}
+      aside section{padding:10px 0}.notice,.sync{margin:0;padding:10px}
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <div class="brand"><img src="./logo-mark.png" width="43" height="43" alt="">SiteSheets</div>
+    <a href="./">Open SiteSheets <span aria-hidden="true">&nbsp;→</span></a>
+  </div></header>
+  <main>
+    <div class="hero"><div class="wrap">
+      <div class="meta"><span>Release notes</span><time datetime="2026-12-28">December 28, 2026</time></div>
+      <h1>SiteSheets 2.0.0</h1>
+      <p>Publish design points to FieldSight, review the shots your crew sends back, and create a separate as-built table without changing the design.</p>
+    </div></div>
+    <div class="wrap">
+      <nav aria-label="Where to find the update"><span>In SiteSheets</span><b>Job tools</b><i aria-hidden="true">→</i><b>Project tools</b><i aria-hidden="true">→</i><b>Projects</b></nav>
+      <div class="body">
+        <article>
+          <h2>From design to as-built</h2>
+          <ol>
+            <li><h3>Publish the design</h3><p>Open a named job with georeferenced design points. In <b>Projects</b>, select the company job. A company administrator can choose <b>Publish design</b>, confirm the grid and vertical datum, then save the linked job.</p></li>
+            <li><h3>Review the return</h3><p>Open the original job and choose <b>Review</b> beside the returned shots. SiteSheets checks the revision, grid and datum. If you need to reconnect a saved job, <b>Link job</b> requires a matching design.</p></li>
+            <li><h3>Create the field record</h3><p>Set horizontal and vertical limits in feet. Review the differences and missing shots, then choose <b>Create as-built table</b> or <b>Export checks CSV</b>. The original points stay intact.</p></li>
+          </ol>
+          <section class="notice"><h3>Read the tolerance results</h3><p><b>WITHIN</b> and <b>OUTSIDE</b> compare eligible shots against your limits. <b>REVIEW</b> means the observation needs a closer look. <b>NOT SHOT</b> identifies a missing design point. Check duplicate and unmatched codes before issuing a record. These comparisons do not certify a survey.</p></section>
+        </article>
+        <aside aria-label="Other project tools">
+          <h2>More in Project tools</h2>
+          <section><h3>Plans</h3><p>With Pro, extract written quantities from text PDFs, TXT and CSV files. Check each source line and page before exporting reviewed totals by unit. This does not change your estimate. Scanned pages need OCR first.</p></section>
+          <section><h3>3D</h3><p>Orbit imported LandXML surfaces or design points. Zoom and adjust vertical exaggeration to inspect the terrain. Large surfaces may display a sample of faces.</p></section>
+          <section><h3>Report</h3><p>Prepare a draft with sheet references, available earthwork results, returned point checks, reviewed quantities and daily notes. Save the text or print to PDF.</p></section>
+          <section><h3>Ask</h3><p>Try “What needs review?” or “Elevation at point MH-1?” using your own point ID. Answers come from local rules, project data and reviewed plan text.</p></section>
+        </aside>
+      </div>
+      <section class="sync"><h3>Before you go offline</h3><p>Sign in with your company account and open the package while online. Only published designs and selected shots transfer, not the entire job. If a transfer is pending, keep the original browser data and reopen the same job when connected. Check for delivery before clearing storage. Export plan selections and report notes before ending your session.</p></section>
+    </div>
+  </main>
+  <footer><div class="wrap"><span>Great Lakes SiteLogic</span><a href="https://fieldsight-xi.vercel.app/release-notes-2.0.0.html">FieldSight 2.0.0 release notes <span aria-hidden="true">&nbsp;→</span></a></div></footer>
+</body>
+</html>
