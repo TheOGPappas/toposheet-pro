@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>SiteSheets</title>
+<link rel="stylesheet" href="civil.css">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -462,12 +463,13 @@
 
 <div id="tab-sheets" class="tabpanel">
 <div class="toolbar">
-  <button class="btn" id="btnSample" type="button">Load sample points</button>
+  <select id="civilJump" aria-label="Go to job section" style="width:auto;max-width:180px"><option value="">Go to section…</option></select>
   <label class="btn" for="csvFileTop" style="margin:0;color:inherit">Import points<input id="csvFileTop" type="file" accept=".csv,.txt,.xyz,.pts,text/csv" hidden /></label>
   <label class="btn" for="cadFileTop" style="margin:0;color:inherit">Import a file<input id="cadFileTop" type="file" accept=".dxf,.kml,.kmz,.geojson,.json,.xml,.pdf,.zip,.png,.jpg,.jpeg,.gif,.webp,.dwg" hidden /></label>
+  <button class="btn primary" id="civilOpen" type="button">Job tools</button>
   <div class="spacer"></div>
   <span class="statusline" id="statusLine">No points loaded</span>
-  <button class="btn" id="btnPng" type="button">Download PNG</button>
+  <button class="btn" id="btnPng" type="button">PNG</button>
   <button class="btn primary" id="btnPrint" type="button">PDF / Plot output</button>
 </div>
 
@@ -475,8 +477,8 @@
   <aside class="sidebar">
 
     <section class="block">
-      <h2>Sheet Set — Every Kind of Sheet</h2>
-      <p class="hint" style="margin-top:0">Not just topo anymore: one job holds a whole set — cover, notes, topo, demolition, grading, utility, erosion, site, detail, profile, tables, photo sheets and blanks — and every sheet shares the same points, structures and imported CAD/GIS linework. Each sheet keeps its own title, number, paper, scale, background and notes. Click a sheet to make it active; the controls below edit the active sheet, and printing runs the whole set in order.</p>
+      <h2>Sheet set</h2>
+      <p class="hint" style="margin-top:0">Select a sheet to edit its layout. Points, structures and linework are shared across the set.</p>
       <div class="setlist" id="sheetSetList"></div>
       <div class="field" style="margin-top:.65rem"><label for="newSheetType">Add a sheet to the set</label>
         <select id="newSheetType">
@@ -576,6 +578,7 @@
 
     <section class="block">
       <h2><span class="n">2</span> Survey Points &amp; Site Data — CSV</h2>
+      <button class="btn" id="btnSample" type="button">Load sample points</button>
       <div class="field"><label for="coordMode">Coordinate type in your file</label>
         <select id="coordMode">
           <option value="latlon">Latitude / Longitude (decimal degrees)</option>
@@ -1215,6 +1218,7 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
 
     <section class="block">
       <h2>The Toolbox</h2>
+      <p>Open Job tools from the toolbar or phone status row. Estimate collects measured quantities. Earthwork compares LandXML surfaces. Utilities checks connected pipe runs. FieldSight sends design points and creates a separate as-built table from returned observations. These are review tools, not survey certification.</p>
       <ul>
         <li><strong>Contours &amp; structures</strong> — build contours from your points, place utility structures from the symbol library, and let the pipe schedule do the math: rim and invert in, run length and slope computed, runs below your job minimum flagged.</li>
         <li><strong>Profiles &amp; cross-sections</strong> — build an alignment by clicking points or pulling one from a CAD polyline.</li>
@@ -4264,7 +4268,11 @@ function pipeRunsSVG(x0, y0, tw, ink, faint, blue){
 }
 function buildTableSVGs(sh, kind){
   var isPts = kind==="points", rows=[];
-  if(isPts){
+  var record=isPts && S.civil?.records?.[sh.uid];
+  if(record){
+    if(record.grid!== (S.coordMode==="stateplane"?String(crsEpsg()):S.coordMode)) throw Error("Restore the original coordinate system for this field record.");
+    rows=record.rows;
+  } else if(isPts){
     S.points.forEach(function(p){ rows.push([String(p.id),
       fmt(S.coordMode==="latlon"?p.ox:(p.e!=null?p.e:p.ox), S.coordMode==="latlon"?6:2),
       fmt(S.coordMode==="latlon"?p.oy:(p.n!=null?p.n:p.oy), S.coordMode==="latlon"?6:2),
@@ -5841,7 +5849,7 @@ function collectJobData(){
   SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el) f[id]=el.value; });
   SAVE_CHECKS.forEach(function(id){ var el=$(id); if(el) f[id]=el.checked; });
   return {
-    v:2, fields:f,
+    v:2, fields:f, civil:S.civil||null, civilSeq:S._uidSeq,
     sheets:S.sheets.map(function(sh){ return {uid:sh.uid, type:sh.type, title:sh.title, no:sh.no, paperSize:sh.paperSize, orient:sh.orient, scaleMode:sh.scaleMode, scaleManual:sh.scaleManual, bgType:sh.bgType, notes:sh.notes, opts:sh.opts, detailUid:sh.detailUid||"", sheetImg:sh.sheetImg||"", imgCaption:sh.imgCaption||"", markups:sh.markups||[], underlay:sh.underlay||null}; }),
     style:S.style||null,
     activeSheetUid:S.activeSheetUid,
@@ -5854,7 +5862,7 @@ function collectJobData(){
     pipeMinSlope:S.pipeMinSlope,
     photos:S.photos||[],
     revisions:S.revisions||[], revClouds:S.revClouds||[],
-    structures:S.structures.map(function(st){ return {type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
+    structures:S.structures.map(function(st){ return {civilId:st.civilId,type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
     logo:S.logo||"", customBg:S.customBg||""
@@ -5923,6 +5931,8 @@ function restoreSavedCrs(fields){
 }
 function applyJobData(d){
   if(!d || !d.fields) return false;
+  S.civil=d.civil||null;
+  if(Number.isSafeInteger(d.civilSeq)) S._uidSeq=Math.max(S._uidSeq,d.civilSeq);
   S._loading=true;
   SAVE_FIELDS.forEach(function(id){ var el=$(id); if(el && d.fields[id]!=null) el.value=d.fields[id]; });
   /* company split fallback: jobs saved before Address/Phone became their
@@ -5962,7 +5972,7 @@ function applyJobData(d){
     convertPoints();
   }
   S.structures=(Array.isArray(d.structures)?d.structures:[]).map(function(st){
-    return {uid:nextUid(), type:st.type, label:st.label, ox:st.ox, oy:st.oy, fx:0, fy:0,
+    return {uid:nextUid(), civilId:st.civilId, type:st.type, label:st.label, ox:st.ox, oy:st.oy, fx:0, fy:0,
       rim:(st.rim==null?null:st.rim), invert:(st.invert==null?null:st.invert), size:st.size||""};
   });
   S.propPoints=(Array.isArray(d.propPoints)?d.propPoints:[]).map(function(p){
@@ -6122,7 +6132,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.photos=[]; S.photoMode=false; S.photoPlaceUid=null;
     S.revisions=[]; S.revClouds=[]; S.cloudMode=false; S.cloudPts=[];
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
-    S.logo=""; S.customBg=""; S.origin=null;
+    S.logo=""; S.customBg=""; S.origin=null; S.civil=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
     S.sheets=[]; S.activeSheetUid=null; addSheet("cover",false); addSheet("notes",false); var _nt=addSheet("topo",true); loadSheetIntoControls(_nt);
     $("mapWrap").style.display="none";
@@ -7933,7 +7943,11 @@ function parseLandXML(text){
     if(toks.length<2 || !isFinite(toks[0]) || !isFinite(toks[1])){ skipped++; continue; }
     pts.push({_uid:nextUid(), _row:i, id:(nd.getAttribute("name")||String(i+1)), ox:toks[1], oy:toks[0], z:(toks.length>2 && isFinite(toks[2])?toks[2]:0), desc:(nd.getAttribute("desc")||nd.getAttribute("code")||"")});
   }
-  if(!pts.length) throw new Error("no CgPoint points found in that LandXML file");
+  if(doc.querySelector("Surface Definition Faces F")){
+    window.importCivilTIN(doc);
+    if(!pts.length || !confirm("Surfaces loaded. Also replace current shots with the CgPoints? Verify the point units match this job.")) return;
+  }
+  if(!pts.length) throw new Error("no CgPoint points or TIN faces found in that LandXML file");
   S.points=pts; S.rawRows=[]; S.sampleLoaded=false; S.selected={};
   convertPoints(); renderAll();
   toast("Imported "+pts.length+" points from LandXML"+(skipped? " — "+skipped+" skipped (no coordinates)":"")+".");
@@ -8162,5 +8176,7 @@ var SS_WELCOME_KEY = "sitesheets.welcome.seen";
   window.addEventListener("resize",function(){ if(window.innerWidth>900) closeDrawer(); });
 })();
 </script>
+<script src="civil-math.js"></script>
+<script src="civil.js"></script>
 </body>
 </html>
