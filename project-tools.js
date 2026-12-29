@@ -13,6 +13,13 @@ window.installProjectTools = function (config) {
     host = $('.pt-content'),
     notice = $('.pt-error');
   $('.pt-head small').textContent = config.app.toUpperCase() + '   /   2.0.0';
+  const notes = document.createElement('a');
+  notes.href = './release-notes.html';
+  notes.target = '_blank';
+  notes.rel = 'noopener';
+  notes.textContent = 'Release notes';
+  notes.setAttribute('aria-label', config.app + ' 2.0.0 release notes (opens in a new tab)');
+  $('.pt-head button').before(notes);
   $('.pt-head button').onclick = () => dialog.close();
   const start = document.createElement('button');
   start.type = 'button';

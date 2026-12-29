@@ -79,6 +79,19 @@
   color: white;
   padding: 18px 22px;
 }
+#projectTools .pt-head a {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: white;
+  font: 600 14px/1.3 system-ui;
+  text-underline-offset: 4px;
+}
+@media (max-width: 510px) {
+  #projectTools .pt-head { flex-wrap: wrap; row-gap: 0; }
+  #projectTools .pt-head a { order: 1; flex-basis: 100%; margin: 0; }
+}
 #projectTools .pt-head small {
   color: var(--suite-gold);
   font-weight: 700;
