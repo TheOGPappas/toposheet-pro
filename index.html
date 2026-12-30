@@ -2458,7 +2458,8 @@ function importEntities(fileName){
 function handleCADFile(file){
   if(!file) return;
   if(!requirePro("cad_convert")) return;
-  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  var extMatch=file.name.toLowerCase().match(/\.([a-z0-9]+)(?:\s*\(\d+\))?\s*$/);
+  var ext=extMatch?extMatch[1]:"";
   if(ext==="dwg"){
     toast("DWG can't be imported directly yet — in your CAD program, export or Save As DXF, then import the DXF here. Everything else (lines, layers, text) comes across the same.");
     return;
@@ -2470,6 +2471,18 @@ function handleCADFile(file){
     readFileAsText(file, function(t){
       try{ parseLandXML(t); }catch(e){ toast("Couldn't import "+file.name+": "+e.message); }
     });
+    return;
+  }
+  if(ext==="csv"||ext==="txt"){
+    file.arrayBuffer().then(function(buf){
+      var u8=new Uint8Array(buf);
+      if(u8.length>1 && u8[0]===0x50 && u8[1]===0x4B){
+        toast("That file isn't really a CSV — it's an Excel workbook (or ZIP) that got renamed. In Excel, use Save As and pick CSV, then import that file here.");
+        return;
+      }
+      S.sampleLoaded=false;
+      loadCSVText(new TextDecoder().decode(buf), file.name);
+    }).catch(function(){ toast("Couldn't read that file."); });
     return;
   }
   IMP_SINK=[];
