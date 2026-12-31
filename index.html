@@ -892,6 +892,12 @@
         <div class="field" style="margin-top:.55rem"><label for="pipeMinSlope">Minimum pipe slope (%) — runs under it flag on the schedule as "below job minimum"</label>
           <input id="pipeMinSlope" type="number" step="any" min="0" placeholder="No minimum set" /></div>
         <p class="hint" id="pipeRunsInfo"></p>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap;align-items:flex-end;margin-top:.55rem">
+          <div class="field" style="flex:1;min-width:10rem;margin:0"><label for="autoInvertSlope">Auto-invert slope % (blank = job minimum, else 1%)</label>
+          <input id="autoInvertSlope" type="number" step="any" min="0" placeholder="1.00" /></div>
+          <button class="btn small" id="btnAutoInvert" type="button">Auto-set inverts from flow</button>
+        </div>
+        <p class="hint">Set one invert — usually the outlet — and auto-set works every other invert out from it along your flow layout at that slope. Inverts you typed yourself are never overwritten.</p>
       </div>
 
       <div class="field" style="margin-top:.7rem"><label for="notes">Notes for the active sheet (one per line)</label>
@@ -5146,6 +5152,22 @@ function pipeRuns(){
   for(var i=0;i<S.structures.length-1;i++) runs.push(mkRun(S.structures[i], S.structures[i+1]));
   return runs;
 }
+function pipeEdges(){
+  var edges=[];
+  function mk(a,b){
+    var len=null;
+    if(a.fx!=null && b.fx!=null){ var dx=b.fx-a.fx, dy=b.fy-a.fy; len=Math.sqrt(dx*dx+dy*dy); }
+    edges.push({a:a, b:b, len:len});
+  }
+  var custom=S.structures.some(function(st){ return !!st.flowTo; });
+  if(custom){
+    var byUid={}; S.structures.forEach(function(st){ byUid[st.uid]=st; });
+    S.structures.forEach(function(st){ if(st.flowTo && byUid[st.flowTo] && st.flowTo!==st.uid) mk(st, byUid[st.flowTo]); });
+  } else {
+    for(var i=0;i<S.structures.length-1;i++) mk(S.structures[i], S.structures[i+1]);
+  }
+  return edges;
+}
 function renderStructList(){
   var list=$("structList"); if(!list) return;
   var info=$("pipeRunsInfo");
@@ -5400,6 +5422,27 @@ function addStructure(ox,oy,placed,fromPt){
   toast("Structure "+label+" added"+(fromPt ? " at point "+fromPt+"." : placed ? " where you clicked." : " at the coordinates entered."));
 }
 $("structType").addEventListener("change",function(){ if(!val("structLabel").trim() || /^[A-Z]+-\d+$/.test(val("structLabel").trim())) $("structLabel").value=nextStructLabel(val("structType")); });
+$("btnAutoInvert").addEventListener("click",function(){
+  var edges=pipeEdges();
+  if(!edges.length){ toast("Add structures and set the flow first."); return; }
+  var slope=parseFloat(val("autoInvertSlope"));
+  if(!(slope>0)) slope=(S.pipeMinSlope!=null && S.pipeMinSlope>0) ? S.pipeMinSlope : 1;
+  var anyKnown=S.structures.some(function(st){ return st.invert!=null && st.invert!==""; });
+  if(!anyKnown){ toast("Set at least one invert first — usually the outlet — and I'll work the rest out from it."); return; }
+  var set=0, changed=true, guard=0;
+  while(changed && guard++<60){
+    changed=false;
+    edges.forEach(function(e){
+      if(e.len==null) return;
+      var a=e.a, b=e.b, drop=slope/100*e.len;
+      var aK=a.invert!=null && a.invert!=="", bK=b.invert!=null && b.invert!=="";
+      if(bK && !aK){ a.invert=Math.round((parseFloat(b.invert)+drop)*100)/100; set++; changed=true; }
+      else if(aK && !bK){ b.invert=Math.round((parseFloat(a.invert)-drop)*100)/100; set++; changed=true; }
+    });
+  }
+  if(set){ renderAll(); scheduleAutosave(); toast("Set "+set+" invert"+(set===1?"":"s")+" at "+fmt(slope,2)+"% from your flow layout."); }
+  else toast("Nothing to fill — every structure in the flow already has an invert.");
+});
 $("btnAddStruct").addEventListener("click",function(){
   var x=parseFloat(val("structX")), y=parseFloat(val("structY"));
   if(!isFinite(x)||!isFinite(y)){ toast("Enter the structure's X and Y — same coordinate type as your points — or use Place on sheet."); return; }
