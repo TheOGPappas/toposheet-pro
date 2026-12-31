@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0c2340" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/icon-180.png" />
@@ -5663,6 +5663,19 @@ $("sheetHost").addEventListener("click",function(e){
   vp.addEventListener("click", function(e){ if(swallow){ e.stopPropagation(); e.preventDefault(); swallow=false; } }, true);
   vp.addEventListener("touchstart", function(e){ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
   vp.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+  /* In-app browsers on iPhone (Messenger / Facebook webviews) let a pinch
+     aimed at the sheet zoom the whole PAGE anyway — the toolbar scrolls
+     away and the layout bounces while the user is only trying to zoom the
+     sheet. iOS gesture events are the reliable stop: while the Sheets tab
+     is up, swallow page-level gesture zoom (inputs keep theirs). */
+  document.addEventListener("gesturestart", function(e){
+    var tab=$("tab-sheets");
+    if(tab && !tab.hidden && !(e.target && e.target.closest && e.target.closest("input,select,textarea"))) e.preventDefault();
+  });
+  document.addEventListener("gesturechange", function(e){
+    var tab=$("tab-sheets");
+    if(tab && !tab.hidden) e.preventDefault();
+  });
   vp.addEventListener("pointerdown", function(e){
     if(e.target && e.target.closest && e.target.closest("#ileEditor, #mkTextEd")) return;
     ptrs[e.pointerId]={x:e.clientX, y:e.clientY, type:e.pointerType};
