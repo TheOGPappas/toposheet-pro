@@ -729,6 +729,7 @@
       <div class="field"><label for="bgType">Background</label>
         <select id="bgType">
           <option value="sat" selected>Satellite imagery (Esri World Imagery)</option>
+          <option value="pdf">PDF plan — draw my work on their drawing</option>
           <option value="custom">My own aerial / site image</option>
           <option value="blue">Blueprint blue (no imagery)</option>
           <option value="white">White — linework only</option>
@@ -736,6 +737,14 @@
       <p class="hint warn" id="satHint" style="display:none"></p>
       <div class="field" id="customImgWrap" style="display:none"><label for="bgFile">Background image (stretched to fit the point extents)</label>
         <input id="bgFile" type="file" accept="image/*" /></div>
+      <div class="field" id="pdfBgWrap" style="display:none"><label>PDF plan background</label>
+        <p class="hint" id="pdfBgStatus" style="margin:.2rem 0 .5rem"></p>
+        <div class="btnrow">
+          <button class="btn" id="btnPdfAlign" type="button">Align PDF to my points</button>
+          <button class="btn ghost" id="btnPdfAlignClear" type="button">Clear alignment</button>
+        </div>
+        <p class="hint">Align: tap a spot on the PDF you can identify in the field — a basin, a corner — then pick the point you shot there. Two pairs lock the plan under your data at the right place, size and rotation, and your points, basins and pipes draw on top of it.</p>
+      </div>
       <div class="field"><label for="bgFade">Imagery fade — <span id="bgFadeVal" class="mono">35%</span> white wash for label readability</label>
         <input id="bgFade" type="range" min="0" max="85" value="35" /></div>
       <div id="printCalibPanel" style="display:none;border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
@@ -1391,7 +1400,7 @@ var S = {
   origin: null,          // {x,y} in original units (or mercator m for latlon)
   bounds: null, scale: 50, gridInt: 25,
   sat: { url: "", key: "" },
-  customBg: "", logo: "",
+  customBg: "", logo: "", pdfBg: null,
   sampleLoaded: false,
   sheets: [],            // the sheet set: {uid,type,title,no,paperSize,orient,scaleMode,scaleManual,bgType,notes,opts,detailUid,sheetImg,imgCaption}
   activeSheetUid: null,
@@ -1506,6 +1515,8 @@ function loadSheetIntoControls(sh){
   setChkIf("optImportLabels",o.importLabels); setChkIf("optImportFill",o.importFill);
   setChkIf("optDrainage",o.drainage); setChkIf("optPhotos",o.photos);
   var cw=$("customImgWrap"); if(cw) cw.style.display = sh.bgType==="custom" ? "block" : "none";
+  var pw2=$("pdfBgWrap"); if(pw2) pw2.style.display = sh.bgType==="pdf" ? "block" : "none";
+  if(sh.bgType==="pdf" && typeof updatePdfBgStatus==="function") updatePdfBgStatus();
   var dc=$("detailCtl"), ic=$("imageCtl");
   if(dc) dc.style.display = sh.type==="detail" ? "block" : "none";
   if(ic) ic.style.display = sh.type==="image" ? "block" : "none";
@@ -3670,6 +3681,17 @@ function buildPlanSVG(){
       var fade2=parseFloat(val("bgFade"))/100;
       if(fade2>0) out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="#ffffff" opacity="'+fade2+'"/>');
     }
+    if(bgType==="pdf" && S.pdfBg && S.pdfBg.img){
+      var pbgT=pdfBgTransform();
+      if(pbgT){
+        var PP=function(px,py){ var ff=pbgT.fieldFromPx(px,py); return [SX(ff[0]), SY(ff[1])]; };
+        var Q0=PP(0,0), Q1=PP(S.pdfBg.w,0), Q2=PP(0,S.pdfBg.h);
+        var qa=(Q1[0]-Q0[0])/S.pdfBg.w, qb=(Q1[1]-Q0[1])/S.pdfBg.w, qc=(Q2[0]-Q0[0])/S.pdfBg.h, qd=(Q2[1]-Q0[1])/S.pdfBg.h;
+        out.push('<g transform="matrix('+qa.toFixed(5)+' '+qb.toFixed(5)+' '+qc.toFixed(5)+' '+qd.toFixed(5)+' '+Q0[0].toFixed(2)+' '+Q0[1].toFixed(2)+')"><image href="'+S.pdfBg.img+'" x="0" y="0" width="'+S.pdfBg.w+'" height="'+S.pdfBg.h+'" preserveAspectRatio="none"/></g>');
+        var fade3=parseFloat(val("bgFade"))/100;
+        if(fade3>0) out.push('<rect x="'+dx0+'" y="'+dy0+'" width="'+drawW+'" height="'+drawH+'" fill="#ffffff" opacity="'+fade3+'"/>');
+      }
+    }
 
     /* grid — lines fall on round values of the job's coordinate system;
        the interval is the foot interval re-snapped in CRS units */
@@ -5597,7 +5619,7 @@ $("btnClearStructs").addEventListener("click",function(){
 });
 /* click-to-place on the sheet + drag-to-pan when zoomed */
 $("sheetHost").addEventListener("click",function(e){
-  if(!S.placeMode && !S.alignMode && !S.slopeMode && !S.photoMode && !S.cloudMode) return;
+  if(!S.placeMode && !S.alignMode && !S.slopeMode && !S.photoMode && !S.cloudMode && !S.pdfAlignMode) return;
   if(!S._geom || !S.bounds){ toast("Load points first so clicks land to scale."); return; }
   var svg=$("sheetSvg"); if(!svg) return;
   var r=svg.getBoundingClientRect(), g=S._geom;
@@ -5606,6 +5628,7 @@ $("sheetHost").addEventListener("click",function(e){
   var fx=g.cxF + (vx-(g.dx0+g.drawW/2))*g.scale;
   var fy=g.cyF - (vy-(g.dy0+g.drawH/2))*g.scale;
   if(S.alignMode){ alignClick(fx,fy); return; }
+  if(S.pdfAlignMode){ pdfAlignClick(fx,fy); return; }
   if(S.slopeMode){ slopeClick(fx,fy); return; }
   if(S.photoMode){ photoClick(fx,fy); return; }
   if(S.cloudMode){ cloudClick(fx,fy); return; }
@@ -5623,7 +5646,7 @@ $("sheetHost").addEventListener("click",function(e){
   var vp=$("sheetViewport"), sh=$("sheetShadow"); if(!vp||!sh) return;
   var ptrs={}, pinch=null, drag=null, pageDrag=null, swallow=false, swallowT=null;
   function interactive(){
-    return S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode
+    return S.placeMode || S.alignMode || S.slopeMode || S.photoMode || S.cloudMode || S.pdfAlignMode
       || (typeof MK!=="undefined" && MK.tool) || (typeof CALIB!=="undefined" && !!CALIB.mode);
   }
   function armSwallow(){
@@ -5994,7 +6017,7 @@ function collectJobData(){
     structures:S.structures.map(function(st){ return {civilId:st.civilId,type:st.type, label:st.label, ox:st.ox, oy:st.oy, rim:st.rim, invert:st.invert, size:st.size}; }),
     imported:S.imported.map(function(e){ return {kind:e.kind, layer:e.layer, color:e.color, src:e.src, crs:e.crs||"", pts:e.pts, closed:e.closed, text:e.text, height:e.height, name:e.name}; }),
     importFiles:S.importFiles, importHidden:S.importHidden,
-    logo:S.logo||"", customBg:S.customBg||""
+    logo:S.logo||"", customBg:S.customBg||"", pdfBg:S.pdfBg||null
   };
 }
 function stripSavedImages(o){
@@ -6086,7 +6109,7 @@ function applyJobData(d){
   S.hasHeader=!!d.hasHeader;
   if(d.mapping) S.mapping=d.mapping;
   S.sampleLoaded=!!d.sampleLoaded;
-  S.logo=d.logo||""; S.customBg=d.customBg||"";
+  S.logo=d.logo||""; S.customBg=d.customBg||""; S.pdfBg=d.pdfBg||null;
   setLogoPreview();
   syncStructCoordLabels();
   if(S.rawRows.length){
@@ -6261,7 +6284,7 @@ $("btnSaveJob").addEventListener("click",function(){
     S.photos=[]; S.photoMode=false; S.photoPlaceUid=null;
     S.revisions=[]; S.revClouds=[]; S.cloudMode=false; S.cloudPts=[];
     S.imported=[]; S.importFiles=[]; S.importHidden={}; renderImportPanel();
-    S.logo=""; S.customBg=""; S.origin=null; S.civil=null;
+    S.logo=""; S.customBg=""; S.pdfBg=null; S.origin=null; S.civil=null;
     S.crsAuto=""; applyCrsObject({code:2253, name:"NAD83 / Michigan South (ft)", unit:"foot", unitM:0.3048, def:null}, true); hideCrsWarn();
     S.sheets=[]; S.activeSheetUid=null; addSheet("cover",false); addSheet("notes",false); var _nt=addSheet("topo",true); loadSheetIntoControls(_nt);
     $("mapWrap").style.display="none";
@@ -8021,12 +8044,16 @@ function showPdfBar(nPages, name){
   bar.id="pdfBar";
   bar.style.cssText="position:absolute;z-index:65;left:50%;transform:translateX(-50%);bottom:10px;background:rgba(18,32,48,.97);color:#eaf2fa;border-radius:10px;padding:10px 12px;display:flex;gap:7px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4);flex-wrap:wrap;justify-content:center;max-width:94%;font-size:13px";
   var opts=""; for(var i=1;i<=nPages;i++) opts+='<option value="'+i+'">Page '+i+'</option>';
-  bar.innerHTML='<span><b>'+esc(name)+'</b> — '+nPages+' page'+(nPages===1?"":"s")+'</span><select id="pdfPageSel" style="padding:5px 6px;border-radius:5px;border:1px solid #5b7a99;background:#fff;color:#14202e">'+opts+'</select><button class="btn small primary" id="pdfAdd" type="button">Add page as a sheet</button><button class="btn small" id="pdfClose" type="button">Done</button>';
+  bar.innerHTML='<span><b>'+esc(name)+'</b> — '+nPages+' page'+(nPages===1?"":"s")+'</span><select id="pdfPageSel" style="padding:5px 6px;border-radius:5px;border:1px solid #5b7a99;background:#fff;color:#14202e">'+opts+'</select><button class="btn small primary" id="pdfAdd" type="button">Add page as a sheet</button><button class="btn small" id="pdfBgBtn" type="button">Use page as topo background</button><button class="btn small" id="pdfClose" type="button">Done</button>';
   $("sheetShadow").appendChild(bar);
   $("pdfClose").addEventListener("click", hideCalibBar);
   $("pdfAdd").addEventListener("click", function(){
     var n=parseInt(($("pdfPageSel")||{}).value,10)||1;
     addPdfPage(n);
+  });
+  $("pdfBgBtn").addEventListener("click", function(){
+    var n=parseInt(($("pdfPageSel")||{}).value,10)||1;
+    usePdfPageAsBackground(n);
   });
 }
 function addPdfPage(n){
@@ -8044,6 +8071,126 @@ function addPdfPage(n){
     });
   }).catch(function(e){ toast("Couldn't render that page: "+(e&&e.message?e.message:e)); });
 }
+
+/* ---------- PDF page as the topo sheet background ----------
+   The engineer's plan goes UNDER the job's own data on the topo sheet:
+   points, structures and pipes draw on top of it. Placement comes from
+   control pairs — a spot on the PDF (image fractions) matched to a shot
+   point (feet) — fitted as a similarity transform in feet space, with a
+   bounds-stretch fallback before any pairs exist. */
+var pdfAlignPending=null;
+function pdfBgTransform(){
+  var bg=S.pdfBg; if(!bg || !bg.img || !S.bounds) return null;
+  var w=bg.w, h=bg.h, pairs=bg.pairs||[];
+  var bw=S.bounds.maxx-S.bounds.minx, bh=S.bounds.maxy-S.bounds.miny;
+  var cx=(S.bounds.minx+S.bounds.maxx)/2, cy=(S.bounds.miny+S.bounds.maxy)/2;
+  var s0=Math.max(bw*1.24/Math.max(w,1), bh*1.24/Math.max(h,1));
+  var a, b, tx, ty;
+  if(pairs.length>=2){
+    var n=pairs.length, ux=0, uy=0, vx=0, vy=0, i, U=[], V=[];
+    for(i=0;i<n;i++){ var u=[pairs[i].ix*w, -pairs[i].iy*h], v=[pairs[i].jx, pairs[i].jy]; U.push(u); V.push(v); ux+=u[0]; uy+=u[1]; vx+=v[0]; vy+=v[1]; }
+    ux/=n; uy/=n; vx/=n; vy/=n;
+    var sxx=0, sxt=0, syt=0;
+    for(i=0;i<n;i++){ var dx=U[i][0]-ux, dy=U[i][1]-uy, ex=V[i][0]-vx, ey=V[i][1]-vy; sxx+=dx*dx+dy*dy; sxt+=dx*ex+dy*ey; syt+=dx*ey-dy*ex; }
+    if(sxx>0){ a=sxt/sxx; b=syt/sxx; } else { a=s0; b=0; }
+    tx=vx-(a*ux-b*uy); ty=vy-(b*ux+a*uy);
+  } else {
+    a=s0; b=0;
+    tx=cx-a*(w/2); ty=cy+a*(h/2);
+    if(pairs.length===1){
+      var p=pairs[0], cur=[a*(p.ix*w)+tx, a*(-p.iy*h)+ty];
+      tx+=p.jx-cur[0]; ty+=p.jy-cur[1];
+    }
+  }
+  var det=a*a+b*b; if(!(det>0)) return null;
+  return {
+    fieldFromPx:function(px,py){ var ux2=px, uy2=-py; return [a*ux2-b*uy2+tx, b*ux2+a*uy2+ty]; },
+    pxFromField:function(fx,fy){ var dx2=fx-tx, dy2=fy-ty; return [(a*dx2+b*dy2)/det, -((-b*dx2+a*dy2)/det)]; }
+  };
+}
+function setPdfBackground(img,w,h,name){
+  S.pdfBg={img:img, w:w, h:h, pairs:[], name:name};
+  var bt=$("bgType"); if(bt) bt.value="pdf";
+  syncFromControls();
+  var wrap=$("pdfBgWrap"); if(wrap) wrap.style.display="block";
+  hideCalibBar();
+  updatePdfBgStatus();
+  renderSheet();
+  toast("PDF is now the sheet background — use \u201cAlign PDF to my points\u201d in Sheet Setup to pin it to two points you shot.");
+}
+function usePdfPageAsBackground(n){
+  if(!PDFDOC) return;
+  toast("Rendering page "+n+"…");
+  PDFDOC.doc.getPage(n).then(function(page){
+    var vp1=page.getViewport({scale:1});
+    var scale=Math.min(2200/Math.max(vp1.width,1), 2.6);
+    var vp=page.getViewport({scale:scale});
+    var cv=document.createElement("canvas"); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+    var ctx=cv.getContext("2d");
+    ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
+    return page.render({canvasContext:ctx, viewport:vp}).promise.then(function(){
+      setPdfBackground(cv.toDataURL("image/jpeg",0.86), cv.width, cv.height, PDFDOC.name+" — page "+n);
+    });
+  }).catch(function(e){ toast("Couldn't render that page: "+(e&&e.message?e.message:e)); });
+}
+function updatePdfBgStatus(){
+  var el=$("pdfBgStatus"); if(!el) return;
+  if(!S.pdfBg || !S.pdfBg.img){ el.textContent="No PDF loaded yet — import one from the Import panel and choose \u201cUse page as topo background.\u201d"; return; }
+  var n=(S.pdfBg.pairs||[]).length;
+  el.textContent=(S.pdfBg.name||"PDF")+" — "+(n>=2 ? "aligned to "+n+" of your points. Your shots, basins and pipes draw on the plan." : n===1 ? "one pair set — one more and it locks in." : "not aligned yet — stretched over your points until you align it.");
+}
+function hidePdfPairBar(){ var b=$("pdfPairBar"); if(b) b.remove(); }
+function pdfAlignClick(fx,fy){
+  var T=pdfBgTransform();
+  if(!T){ toast("Load the PDF background first."); S.pdfAlignMode=false; return; }
+  var px=T.pxFromField(fx,fy);
+  var ix=px[0]/S.pdfBg.w, iy=px[1]/S.pdfBg.h;
+  if(ix<-0.03||ix>1.03||iy<-0.03||iy>1.03){ toast("That click wasn't on the PDF — tap on the plan itself."); return; }
+  pdfAlignPending={ix:Math.min(1,Math.max(0,ix)), iy:Math.min(1,Math.max(0,iy))};
+  showPdfPairBar();
+}
+function showPdfPairBar(){
+  hidePdfPairBar(); hideCalibBar();
+  if(!S.points.length){ toast("No points loaded to align to — import your shots first."); S.pdfAlignMode=false; pdfAlignPending=null; return; }
+  var bar=document.createElement("div");
+  bar.id="pdfPairBar";
+  bar.style.cssText="position:absolute;z-index:65;left:50%;transform:translateX(-50%);bottom:10px;background:rgba(18,32,48,.97);color:#eaf2fa;border-radius:10px;padding:10px 12px;display:flex;gap:7px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4);flex-wrap:wrap;justify-content:center;max-width:94%;font-size:13px";
+  var opts="";
+  S.points.forEach(function(p,i){ opts+='<option value="'+i+'">'+esc(p.id+(p.desc?" — "+p.desc:""))+'</option>'; });
+  bar.innerHTML='<span><b>That spot on the PDF is which point?</b></span><select id="pdfPairPt" style="padding:5px 6px;border-radius:5px;border:1px solid #5b7a99;background:#fff;color:#14202e">'+opts+'</select><button class="btn small primary" id="pdfPairSet" type="button">Set pair</button><button class="btn small" id="pdfPairCancel" type="button">Cancel</button>';
+  $("sheetShadow").appendChild(bar);
+  $("pdfPairCancel").addEventListener("click", function(){ hidePdfPairBar(); pdfAlignPending=null; });
+  $("pdfPairSet").addEventListener("click", function(){
+    var idx=parseInt(($("pdfPairPt")||{}).value,10)||0;
+    var p=S.points[idx]; if(!p || !pdfAlignPending) return;
+    var f=origToFeet(p.ox,p.oy);
+    S.pdfBg.pairs.push({ix:pdfAlignPending.ix, iy:pdfAlignPending.iy, jx:f.fx, jy:f.fy, pid:p.id});
+    pdfAlignPending=null; hidePdfPairBar();
+    if(S.pdfBg.pairs.length>=2){
+      S.pdfAlignMode=false;
+      toast("PDF aligned to your points — your shots, basins and pipes now draw on the plan.");
+    } else {
+      toast("Pair 1 set ("+p.id+"). Now tap the second spot on the PDF.");
+    }
+    updatePdfBgStatus(); renderSheet(); scheduleAutosave();
+  });
+}
+(function(){
+  var bpa=$("btnPdfAlign");
+  if(bpa) bpa.addEventListener("click", function(){
+    if(!S.pdfBg || !S.pdfBg.img){ toast("Load a PDF page as the background first — Import panel, pick the PDF, then \u201cUse page as topo background.\u201d"); return; }
+    if(!S.points.length){ toast("No points to align to — import your shots first."); return; }
+    S.pdfAlignMode=true;
+    toast("Tap on the PDF where a point you shot is — a basin, a corner — then pick that point.");
+  });
+  var bpc=$("btnPdfAlignClear");
+  if(bpc) bpc.addEventListener("click", function(){
+    if(S.pdfBg) S.pdfBg.pairs=[];
+    S.pdfAlignMode=false; hidePdfPairBar();
+    updatePdfBgStatus(); renderSheet(); scheduleAutosave();
+    toast("PDF alignment cleared — it's back to stretched over your points.");
+  });
+})();
 
 /* ---------- image underlay ---------- */
 function handleImageFile(file){
