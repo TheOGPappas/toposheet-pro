@@ -885,6 +885,13 @@
         <div class="placeHint" id="placeHint">Place mode is ON — click anywhere inside the drawing area on the sheet to drop the selected structure type there. Click “Place on sheet” again to turn it off. Rim / size above are used for each click.</div>
         <p class="hint">Three ways to place a structure: pick a topo point above, type its X / Y, or turn on Place on sheet and click the sheet.</p>
         <p class="hint">Pipe runs chain in list order until you set <strong>Flows to</strong> on a structure — set it on any of them and the runs follow your layout instead, so branches can merge (4→3→1 and 2→1, say) instead of one forced line.</p>
+        <div class="field" style="margin-top:.6rem"><label for="bulkStructFilter">Build structures from topo points — the fast way to put new basins on the drawing</label>
+          <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+            <input id="bulkStructFilter" type="text" placeholder="Only points with this in the name or description — blank = all points" style="flex:1;min-width:10rem" />
+            <button class="btn small" id="btnBulkStruct" type="button">Add a structure on each matching point</button>
+          </div>
+          <p class="hint">Uses the structure type picked above. Every matching point gets a structure with the next number for that type and its rim set to the point's elevation. Points that already have a structure on them are skipped, and you can rename any of them in the list below.</p>
+        </div>
         <div class="structlist" id="structList" style="display:none"></div>
         <div style="display:flex;gap:.45rem;margin-top:.55rem;flex-wrap:wrap">
           <button class="btn small danger" id="btnClearStructs" type="button">Clear all structures</button>
@@ -5422,6 +5429,26 @@ function addStructure(ox,oy,placed,fromPt){
   toast("Structure "+label+" added"+(fromPt ? " at point "+fromPt+"." : placed ? " where you clicked." : " at the coordinates entered."));
 }
 $("structType").addEventListener("change",function(){ if(!val("structLabel").trim() || /^[A-Z]+-\d+$/.test(val("structLabel").trim())) $("structLabel").value=nextStructLabel(val("structType")); });
+$("btnBulkStruct").addEventListener("click",function(){
+  if(!S.points.length){ toast("No points loaded yet — import or shoot the points first."); return; }
+  var type=val("structType");
+  var filter=val("bulkStructFilter").trim().toLowerCase();
+  var added=0, skipped=0;
+  S.points.forEach(function(p){
+    if(filter){
+      var hay=((p.id||"")+" "+(p.desc||"")).toLowerCase();
+      if(hay.indexOf(filter)<0) return;
+    }
+    var dup=S.structures.some(function(st){ return Math.abs(st.ox-p.ox)<0.6 && Math.abs(st.oy-p.oy)<0.6; });
+    if(dup){ skipped++; return; }
+    S.structures.push({uid:nextUid(), type:type, label:nextStructLabel(type), ox:p.ox, oy:p.oy, fx:0, fy:0,
+      rim:(p.z!=null&&isFinite(p.z))?p.z:null, invert:null, size:""});
+    added++;
+  });
+  if(added){ syncStructures(); renderAll(); scheduleAutosave(); }
+  toast(added ? ("Added "+added+" structure"+(added===1?"":"s")+" from points"+(skipped?(" — "+skipped+" skipped (already had one)"):"")+".")
+    : ("No points matched"+(filter?" that filter":"")+(skipped?" — every matching point already has a structure":"")+"."));
+});
 $("btnAutoInvert").addEventListener("click",function(){
   var edges=pipeEdges();
   if(!edges.length){ toast("Add structures and set the flow first."); return; }
