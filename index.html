@@ -5144,7 +5144,7 @@ function renderStructList(){
     var meta=STRUCT_TYPES[st.type]||STRUCT_TYPES.generic;
     var detail=fmt(st.ox, S.coordMode==="latlon"?6:2)+", "+fmt(st.oy, S.coordMode==="latlon"?6:2)
       + (st.size ? " · "+esc(st.size) : "");
-    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><strong>'+esc(st.label)+'</strong> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span><br />'
+    html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><input type="text" data-slabel="'+esc(st.uid)+'" value="'+esc(st.label)+'" aria-label="Structure label" style="font:inherit;font-weight:700;color:inherit;background:transparent;border:1px solid var(--line,#3a4353);border-radius:6px;width:7em;padding:.08em .3em" /> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span><br />'
       +'<label class="stInp">Rim <input type="number" step="any" data-srim="'+esc(st.uid)+'" value="'+(st.rim!=null&&st.rim!==""?fmt(st.rim,2):"")+'" placeholder="—" /></label>'
       +'<label class="stInp">Invert <input type="number" step="any" data-sinv="'+esc(st.uid)+'" value="'+(st.invert!=null&&st.invert!==""?fmt(st.invert,2):"")+'" placeholder="—" /></label>'
       +'</span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
@@ -5155,6 +5155,17 @@ function renderStructList(){
       var u=btn.getAttribute("data-sdel");
       S.structures=S.structures.filter(function(st){ return st.uid!==u; });
       renderAll(); toast("Structure removed.");
+    });
+  });
+  list.querySelectorAll("[data-slabel]").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var uid=inp.getAttribute("data-slabel");
+      var st=null; S.structures.forEach(function(x){ if(x.uid===uid) st=x; });
+      if(!st) return;
+      var v=inp.value.trim();
+      if(!v){ inp.value=st.label; return; }
+      st.label=v;
+      renderAll(); scheduleAutosave();
     });
   });
   list.querySelectorAll("[data-srim],[data-sinv]").forEach(function(inp){
