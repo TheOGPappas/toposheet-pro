@@ -986,12 +986,15 @@ This sheet is a topographic exhibit, not a boundary survey.</textarea></div>
   <main class="workbench">
     <div id="mStatus"><span id="mStatusTxt">No points loaded</span><button class="btn" id="mBtnPng" type="button">PNG</button><button class="btn primary" id="mBtnPrint" type="button">PDF / Print</button></div>
     <div class="printHelp" id="printHelp" hidden>
-      <strong>Printing this sheet from your computer:</strong>
-      press <span class="mono">Ctrl+P</span> (Windows) or <span class="mono">⌘P</span> (Mac) in your browser.
+      <strong>Get this set out — PDF or paper.</strong>
       The whole sheet set prints in order — every sheet at the paper size set on that sheet (the active sheet is <span id="printHelpSize">ARCH D — 36″ × 24″</span>).
-      In the print dialog pick <em>Save as PDF</em> or your plotter/printer, set margins to <em>None</em> and scale to <em>100%</em>, and only the sheets print (controls are hidden automatically). If your set mixes paper sizes and your browser prints everything at one size, it uses the active sheet's size — keep a set on one paper size for exact mixed plotting.
-      To inspect detail before plotting, use the <em>Sheet zoom</em> controls above the sheet (or Ctrl + mouse wheel) — zooming the view never changes the true plotted scale. In the saved PDF itself, zoom with Ctrl + / Ctrl − in your PDF viewer.
-      <button class="btn small" id="btnPrintHelpClose" type="button" style="margin-left:.5rem">Got it</button>
+      <strong>On a phone or tablet:</strong> tap <em>Print / Save as PDF</em> below — in the Android print dialog pick <em>Save as PDF</em> (or your printer), set the paper size to match the sheet, and keep scale at <em>100%</em>.
+      <strong>On a computer:</strong> the same button opens the print dialog (or press <span class="mono">Ctrl+P</span> / <span class="mono">⌘P</span>) — pick <em>Save as PDF</em> or your plotter, margins <em>None</em>, scale <em>100%</em>.
+      Either way only the sheets print — the controls hide themselves automatically. If your set mixes paper sizes and everything comes out at one size, it uses the active sheet's size — keep a set on one paper size for exact mixed plotting.
+      <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn primary" id="btnDoPrint" type="button">Print / Save as PDF</button>
+        <button class="btn small" id="btnPrintHelpClose" type="button">Got it</button>
+      </div>
     </div>
     <div class="setStrip" id="setStrip"></div>
     <div class="sheetTools" id="sheetTools">
@@ -5818,7 +5821,9 @@ $("btnPrint").addEventListener("click",function(){
   $("printHelpSize").textContent=sizeName + ", " + (val("orient")==="port"?"portrait":"landscape") + " ("+dims.W+"″ × "+dims.H+"″) · "+S.sheets.length+" sheet"+(S.sheets.length===1?"":"s")+" in the set";
   $("printHelp").hidden=false;
   $("printHelp").scrollIntoView({behavior:"smooth",block:"nearest"});
+  setTimeout(function(){ try{ window.print(); }catch(e){} },450);
 });
+$("btnDoPrint").addEventListener("click",function(){ renderSetStack(); setTimeout(function(){ try{ window.print(); }catch(e){} },150); });
 $("btnPrintHelpClose").addEventListener("click",function(){ $("printHelp").hidden=true; });
 
 /* ============================== sheet set wiring ============================== */
