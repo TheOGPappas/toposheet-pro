@@ -884,6 +884,7 @@
         </div>
         <div class="placeHint" id="placeHint">Place mode is ON — click anywhere inside the drawing area on the sheet to drop the selected structure type there. Click “Place on sheet” again to turn it off. Rim / size above are used for each click.</div>
         <p class="hint">Three ways to place a structure: pick a topo point above, type its X / Y, or turn on Place on sheet and click the sheet.</p>
+        <p class="hint">Pipe runs chain in list order until you set <strong>Flows to</strong> on a structure — set it on any of them and the runs follow your layout instead, so branches can merge (4→3→1 and 2→1, say) instead of one forced line.</p>
         <div class="structlist" id="structList" style="display:none"></div>
         <div style="display:flex;gap:.45rem;margin-top:.55rem;flex-wrap:wrap">
           <button class="btn small danger" id="btnClearStructs" type="button">Clear all structures</button>
@@ -5123,8 +5124,7 @@ function renderTable(){
    is estimated, and a run missing data says so instead of guessing. */
 function pipeRuns(){
   var runs=[];
-  for(var i=0;i<S.structures.length-1;i++){
-    var a=S.structures[i], b=S.structures[i+1];
+  function mkRun(a,b){
     var len=null, slope=null;
     if(a.fx!=null && b.fx!=null){
       var dx=b.fx-a.fx, dy=b.fy-a.fy;
@@ -5132,9 +5132,18 @@ function pipeRuns(){
       if(a.invert!=null && a.invert!=="" && b.invert!=null && b.invert!=="" && len>0)
         slope=(parseFloat(a.invert)-parseFloat(b.invert))/len*100;
     }
-    runs.push({ from:a.label, to:b.label, lenFt:len, slopePct:slope,
-      flag: slope!=null && S.pipeMinSlope!=null && S.pipeMinSlope>0 && slope<S.pipeMinSlope });
+    return { from:a.label, to:b.label, lenFt:len, slopePct:slope,
+      flag: slope!=null && S.pipeMinSlope!=null && S.pipeMinSlope>0 && slope<S.pipeMinSlope };
   }
+  var custom=S.structures.some(function(st){ return !!st.flowTo; });
+  if(custom){
+    var byUid={}; S.structures.forEach(function(st){ byUid[st.uid]=st; });
+    S.structures.forEach(function(st){
+      if(st.flowTo && byUid[st.flowTo] && st.flowTo!==st.uid) runs.push(mkRun(st, byUid[st.flowTo]));
+    });
+    return runs;
+  }
+  for(var i=0;i<S.structures.length-1;i++) runs.push(mkRun(S.structures[i], S.structures[i+1]));
   return runs;
 }
 function renderStructList(){
@@ -5150,6 +5159,9 @@ function renderStructList(){
     html+='<div class="structrow"><span class="sym">'+esc(meta.code)+'</span><span><input type="text" data-slabel="'+esc(st.uid)+'" value="'+esc(st.label)+'" aria-label="Structure label" style="font:inherit;font-weight:700;color:inherit;background:transparent;border:1px solid var(--line,#3a4353);border-radius:6px;width:7em;padding:.08em .3em" /> — '+esc(meta.name)+'<br /><span class="meta">'+detail+'</span><br />'
       +'<label class="stInp">Rim <input type="number" step="any" data-srim="'+esc(st.uid)+'" value="'+(st.rim!=null&&st.rim!==""?fmt(st.rim,2):"")+'" placeholder="—" /></label>'
       +'<label class="stInp">Invert <input type="number" step="any" data-sinv="'+esc(st.uid)+'" value="'+(st.invert!=null&&st.invert!==""?fmt(st.invert,2):"")+'" placeholder="—" /></label>'
+      +'<label class="stInp">Flows to <select data-sflow="'+esc(st.uid)+'" aria-label="Structure this one drains to" style="max-width:9.5em"><option value="">— outlet / end —</option>'
+      + S.structures.filter(function(o){ return o.uid!==st.uid; }).map(function(o){ return '<option value="'+esc(o.uid)+'"'+(st.flowTo===o.uid?' selected':'')+'>'+esc(o.label)+'</option>'; }).join("")
+      +'</select></label>'
       +'</span><span></span><button class="del" data-sdel="'+esc(st.uid)+'" aria-label="Delete structure '+esc(st.label)+'">×</button></div>';
   });
   list.innerHTML=html;
@@ -5157,7 +5169,17 @@ function renderStructList(){
     btn.addEventListener("click",function(){
       var u=btn.getAttribute("data-sdel");
       S.structures=S.structures.filter(function(st){ return st.uid!==u; });
+      S.structures.forEach(function(st){ if(st.flowTo===u) st.flowTo=""; });
       renderAll(); toast("Structure removed.");
+    });
+  });
+  list.querySelectorAll("[data-sflow]").forEach(function(sel){
+    sel.addEventListener("change",function(){
+      var uid=sel.getAttribute("data-sflow");
+      var st=null; S.structures.forEach(function(x){ if(x.uid===uid) st=x; });
+      if(!st) return;
+      st.flowTo=sel.value||"";
+      renderAll(); scheduleAutosave();
     });
   });
   list.querySelectorAll("[data-slabel]").forEach(function(inp){
