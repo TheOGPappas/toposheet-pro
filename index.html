@@ -318,7 +318,7 @@
 
   /* ---------- tabs ---------- */
   .tabbar{position:sticky;top:0;z-index:40;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;
-    padding:.45rem .8rem;background:var(--panel);border-bottom:1px solid var(--line)}
+    padding:calc(.45rem + env(safe-area-inset-top, 0px)) .8rem .45rem;background:var(--panel);border-bottom:1px solid var(--line)}
   .tabbrand{font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:1.02rem;letter-spacing:.05em;
     text-transform:uppercase;color:var(--ink);margin-right:.35rem;display:inline-flex;align-items:center;gap:.45rem}
   .tabbrand .tabmark{width:27px;height:27px;display:block}
@@ -346,7 +346,7 @@
   #mStatus{display:none}
   #mDrawerHead{display:none}
   @media (max-width:900px){
-    .tabbar{flex-wrap:nowrap;height:56px;padding:0 .55rem;gap:.35rem;box-sizing:border-box}
+    .tabbar{flex-wrap:nowrap;height:calc(56px + env(safe-area-inset-top, 0px));padding:env(safe-area-inset-top, 0px) .55rem 0;gap:.35rem;box-sizing:border-box}
     .tabbrand{font-size:1rem;margin-right:0;letter-spacing:.05em}
     .tabbrand .tabmark{width:23px;height:23px}
     .tabbtn{flex:1;padding:.3rem .2rem;font-size:.86rem;min-height:2.6rem}
